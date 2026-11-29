@@ -34,4 +34,4 @@ Un mismo **cambio real** pasa por la cadena completa y deja evidencia en cada Sk
     └── correcciones.md # alucinaciones/regresiones detectadas y cómo se corrigió la Skill
 ```
 
-La evidencia es obligatoria: el enunciado pide mostrar cómo se validaron las salidas y cómo se corrigieron alucinaciones, ambigüedades o regresiones. Referencia: la guía de construcción de Skills del material de la unidad 2 del curso.
+La evidencia es obligatoria: el enunciado pide mostrar cómo se validaron las salidas y cómo se corrigieron alucinaciones, ambigüedades o regresiones.

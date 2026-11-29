@@ -17,16 +17,16 @@ Construir una plataforma de libre acceso para redistribuir excedentes alimentari
 
 Cada propietario especifica, implementa (con agentes de codificación, a partir de sus specs), prueba y documenta su contexto.
 
-## Stack (mismo de los talleres)
-Python 3.12 + FastAPI con `uv`; arquitectura hexagonal (un paquete por contexto); PostgreSQL + pgvector; Docker Compose; pytest + BDD; Ruff; LangGraph + Gemini; MCP; GitHub Spec Kit + OpenCode; ADRs y `AGENTS.md`. Frontend web mínimo al final.
+## Stack
+Python 3.12 + FastAPI con `uv`; arquitectura hexagonal (un paquete por contexto); PostgreSQL + pgvector; Docker Compose; pytest + BDD; Ruff; LangGraph + Gemini; MCP; GitHub Spec Kit + OpenCode; ADRs y `AGENTS.md`. Frontend web mínimo al final. Justificación en `propuesta.md` §8.
 
-## Fases y relación con los talleres
-| Fase | Contenido | Taller del curso que se reutiliza |
-|---|---|---|
-| E1 (30-nov) | Análisis y especificación: DDD, SDD, BDD, RTM, bitácora, Skills | Semanas 1–2: contexto, prompts, Spec Kit, Skills, ADRs |
-| E2 | Arquitectura, contratos y primera implementación por contexto con Spec Kit | Semana 2: hexagonal + Spec Kit + PostgreSQL en contenedores |
-| E3 | Módulo de IA (CUM), integración y pruebas end-to-end | Semana 3: agente LangGraph + pgvector + MCP + *fallback* |
-| Final | CI/CD, despliegue, operación y sustentación (último sábado del módulo, antes del 19-dic) | Semanas siguientes |
+## Fases
+| Fase | Contenido |
+|---|---|
+| E1 (30-nov) | Análisis y especificación: DDD, SDD, BDD, RTM, bitácora, Skills |
+| E2 | Arquitectura, contratos y primera implementación por contexto con Spec Kit, PostgreSQL en contenedores |
+| E3 | Módulo de IA (CUM: agente LangGraph + pgvector + MCP + *fallback*), integración y pruebas end-to-end |
+| Final | CI/CD, despliegue, operación y sustentación (antes del 19-dic) |
 
 Las fases posteriores se ajustarán a sus enunciados oficiales.
 

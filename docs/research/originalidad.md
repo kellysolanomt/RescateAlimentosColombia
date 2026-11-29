@@ -8,7 +8,6 @@ RescateAlimentos Colombia · Insumo para la sección 3 del informe (enunciado §
 
 - Objetivo: "demostrando la inexistencia de una solución pública o comercial equivalente".
 - §2.a: "demostrando la inexistencia de soluciones públicas de libre acceso equivalentes".
-- En clase (sesión magistral 2026-11-10, min 31): un problema real de Colombia "que no cuente con una solución pública que esté por ahí disponible en internet".
 
 No se exige que la idea sea inédita, sino que **no exista una equivalente**. El método es una comparación documentada de alternativas (AGENTS.md, regla 2: "no se encontró equivalente" no es lo mismo que "no existe").
 

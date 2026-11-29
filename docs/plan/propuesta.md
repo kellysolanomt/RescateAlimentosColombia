@@ -48,7 +48,7 @@ Fuera del MVP: transportador y logística de terceros, pagos, venta de alimentos
 
 ## 6. Participación de la inteligencia artificial
 
-El enunciado exige integrar GenAI, Server-Side Agents, RAG y MCP. En clase (24-nov) se aclaró que el objetivo es introducir IA en todo el ciclo de vida, **incluida la operación**. Por eso habrá IA en tiempo de ejecución, en un único módulo de prevalidación de donaciones (contexto CUM). Sigue el mismo patrón del taller de la semana 3: agente LangGraph + pgvector + MCP + *fallback* a reglas.
+El enunciado exige que la solución integre GenAI, Server-Side Agents, RAG y MCP. Por eso habrá IA en tiempo de ejecución, además de su uso durante el desarrollo, en un único módulo de prevalidación de donaciones (contexto CUM): un agente LangGraph con RAG sobre pgvector, expuesto por MCP y con *fallback* a reglas deterministas.
 
 | Tecnología | Aplicación propuesta |
 |---|---|
@@ -80,7 +80,7 @@ Fuentes y análisis: `docs/research/normativa.md`.
 
 ## 8. Arquitectura propuesta
 
-Monolito modular con arquitectura hexagonal (un paquete por Bounded Context, con sus puertos y adaptadores), API REST, base de datos relacional y módulo de IA desacoplado detrás de un puerto. Es el mismo stack de los talleres del curso, para reutilizar cada taller semanal en el proyecto.
+Monolito modular con arquitectura hexagonal (un paquete por Bounded Context, con sus puertos y adaptadores), API REST, base de datos relacional y módulo de IA desacoplado detrás de un puerto. Así cada contexto queda aislado, la IA puede reemplazarse por reglas sin tocar el dominio, y pgvector resuelve el RAG sin agregar otra base de datos.
 
 | Componente | Decisión |
 |---|---|
@@ -117,7 +117,7 @@ La alternativa más cercana es **EatCloud**, una plataforma comercial con licenc
 |---|---|
 | Problema y alcance | Alcance recortado al MVP de §5 (29-nov) |
 | Diferenciador | Libre acceso + cumplimiento normativo + donantes pequeños + reservas parciales (§10) |
-| Stack | Stack de los talleres (§8) |
-| IA en tiempo de ejecución | Sí, un solo módulo (§6), según lo dicho en clase el 24-nov |
+| Stack | Python + FastAPI, hexagonal, PostgreSQL + pgvector (§8) |
+| IA en tiempo de ejecución | Sí, un solo módulo (§6), como exige el enunciado |
 
 **Fuente académica:** enunciado oficial «Proyecto — Entregable 1 — Fundamentos de Ingeniería de Software asistida por IA», 2026-II, páginas 1–3. Las funcionalidades, arquitectura y reglas anteriores son propuestas del equipo por validar, no requisitos impuestos por el enunciado.
