@@ -1,0 +1,169 @@
+%% Modelo de dominio — contexto CUM (Cumplimiento y trazabilidad). Fuente: domain.md
+classDiagram
+    direction LR
+
+    class RegistroAuditoria {
+        <<Aggregate Root>>
+        id
+        ocurridoEn
+        registradoEn
+        +asentar(evento)
+    }
+    class ReferenciaEvento {
+        <<Value Object>>
+        idEvento
+        tipo
+        contextoEmisor
+    }
+    class ActorRef {
+        <<Value Object>>
+        usuarioId
+        rol
+    }
+    class EntidadRef {
+        <<Value Object>>
+        tipo
+        id
+    }
+    class Cambio {
+        <<Value Object>>
+        antes
+        despues
+    }
+    class Huella {
+        <<Value Object>>
+        sha256
+    }
+    RegistroAuditoria *-- ReferenciaEvento
+    RegistroAuditoria *-- ActorRef
+    RegistroAuditoria *-- EntidadRef
+    RegistroAuditoria *-- Cambio
+    RegistroAuditoria *-- "2" Huella : anterior / propia
+
+    class SoporteDonacion {
+        <<Aggregate Root>>
+        numero : SOP-AAAA-NNNNNN
+        entregaId
+        estado : Emitido | Anulado
+        motivoAnulacion
+        +emitir(recepcionConfirmada)
+        +anular(motivo)
+    }
+    class OrganizacionRef {
+        <<Value Object>>
+        nombre
+        nit
+        municipio
+    }
+    class LoteRef {
+        <<Value Object>>
+        loteId
+        descripcion
+        categoria
+        unidad
+        kgPorUnidad
+    }
+    class CantidadesEntrega {
+        <<Value Object>>
+        reservada
+        entregada
+        recibida
+    }
+    class NovedadRef {
+        <<Value Object>>
+        tipo
+        cantidad
+    }
+    class MontoCOP {
+        <<Value Object>>
+        valor >= 0
+    }
+    class AvisoAceptado {
+        <<Value Object>>
+        versionTexto
+        aceptadoPor
+        aceptadoEn
+    }
+    SoporteDonacion *-- "2" OrganizacionRef : donante / receptora
+    SoporteDonacion *-- LoteRef
+    SoporteDonacion *-- CantidadesEntrega
+    SoporteDonacion *-- "0..*" NovedadRef
+    SoporteDonacion *-- MontoCOP : costoTransporte
+    SoporteDonacion *-- AvisoAceptado
+
+    class Prevalidacion {
+        <<Aggregate Root>>
+        id
+        modo : IA | Reglas
+        estado : EnCurso | Completada | Degradada
+        motivoDegradacion
+        +ejecutar()
+    }
+    class LoteDeclarado {
+        <<Value Object>>
+        categoria
+        cantidad
+        unidad
+        fechaVencimiento
+        conservacion
+        imagenEtiqueta
+    }
+    class DatoExtraido {
+        <<Value Object>>
+        campo
+        valor
+        confianza 0..1
+        porConfirmar
+    }
+    class Hallazgo {
+        <<Value Object>>
+        severidad : IncumpleRegla | Advertencia | Informativo
+        origen : Regla | IA
+        regla
+        mensaje
+    }
+    class CitaNormativa {
+        <<Value Object>>
+        norma
+        articulo
+        url
+    }
+    class TrazaEjecucion {
+        <<Value Object>>
+        modelo
+        versionPrompt
+        versionCorpus
+        latenciaMs
+        hallazgosDescartados
+    }
+    Prevalidacion *-- LoteDeclarado
+    Prevalidacion *-- ActorRef : solicitadaPor
+    Prevalidacion *-- "0..*" DatoExtraido
+    Prevalidacion *-- "0..*" Hallazgo
+    Prevalidacion *-- TrazaEjecucion
+    Hallazgo *-- "0..*" CitaNormativa : cita
+
+    class DocumentoNormativo {
+        <<Aggregate Root>>
+        norma
+        url
+        fechaConsulta
+        vigente
+    }
+    class FragmentoNormativo {
+        <<Entity>>
+        articulo
+        textoLiteral
+        embedding
+    }
+    DocumentoNormativo *-- "1..*" FragmentoNormativo
+    CitaNormativa ..> FragmentoNormativo : referencia
+
+    class IndicadorImpacto {
+        <<Read Model>>
+        municipio
+        mes
+        kgRescatados
+        lotesRescatados
+    }
+    IndicadorImpacto ..> SoporteDonacion : proyecta solo Emitido

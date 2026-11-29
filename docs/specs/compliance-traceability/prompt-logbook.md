@@ -4,7 +4,7 @@ Responsable: David. Plantilla: `../prompt-logbook.md`.
 
 ### PL-CUM-01 — Verificación normativa de la donación de alimentos
 
-- **Fecha / autor / herramienta y modelo:** 2026-11-29 / David / `[COMPLETAR: herramienta y modelo]` con búsqueda web
+- **Fecha / autor / herramienta y modelo:** 2026-11-29 / David / Claude Code (Claude Opus 5.5) con búsqueda web
 - **Objetivo:** obtener las obligaciones legales vigentes sobre la donación de alimentos en Colombia para derivar reglas de negocio de CUM y sostener el argumento de originalidad.
 - **Técnica aplicada y por qué:** primero búsqueda web con resumen del asistente; después **verificación contra la fuente primaria**, pidiendo citas textuales del normograma oficial con número de artículo y separando cita de resumen. En normativa, un resumen sin cita no es verificable.
 - **Prompt inicial:** "Ley 2536 de 2025 donación de alimentos qué establece bancos de alimentos plataforma reporte"
@@ -16,7 +16,7 @@ Responsable: David. Plantilla: `../prompt-logbook.md`.
 
 ### PL-CUM-02 — Supuesto de originalidad
 
-- **Fecha / autor / herramienta y modelo:** 2026-11-29 / David / `[COMPLETAR: herramienta y modelo]` con búsqueda web
+- **Fecha / autor / herramienta y modelo:** 2026-11-29 / David / Claude Code (Claude Opus 5.5) con búsqueda web
 - **Objetivo:** comprobar si existe una solución equivalente en Colombia (enunciado §2.a).
 - **Técnica aplicada y por qué:** búsqueda abierta de alternativas y luego búsqueda dirigida al modelo de negocio de la más cercana. Para demostrar que no hay una alternativa *equivalente* hay que entender cómo funciona la que más se parece.
 - **Prompt inicial:** "plataforma app donación excedentes alimentos Colombia rescate de alimentos"
@@ -25,3 +25,61 @@ Responsable: David. Plantilla: `../prompt-logbook.md`.
 - **Prompt refinado:** "EatCloud Colombia cómo funciona modelo de negocio costo empresas donantes fundaciones plataforma"
 - **Resultado válido y cómo se verificó:** EatCloud es comercial (licencia por punto de donación y cobro por analítica, según Forbes y El Colombiano). La diferenciación se reformuló: libre acceso + cumplimiento normativo incorporado + donantes pequeños + reservas parciales. Quedan ítems `[POR VERIFICAR]` en el sitio oficial de EatCloud.
 - **Artefactos afectados:** `docs/research/originalidad.md`; `docs/plan/propuesta.md` §10.
+
+### PL-CUM-03 — Especificación del contexto CUM y auditoría con rtm-auditor
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-29 / David / Claude Code (Claude Opus 5.5)
+- **Objetivo:** redactar el modelo de dominio, los RF/NFR, los escenarios Gherkin, los diagramas y la RTM de CUM (D-02 a D-05), y validar su consistencia con la Skill `rtm-auditor` (D-06).
+- **Técnica aplicada y por qué:** rol con restricciones. El asistente trabaja con `AGENTS.md` (convenciones de IDs, NFR cuantitativos, IA consultiva, `[PENDIENTE]` en lugar de cerrar decisiones ajenas), `docs/plan/propuesta.md` §7 y `docs/research/normativa.md` como contexto obligatorio. La salida se verifica con una herramienta determinista (`audit_rtm.py`) en vez de pedirle al mismo modelo que se autoevalúe.
+- **Prompt inicial:** "Podemos iniciar con nuestra parte del entregable?" (con el plan `docs/plan/plan-entrega-1.md`, tareas D-02 a D-06, y las reglas del repositorio en contexto).
+- **Respuesta obtenida:** `domain.md` (4 agregados, lenguaje ubicuo, invariantes, eventos, herramientas MCP de solo lectura), `requirements.md` (7 RF y 3 NFR), `scenarios.feature` (18 escenarios), 2 diagramas Mermaid y `traceability.csv`.
+- **Qué falló o quedó ambiguo:**
+  1. La auditoría encontró dos requisitos que declaraban una regla sin escenario que la verificara: RF-CUM-05/RN-10 y RF-CUM-07/RN-11 (`.opencode/skills/rtm-auditor/evidence/caso-1.md`). En RF-CUM-05 el escenario usaba un lote a 8 días del vencimiento, así que no podía comprobar RN-10.
+  2. ESC-CUM-03 afirmaba que una consulta rechazada queda auditada, pero RF-CUM-02 no lo pedía: el escenario exigía más que el requisito.
+- **Prompt refinado:** no hubo un segundo prompt. El reporte del script sirvió de retroalimentación y el asistente corrigió los escenarios; el defecto 2 lo encontró en la revisión del borrador.
+- **Resultado válido y cómo se verificó:** ESC-CUM-11 usa un vencimiento a 2 días y verifica R-PRE-3/RN-10; ESC-CUM-14 lleva `@RN-11`; RF-CUM-02 incluye el registro de consultas rechazadas. Nueva ejecución de `audit_rtm.py`: 0 errores, sin avisos de cobertura en CUM. **Falta la revisión cruzada de Yeiner.**
+- **Artefactos afectados:** `docs/specs/compliance-traceability/{domain.md, requirements.md, scenarios.feature, domain-model.mmd, process-prevalidation.mmd, traceability.csv}`; ESC-CUM-11, ESC-CUM-14, RF-CUM-02.
+
+### PL-CUM-04 — Escenarios de datos inválidos en el soporte (Few-Shot)
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-29 / David / Claude Code; modelo consultado: subagente sin contexto previo (Claude Opus 5.5)
+- **Objetivo:** escenarios Gherkin de RF-CUM-03 para cuando `RecepcionConfirmada` llega con datos que violan los invariantes del soporte.
+- **Técnica aplicada y por qué:** **Few-Shot** con dos escenarios reales (ESC-CUM-05 y ESC-CUM-07) como ejemplos, para fijar el estilo, el nivel de detalle y el formato de etiquetas sin describirlos en prosa. En la segunda vuelta se sumó **rol con restricciones**: semántica de evento, invariantes y reglas explícitas.
+- **Prompt inicial:** los dos ejemplos y "Tarea: escribe escenarios para RF-CUM-03 cuando el evento "RecepcionConfirmada" llega con datos inválidos." (texto literal completo en `prompts/PL-CUM-04-few-shot.md`).
+- **Respuesta obtenida:** 7 escenarios del tipo "CUM rechaza el evento con el motivo …", numerados ESC-CUM-08 a 14 y sin etiquetas `@RN`.
+- **Qué falló o quedó ambiguo:**
+  1. Los IDs colisionaban con escenarios existentes.
+  2. Faltaban las etiquetas RN: el prompt no daba las reglas.
+  3. **Error semántico:** trató un evento de dominio (un hecho ya ocurrido en RES) como un comando rechazable.
+  4. Trató 0 unidades recibidas como inválido, aunque puede ser una pérdida total.
+  5. Omitió recibidas < entregadas sin novedad.
+
+  Los ejemplos transmitieron bien el estilo, pero no el dominio.
+- **Prompt refinado:** se añadieron la semántica de evento ("CUM no puede rechazarlo… registra anomalía… bandeja de revisión"), los invariantes I-SOP-1, 2, 3 y 5 con sus reglas, la definición de pérdida total, el ID inicial `@ESC-CUM-25` y la petición de listar los supuestos (texto literal en `prompts/`).
+- **Resultado válido y cómo se verificó:** 6 escenarios correctos, integrados como ESC-CUM-19 a 24. La respuesta reveló dos problemas de la **especificación**, no del modelo:
+  1. El costo ≥ 0 no era un invariante explícito. El modelo lo notó porque la lista del prompt saltaba de I-SOP-3 a I-SOP-5. Se agregó I-SOP-6.
+  2. RN-11 ("cada entrega cerrada genera un soporte") no contempla la pérdida total. Queda como `[PENDIENTE]` para validar con el equipo.
+
+  Verificación contra `domain.md` §3.2 y con `rtm-auditor` (0 errores).
+- **Artefactos afectados:** `scenarios.feature` (ESC-CUM-19 a 24), `domain.md` (lenguaje ubicuo: anomalía, bandeja de revisión, pérdida total; I-SOP-5, I-SOP-6), RF-CUM-03, `traceability.csv`.
+
+### PL-CUM-05 — Concurrencia en la emisión del soporte (prompt directo vs. Chain-of-Thought)
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-29 / David / Claude Code; modelo consultado: subagente sin contexto previo (Claude Opus 5.5), uno nuevo por prompt
+- **Objetivo:** escenarios que garanticen un solo soporte por entrega y consecutivos únicos con una cola "al menos una vez" y 2 instancias del consumidor.
+- **Técnica aplicada y por qué:** **Chain-of-Thought** en 3 pasos (enumerar secuencias, decidir el estado correcto y su mecanismo, agrupar o descartar) antes de escribir Gherkin. En concurrencia, los defectos están en las secuencias que nadie enumeró, así que se comparó contra un prompt directo como línea base.
+- **Prompt inicial:** línea base directa: "Escribe en Gherkin (español) el escenario que verifica que no se duplican soportes cuando llegan dos "RecepcionConfirmada" de la misma entrega al mismo tiempo." (literal en `prompts/PL-CUM-05-chain-of-thought.md`).
+- **Respuesta obtenida:** 1 escenario, con buenas notas de implementación (barrera para forzar la simultaneidad, restricción única).
+- **Qué falló o quedó ambiguo:**
+  - No consideró la caída del consumidor antes de confirmar, la unicidad del consecutivo ni la confirmación tras una anulación.
+  - No puso etiquetas.
+  - Inventó el nombre del evento "SoporteEmitido", que no es del lenguaje ubicuo.
+- **Prompt refinado:** rol de especialista en sistemas distribuidos, el contexto del agregado, las convenciones y la instrucción "Razona paso a paso antes de escribir" con los 3 pasos y los casos mínimos a considerar (literal en `prompts/`).
+- **Resultado válido y cómo se verificó:**
+  - 9 secuencias analizadas y 5 escenarios: mismo evento dos veces, eventos distintos de la misma entrega, caída antes de confirmar, consecutivos concurrentes y confirmación tras anulación.
+  - Propuso un mecanismo verificable (bandeja de entrada, índices únicos, contador bloqueado, *outbox*).
+  - Planteó dos decisiones abiertas: huecos en el consecutivo y año del consecutivo.
+  - **Contradicción detectada entre iteraciones:** este resultado trataba un segundo evento de la misma entrega como duplicado silencioso, y PL-CUM-04 como anomalía. Se resolvió por los datos: idénticos → duplicado (ESC-CUM-26); distintos → anomalía (ESC-CUM-20).
+
+  Integrados como ESC-CUM-25 a 29, con I-SOP-7 e I-SOP-8 nuevos; `rtm-auditor`: 0 errores.
+- **Artefactos afectados:** `scenarios.feature` (ESC-CUM-25 a 29), `domain.md` (I-SOP-7, I-SOP-8, manejo de `RecepcionConfirmada`, decisión de idempotencia en dos niveles, pendientes del consecutivo), RF-CUM-03, `traceability.csv`.
