@@ -2,7 +2,7 @@
 
 Responsable: **Jose** · Revisor: **David**
 
-Alcance: reservas y asignaciones, concurrencia e idempotencia, cancelaciones, transporte, recolección y confirmación de entregas.
+Alcance: reservas y asignaciones, concurrencia e idempotencia, cancelaciones, recogida directa con código único y confirmación de entregas. El transportador queda fuera del MVP.
 
 ## Archivos esperados
 

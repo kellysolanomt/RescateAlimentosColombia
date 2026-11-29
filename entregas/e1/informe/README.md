@@ -1,11 +1,11 @@
 # Informe técnico — Entregable 1
 
-Aquí vive el informe `grupo-X-e1` (X = número de grupo asignado, **pendiente**).
+Aquí vive el informe `grupo-2-e1` (Grupo 2).
 
 | Archivo | Contenido |
 |---|---|
-| `grupo-X-e1.md` | Fuente del informe, con las 7 secciones oficiales en orden (ver `../enunciado/entregable-1-enunciado.md`, §3). |
-| `grupo-X-e1.pdf` | PDF compilado que se sube a Classroom. Se regenera desde el `.md`; no se edita a mano. |
+| `grupo-2-e1.md` | Fuente del informe, con las 7 secciones oficiales en orden (ver `../enunciado/entregable-1-enunciado.md`, §3). |
+| `grupo-2-e1.pdf` | PDF compilado que se sube a Classroom. Se regenera desde el `.md`; no se edita a mano. |
 
 Reglas:
 

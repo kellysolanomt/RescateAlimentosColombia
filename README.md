@@ -15,7 +15,7 @@ Entrega 1: especificación (DDD, SDD, BDD, RTM, bitácora de prompts y Skills). 
 | Ruta | Contenido |
 |---|---|
 | `AGENTS.md` | Convenciones del proyecto y reglas para asistentes de IA |
-| `entregas/e1/` | Enunciado oficial e informe `grupo-X-e1` |
+| `entregas/e1/` | Enunciado oficial e informe `grupo-2-e1` |
 | `docs/plan/` | Propuesta, plan general, plan de la entrega 1 y responsabilidades |
 | `docs/research/` | Problema en Colombia, soluciones existentes y normativa |
 | `docs/architecture/` | Arquitectura y decisiones |

@@ -21,7 +21,7 @@ Jose — Reservas y logística
 
 - Gestión de reservas y asignaciones.
 - Control de concurrencia.
-- Gestión de transporte.
+- Recogida directa por la receptora (transporte de terceros fuera del MVP).
 - Recolección y confirmación de entregas.
 - Contratos de integración, estrategia Git y DevOps.
 - Skill: "bdd-validator".

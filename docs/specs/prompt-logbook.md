@@ -6,10 +6,10 @@ Consolida: David. Cada módulo mantiene su propia bitácora en `docs/specs/<cont
 
 | Skill | Responsable | Ubicación | Propósito | Estado |
 |---|---|---|---|---|
-| domain-modeler | Yeiner | `.opencode/skills/domain-modeler/` | | pendiente |
-| spec-writer | Kelly | `.opencode/skills/spec-writer/` | | pendiente |
-| bdd-validator | Jose | `.opencode/skills/bdd-validator/` | | pendiente |
-| rtm-auditor | David | `.opencode/skills/rtm-auditor/` | | pendiente |
+| domain-modeler | Yeiner | `.opencode/skills/domain-modeler/` | Impacto de un cambio en el modelo DDD | pendiente |
+| spec-writer | Kelly | `.opencode/skills/spec-writer/` | Actualiza RF/NFR y escenarios conservando IDs | pendiente |
+| bdd-validator | Jose | `.opencode/skills/bdd-validator/` | Valida Gherkin y detecta regresiones | pendiente |
+| rtm-auditor | David | `.opencode/skills/rtm-auditor/` | Audita y actualiza la RTM | pendiente |
 
 ## Plantilla de entrada
 
@@ -31,4 +31,9 @@ Copiar este bloque por cada iteración registrada.
 
 ## Entradas
 
-_(vacío)_
+Entradas representativas (texto completo en la bitácora de cada contexto):
+
+| ID | Contexto | Tema | Hallazgo |
+|---|---|---|---|
+| PL-CUM-01 | CUM | Verificación normativa | El resumen afirmaba que la Ley 2536/2025 permite donar alimentos vencidos; el texto oficial no lo dice. Se corrigió con verificación en fuente primaria |
+| PL-CUM-02 | CUM | Originalidad | Se encontró EatCloud (comercial); la diferenciación se reformuló |
