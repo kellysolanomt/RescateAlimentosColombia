@@ -109,14 +109,23 @@ Bounded Contexts: identidad y acceso (IAM); donaciones e inventario (DON); reser
 
 Se propone un piloto conceptual en Funza, Mosquera y Madrid (Cundinamarca).
 
-La alternativa más cercana es **EatCloud**, una plataforma comercial con licencia por punto de donación. El diferencial es una solución **de libre acceso** que incorpora al flujo el **cumplimiento normativo colombiano** (verificación de receptoras según la Ley 1990 art. 8, prioridad antes del vencimiento, soporte para el certificado de donación de la Ley 2380), sirve a **donantes pequeños** y ofrece **reservas parciales con trazabilidad por lote**. Comparación y fuentes: `docs/research/originalidad.md`.
+La oferta de herramientas es escasa. Cheaf vende excedentes con descuento al consumidor, ABACO canaliza donaciones por contacto institucional con cada banco y la Ruta de Donación de Alimentos (Ley 2536 de 2025, art. 12) está ordenada pero no implementada. La alternativa más cercana, **EatCloud**, confirma que el problema es real y que hay demanda, pero su acceso gratuito se limita a 3 donaciones al mes y el resto de su oferta es de pago (actualizado el 30-nov; antes se describía como solo comercial).
+
+El diferencial es la **combinación** del flujo, no una característica aislada: EatCloud también verifica que las receptoras sean ESAL. RescateAlimentos Colombia ofrece, con **libre acceso y sin tope** para donantes pequeños de un mismo municipio:
+
+1. habilitación de receptoras con los tres criterios de la Ley 1990, art. 8, num. 2, incluida la logística certificada (RN-01);
+2. reservas parciales de un lote sin sobreasignar el inventario, incluso con solicitudes simultáneas (RN-02);
+3. trazabilidad de cantidades reservadas, entregadas, faltantes y recibidas por lote (RN-08);
+4. un soporte por entrega con los costos de transporte desagregados, insumo del certificado de donación de la Ley 2380 de 2024 (RN-11).
+
+Se afirma lo que el proyecto especifica, no lo que otras plataformas no hacen: sus portales autenticados no se probaron. Comparación y fuentes: `docs/research/originalidad.md`.
 
 ## 11. Decisiones
 
 | Decisión | Estado |
 |---|---|
 | Problema y alcance | Alcance recortado al MVP de §5 (29-nov) |
-| Diferenciador | Libre acceso + cumplimiento normativo + donantes pequeños + reservas parciales (§10) |
+| Diferenciador | Combinación de libre acceso sin tope + habilitación de receptoras según la Ley 1990 + reservas parciales concurrentes + trazabilidad por lote + soporte con transporte desagregado (§10; aprobado por el equipo el 30-nov) |
 | Stack | Python + FastAPI, hexagonal, PostgreSQL + pgvector (§8) |
 | IA en tiempo de ejecución | Sí, un solo módulo (§6), como exige el enunciado |
 
