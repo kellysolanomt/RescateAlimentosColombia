@@ -216,3 +216,19 @@ Característica: Identidad y acceso de organizaciones
     Cuando se calcula disponibilidad incluyendo sondas ausentes y mantenimiento
     Entonces el porcentaje es "99,497685 %" redondeado a 6 decimales
     Y el objetivo de al menos "99,5 %" no se cumple
+
+  @RF-IAM-04 @RN-01 @ESC-IAM-31
+  Escenario: Impedir aprobación sin constitución ESAL revisada
+    Dado "O-02" Receptora Pendiente con objeto social y logística certificada revisados
+    Y no existe evidencia revisada de constitución ESAL
+    Cuando un administrador ajeno a "O-02" intenta aprobarla
+    Entonces se informa "EVIDENCIA_INCOMPLETA"
+    Y "O-02" permanece "Pendiente" sin evento "OrganizacionVerificada"
+
+  @RF-IAM-04 @RN-01 @ESC-IAM-32
+  Escenario: Impedir aprobación sin objeto social de distribución gratuita
+    Dado "O-02" Receptora Pendiente con constitución ESAL y logística certificada revisadas
+    Y no existe evidencia revisada del objeto social de distribución gratuita de alimentos
+    Cuando un administrador ajeno a "O-02" intenta aprobarla
+    Entonces se informa "EVIDENCIA_INCOMPLETA"
+    Y "O-02" permanece "Pendiente" sin evento "OrganizacionVerificada"

@@ -29,3 +29,17 @@
 - **Intento del auditor del equipo:** se leyó y extrajo a archivo temporal el script de origin/feature/compliance-traceability, sin incorporarlo ni modificar archivos de David. El intérprete configurado Python 3.14.7 fue bloqueado por una directiva de Control de aplicaciones tanto en ejecución normal como elevada; por ello no hay resultado del auditor. Esta versión es del entorno de herramientas, no cambia Python 3.12 del stack del producto. Reejecutar el auditor en un entorno permitido antes del PR; no usar --write sobre la RTM consolidada, propiedad de Jose.
 - **Artefactos afectados:** [requisitos](./requirements.md), [escenarios](./scenarios.feature), [RTM](./traceability.csv), [dominio](./domain.md) y prompts. IDs RF-IAM-01 a 05, NFR-IAM-01 a 02 y ESC-IAM-01 a 30; reglas RN-01/RN-08.
 - **Pendientes:** política documental y verificación de donantes, membresías, carrera de suspensión y datos históricos para CUM; diagramas, investigación y Skill aún por completar. Esta entrada documenta una revisión real, no una iteración reconstruida.
+
+## PL-IAM-03 — Diagramas y aplicación de domain-modeler
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-30 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Objetivo y técnica:** rol DDD con restricciones de propiedad y comparación sobre base versionada para analizar cambios incrementales.
+- **Prompt aplicado:** [texto literal refinado](./prompts/PL-IAM-03.md), con procedencia de la solicitud del usuario.
+- **Respuesta obtenida:** fuentes [domain.mmd](./domain.mmd), [process.mmd](./process.mmd) y [domain-modeler](../../../.opencode/skills/domain-modeler/SKILL.md).
+- **Aplicaciones reales de la Skill:** [caso común](../../../.opencode/skills/domain-modeler/evidence/caso-1.md) y [entrada ambigua sintética](../../../.opencode/skills/domain-modeler/evidence/caso-2.md). Ambas realizadas por el mismo asistente, no por evaluador independiente. Sus entradas y salidas se conservan en esos archivos.
+- **Defecto observado:** el dominio y RF-IAM-04 ya incorporaban los tres criterios de receptoras; faltaban negativos independientes para ausencia de ESAL y de objeto social. No se generó otro RF ni se alteró la regla.
+- **Refinamiento aplicado:** conservar modelo e IDs, incorporar ESC-IAM-31/32 y referencias en RF-IAM-04/RTM. La entrada del caso común y la aplicación del delta están documentadas en caso-1. No hubo segunda versión corregida de la Skill; el hallazgo fue de cobertura de las specs.
+- **Comprobación:** 7 requisitos, 32 escenarios y 7 filas RTM; 0 errores en control estático de unicidad y referencias escenario/requisito/RTM/criterio. Frontmatter y enlaces de la Skill comprobados. Editor sin errores; diff sin errores de espacios. Los dos nuevos escenarios mantienen RF-IAM-04 y RN-01.
+- **Mermaid:** revisión de composición de Organización, referencia de Membresía a Usuario, estados y decisiones por perfil. Los puntos de integración abiertos se muestran como pendientes. No se detectaron node/npm/mmdc en PATH; no se ejecutó motor Mermaid ni revisión visual renderizada.
+- **Límites:** quick_validate.py y auditor Python no ejecutados en este bloque por la restricción ya observada del intérprete. No se ejecutó la cadena completa de Skills ni pruebas de producto. La evidencia no equivale a métricas medidas o aprobación del equipo.
+- **Artefactos afectados:** dominio, dos diagramas, RF-IAM-04, ESC-IAM-31/32, fila RF-IAM-04 de RTM, Skill/evidence y este registro. Contextos ajenos y archivos consolidados sin cambios.

@@ -4,6 +4,8 @@ Responsable: **Yeiner** · Revisor: **Kelly**
 
 Alcance: registro y autenticación, usuarios, organizaciones y perfiles, roles y permisos, verificación de organizaciones.
 
+Estado: modelo, 5 RF, 2 NFR, 32 escenarios y RTM redactados para revisión. Fuentes Mermaid de [dominio](./domain.mmd) y [proceso](./process.mmd) disponibles; renderizado pendiente. La [Skill domain-modeler](../../../.opencode/skills/domain-modeler/SKILL.md) tiene evidencia de aplicación al cambio común y a una entrada ambigua. Los límites de validación y los prompts están en [la bitácora](./prompt-logbook.md). No hay aplicación implementada ni métricas de ejecución medidas.
+
 ## Archivos esperados
 
 | Archivo | Contenido |

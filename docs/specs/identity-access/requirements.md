@@ -38,7 +38,7 @@ Decisiones de los puertos: PERMITIDO o DENEGADO con códigos del dominio; NO_DIS
 **Justificación:** revisión humana y separación por perfil (I-IAM-04, 05, 06, 10).
 **Reglas:** RN-01; RN-08.
 **Prioridad:** MVP.
-**Criterios:** ESC-IAM-16 (receptora aprobada), ESC-IAM-17 (evidencia faltante), ESC-IAM-18 (no administrador), ESC-IAM-19 (conflicto de interés), ESC-IAM-27 (rechazo), ESC-IAM-28 (corrección y reenvío).
+**Criterios:** ESC-IAM-16 (receptora aprobada), ESC-IAM-17 (logística faltante), ESC-IAM-18 (no administrador), ESC-IAM-19 (conflicto de interés), ESC-IAM-27 (rechazo), ESC-IAM-28 (corrección y reenvío), ESC-IAM-31 (ESAL faltante), ESC-IAM-32 (objeto social faltante).
 Un administrador miembro de la organización no aprueba su propia organización (propuesta de separación de funciones). Rechazar decisión no autorizada no cambia estado ni crea evento de verificación. Aprobación/rechazo se conserva con el hecho auditable en la misma transacción. No hay aprobación automática por IA ni por subir archivos. Rechazada admite corrección y reenvío a Pendiente, sin habilitación automática.
 
 ## RF-IAM-05 — Suspender y exponer la habilitación vigente

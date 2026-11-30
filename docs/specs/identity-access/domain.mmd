@@ -1,0 +1,61 @@
+classDiagram
+    direction LR
+    class Usuario {
+        <<raiz>>
+        usuarioId
+        correo
+        estado
+    }
+    class Sesion {
+        sesionId
+        expiraEnUTC
+        revocada
+    }
+    class Organizacion {
+        <<raiz>>
+        organizacionId
+        perfil
+        estadoVerificacion
+        version
+    }
+    class Membresia {
+        membresiaId
+        usuarioId
+        rol
+        estado
+    }
+    class EvidenciaVerificacion {
+        evidenciaId
+        referenciaDocumento
+        resultadoRevision
+    }
+    class DecisionVerificacion {
+        decisionId
+        actorId
+        motivo
+        instanteUTC
+    }
+    class IdentificacionOrganizacion {
+        <<valor>>
+        tipo
+        valor
+    }
+    class Correo {
+        <<valor>>
+        valorNormalizado
+    }
+    class ReferenciaCredencial {
+        <<valor>>
+        referencia
+    }
+    Usuario "1" --> "0..*" Sesion : acceso
+    Usuario "1" *-- "1" Correo
+    Usuario "1" *-- "1" ReferenciaCredencial
+    Organizacion "1" *-- "0..*" Membresia
+    Membresia "0..*" --> "1" Usuario : referencia por ID
+    Organizacion "1" *-- "0..*" EvidenciaVerificacion
+    Organizacion "1" *-- "0..*" DecisionVerificacion
+    Organizacion "1" *-- "1" IdentificacionOrganizacion
+    note for Organizacion "Perfil Donante o Receptora. Verificacion por perfil. RN-01."
+    note for DecisionVerificacion "Actor con rol global Administrador. Estado y hecho auditable atomicos. RN-08."
+    note for Sesion "Expiracion absoluta 30 minutos. Sesion valida no equivale a habilitacion."

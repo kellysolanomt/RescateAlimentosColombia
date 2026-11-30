@@ -1,0 +1,23 @@
+flowchart TD
+    Inicio["Usuario autenticado solicita organizacion - RF-IAM-01"] --> Pendiente["Pendiente - sin habilitacion"]
+    Pendiente --> Revision["Administrador ajeno revisa expediente - RF-IAM-04"]
+    Revision --> Perfil{"Perfil de organizacion"}
+    Perfil -->|Receptora| ESAL["Revisar ESAL, objeto social y logistica certificada - RN-01"]
+    Perfil -->|Donante| Donante["Revisar identidad y representacion - politica P-DON-01 pendiente"]
+    ESAL --> Decision{"Decision humana con evidencia y motivo"}
+    Donante --> Decision
+    Decision -->|Rechazo registrado| Rechazada["Rechazada y hecho auditable - RN-08"]
+    Rechazada -->|Correccion y reenvio| Pendiente
+    Decision -->|Aprobacion registrada| Verificada["Verificada y OrganizacionVerificada - RN-08"]
+    Verificada --> Consulta["Nueva consulta PUBLICAR o RESERVAR - RF-IAM-03"]
+    Consulta --> Datos{"Es posible evaluar usuario, membresia y organizacion"}
+    Datos -->|No| Indisponible["NO_DISPONIBLE - sin permiso por defecto"]
+    Datos -->|Si| Elegible{"Usuario y membresia activos, perfil compatible y Verificada"}
+    Elegible -->|No| Denegado["DENEGADO con motivo"]
+    Elegible -->|Si| Permitido["PERMITIDO para la accion evaluada"]
+    Permitido --> Consumidor["DON o RES aplica sus invariantes"]
+    Consumidor -.-> Carrera["Pendiente: serializar operacion y suspension concurrente"]
+    Verificada -->|Administrador suspende con motivo| Suspendida["Suspendida y OrganizacionSuspendida - RF-IAM-05"]
+    Suspendida --> Nueva["Nuevas PUBLICAR o RESERVAR: DENEGADO"]
+    Suspendida -->|Solicitud de revision administrativa| Pendiente
+    Suspendida -.-> Abiertas["Pendiente con RES: operaciones ya iniciadas"]
