@@ -156,7 +156,7 @@ No es un agregado: es una proyección de los soportes `Emitido`.
 | Contexto | Evento | Uso en CUM |
 |---|---|---|
 | DON | `LotePublicado`, `LoteModificado`, `LoteRetirado` | Auditoría |
-| RES | `ReservaCreada`, `ReservaCancelada`, `ReservaExpirada`, `RecogidaRegistrada`, `NovedadRegistrada` | Auditoría |
+| RES | `ReservaCreada`, `ReservaCancelada`, `ReservaExpirada`, `RecogidaRegistrada` | Auditoría |
 | RES | `RecepcionConfirmada` (con cantidades, novedades, costo de transporte declarado y aceptación del aviso) | Auditoría + emisión del soporte |
 | IAM | `OrganizacionVerificada`, `OrganizacionSuspendida` | Auditoría |
 
