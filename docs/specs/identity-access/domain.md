@@ -1,0 +1,150 @@
+# Identidad y acceso — modelo de dominio IAM
+
+Responsable: Yeiner · Revisor: Kelly · Fecha: 2026-11-30 · Estado: propuesta para revisión.
+
+## 1. Propósito y límites
+
+IAM determina quién actúa, a qué organización pertenece y si puede realizar una operación en su nombre. La autenticación identifica al usuario; la autorización combina usuario activo, membresía, rol, organización titular y verificación vigente.
+
+| Dentro de IAM | Contexto dueño de lo demás |
+|---|---|
+| Registro, autenticación, sesión y estado del usuario | DON decide elegibilidad, publicación y saldo de lotes |
+| Organizaciones, membresías y perfiles | RES decide reserva, recogida, recepción y transacciones de inventario |
+| Verificación y suspensión de organizaciones | CUM audita hechos, prevalida lotes y genera soportes |
+| Decisión de autorización y eventos de verificación | IAM no certifica inocuidad ni gestiona cantidades o reservas |
+
+El transportador no tiene rol en el MVP. Los contratos de esta propuesta son puertos de aplicación del monolito modular, no nuevos microservicios.
+
+## 2. Lenguaje ubicuo
+
+| Término | Significado |
+|---|---|
+| Usuario | Persona con identidad de acceso propia; no equivale a una organización |
+| Organización | Establecimiento donante u organización receptora representada en la plataforma |
+| Membresía | Vínculo de un usuario con una organización, con rol y estado |
+| Perfil de organización | Capacidad solicitada: Donante o Receptora; en el MVP se propone un perfil por organización |
+| Verificación | Revisión administrativa de identidad y evidencias correspondientes al perfil |
+| Evidencia de verificación | Referencia documental con tipo, emisor, fecha y resultado de revisión; su vigencia se consigna cuando corresponda |
+| Habilitación | Resultado vigente de autorizar una acción concreta, no un permiso permanente obtenido al iniciar sesión |
+| Suspensión | Restricción administrativa que impide nuevas publicaciones y reservas en nombre de la organización |
+| Sesión | Acceso autenticado de un usuario, con expiración y revocación |
+| Decisión de verificación | Registro de aprobación, rechazo o suspensión, con administrador, motivo e instante |
+
+Los términos Donante, Organización receptora, Administrador, Lote y Reserva conservan el significado de [AGENTS.md](../../../AGENTS.md).
+
+## 3. Agregados, entidades y objetos de valor
+
+### Usuario — raíz
+
+- Identidad: `usuarioId` estable.
+- Datos: correo, nombre y estado `Activo` o `Deshabilitado`.
+- Objetos de valor: `Correo`, `ReferenciaCredencial`. La referencia no es una contraseña legible; el mecanismo de credenciales se especificará en requisitos técnicos.
+- La sesión pertenece al acceso de un usuario y tiene identificador, creación, expiración y revocación. No se incluye en eventos públicos ni en referencias de organizaciones.
+
+### Organización — raíz
+
+- Identidad: `organizacionId` estable.
+- Datos: nombre, identificación declarada, municipio, contacto, perfil y estado de verificación.
+- Entidades internas: `Membresia` (id, usuarioId, rol, estado), `EvidenciaVerificacion` (id y referencia al documento), `DecisionVerificacion` (id, actor, motivo e instante).
+- Objetos de valor: `IdentificacionOrganizacion` (tipo/valor), `Municipio`, `PerfilOrganizacion`, `ReferenciaDocumento` e `InstanteUTC`.
+- Propuesta MVP: un perfil por organización. El mismo usuario puede representar varias organizaciones mediante membresías independientes; nunca se deduce el permiso de una organización a partir de otra.
+- La unicidad de la identificación se garantiza en el registro y persistencia, no mediante una consulta previa sin protección frente a concurrencia. Tipos admitidos y política para pequeños donantes sin NIT: pendientes de acuerdo.
+
+La membresía vive con Organización para mantener unidos el vínculo y su autorización. Usuario se referencia por ID. La aplicación debe consultar el estado actual de ambos antes de autorizar; no se confía solo en roles almacenados en la sesión.
+
+### Administrador de plataforma
+
+Rol global con asignación controlada, fuera del autorregistro y de las membresías ordinarias. Aprovisionamiento del primer administrador y mecanismo de asignación: pendientes para E2. No confundir administrador de plataforma con representante de una organización.
+
+## 4. Invariantes propuestas
+
+| ID | Invariante | Base |
+|---|---|---|
+| I-IAM-01 | Un usuario no puede asignarse el rol global Administrador mediante registro o edición de perfil | Control de acceso propuesto |
+| I-IAM-02 | Solo un usuario activo con membresía activa puede actuar en nombre de su organización; cambiar un ID en la solicitud no concede acceso | Aislamiento entre organizaciones |
+| I-IAM-03 | Publicar requiere perfil Donante y organización Verificada; reservar requiere perfil Receptora y organización Verificada | RN-01 vigente |
+| I-IAM-04 | La receptora no puede aprobarse sin evidencias revisadas de constitución ESAL, objeto social de distribución gratuita y logística certificada | Criterios adoptados en el plan y normativa interna; comprobación documental específica pendiente |
+| I-IAM-05 | Los criterios ESAL de la receptora no se aplican automáticamente al donante | Separación de perfiles; no es exención de RN-01 |
+| I-IAM-06 | Toda aprobación, rechazo y suspensión registra actor administrador, motivo, fecha UTC y estado anterior/nuevo | RN-08 y auditoría propuesta |
+| I-IAM-07 | Crear usuario u organización no produce aprobación automática | Separación de registro y verificación |
+| I-IAM-08 | Una organización Suspendida no obtiene autorización para nuevas publicaciones o reservas, aunque la sesión se haya iniciado antes | RN-01 y consulta vigente |
+| I-IAM-09 | Consulta fallida o estado desconocido nunca equivale a autorización concedida | Contrato RES y comportamiento conservador propuesto para DON |
+| I-IAM-10 | Un administrador no verifica una organización de la que es miembro; se requiere otro administrador | Separación de funciones propuesta, pendiente de revisión |
+
+Estas invariantes expresan reglas de producto o propuestas de diseño; no son afirmaciones de obligaciones jurídicas adicionales. Los RF, escenarios y filas de RTM aún no existen y deberán enlazar estas invariantes al redactarse, sin inventar IDs de cobertura realizada.
+
+## 5. Estados de organización
+
+| Estado inicial | Acción y condición | Estado final |
+|---|---|---|
+| Sin registro | Registro válido, identificación no duplicada | Pendiente |
+| Pendiente | Administrador aprueba y registra evidencias del perfil | Verificada |
+| Pendiente | Administrador rechaza con motivo | Rechazada |
+| Rechazada | Representante corrige y reenvía evidencias | Pendiente |
+| Verificada | Administrador suspende con motivo | Suspendida |
+| Suspendida | Administrador recibe solicitud de revisión | Pendiente |
+
+No hay transición de Suspendida a Verificada sin nueva revisión. Modificación de datos que sustentaron una aprobación, expiración documental y política de reverificación requieren acuerdo: no se promete vigencia automática de una evidencia vencida. Hasta especificarlos, no considerar cerrado el flujo de verificación.
+
+### Verificación según perfil
+
+**Receptora:** el plan adopta ESAL legalmente constituida, objeto social de distribución gratuita y logística certificada. IAM registra evidencia y decisión humana; no valida la inocuidad de cada alimento. Documentos aceptados, autoridad competente y criterio de vigencia: `[PENDIENTE: acordar con David y el equipo]`.
+
+**Donante:** RN-01 ya exige verificación para publicar. Se propone comprobar identidad del establecimiento y representación del usuario mediante evidencias revisadas por administrador. Lista de documentos, tipos de identificación y mecanismo de comprobación: `[PENDIENTE: P-DON-01, acordar con Kelly]`. No afirmar que requiere condición ESAL ni certificación logística de receptora. No autorizar automáticamente por completar un formulario.
+
+## 6. Matriz de permisos MVP propuesta
+
+| Acción | Actor autorizado y condiciones |
+|---|---|
+| Registrar usuario y solicitar organización | Solicitante; nunca asigna rol global ni aprobación |
+| Consultar/corregir expediente propio | Miembro activo de la organización titular; sin poder cambiar la decisión administrativa |
+| Publicar o retirar lote propio | Miembro Donante activo; publicación exige Verificada. DON aplica titularidad, estado y reservas; la política IAM de retiro durante suspensión queda pendiente |
+| Crear reserva | Miembro Receptora activo de organización Verificada; RES valida el lote y compromete inventario |
+| Registrar recogida | Donante titular según RES; efecto de suspensión sobre operaciones existentes pendiente |
+| Confirmar recepción | Receptora titular según RES; no cerrar el contrato de suspensión sin acordar la continuidad operativa |
+| Revisar expediente, verificar o suspender | Administrador de plataforma, con motivo y auditoría; sujeto a I-IAM-10 propuesta |
+| Asignar o revocar membresías | Procedimiento administrativo controlado propuesto; pendiente definir responsable y evidencias. El registro no permite adjuntarse a organizaciones ajenas |
+
+## 7. Puertos y contratos propuestos
+
+### HabilitacionDonante — consumido por DON
+
+Entrada: `usuarioId`, `organizacionId`, `accion=PUBLICAR` y referencia de operación. Respuesta: decisión, código de motivo, identificadores evaluados, estado de organización, versión de autorización e instante de evaluación UTC. Los criterios finales dependen de P-DON-01. No consulta ni modifica lotes.
+
+### AutorizacionReserva — consumido por RES
+
+Entrada: `usuarioId`, `organizacionId`, `accion=RESERVAR`. Evalúa usuario, membresía, perfil Receptora y verificación. Devuelve el mismo esquema de decisión. RES requiere verificación vigente y rechaza estado desconocido sin comprometer inventario.
+
+Resultados propuestos para ambos puertos:
+
+- `PERMITIDO`: condiciones verificadas; evaluación vinculada a esa operación.
+- `DENEGADO`: `USUARIO_INACTIVO`, `SIN_MEMBRESIA`, `PERFIL_INCOMPATIBLE` u `ORGANIZACION_NO_VERIFICADA`.
+- `NO_DISPONIBLE`: no fue posible evaluar; operación nueva no ejecutada, con error recuperable. No se presenta como rechazo documental.
+
+La comprobación y la operación protegida deben coordinarse frente a una suspensión concurrente: `[PENDIENTE: acordar con DON/RES el punto de serialización, versión y estrategia transaccional para E2]`. Una respuesta consultada tiempo atrás no basta para afirmar autorización vigente al confirmar.
+
+### DatosOrganizacionParaSoporte — consumido por CUM
+
+Propuesta de consulta autorizada de nombre, identificación/NIT cuando aplique y municipio. CUM necesita conservar la foto de la organización al ocurrir la operación: una consulta posterior que solo devuelve datos actuales no garantiza esa propiedad. `[PENDIENTE: acordar snapshot en evento de RES o consulta versionada de IAM]`. No prometer histórico sin definir su persistencia.
+
+### Eventos hacia CUM
+
+Los nombres `OrganizacionVerificada` y `OrganizacionSuspendida` ya aparecen como propuesta en CUM. Carga IAM propuesta: `idEvento`, `versionEsquema`, `organizacionId`, `perfil`, `estadoAnterior`, `estadoNuevo`, `versionOrganizacion`, `actorId`, `ocurridoEnUTC`, `decisionId` y código de motivo. CUM deduplica por `idEvento`.
+
+No incluir contraseñas, tokens ni documentos completos. Estado y hecho auditable se conservan en la misma transacción; mecanismo de entrega/outbox y eventos para rechazo, registro y cambios de membresía por acordar con CUM. Reintentar entrega conserva el ID del evento original.
+
+## 8. Decisiones pendientes y siguientes artefactos
+
+1. P-DON-01: criterios verificables del donante y respuesta contractual con Kelly.
+2. Documentos admitidos, autoridad y vigencia para receptoras, con David; no completar con supuestos legales.
+3. Suspensión con reservas, recogidas o recepciones en curso: IAM bloquea nuevas publicaciones/reservas, no ordena cancelaciones ni impide cierres unilateralmente.
+4. Serialización de autorización y operación frente a suspensión; contratos de snapshot con CUM.
+5. Perfil único MVP, gestión de membresías y separación de funciones: propuestas pendientes de revisión del equipo.
+6. Elaborar requisitos cuantitativos, BDD, RTM y diagramas de IAM; este modelo todavía no tiene cobertura ejecutada.
+
+## 9. Referencias y alcance de la revisión
+
+- [Propuesta y RN-01/RN-08](../../plan/propuesta.md), [ajustes](../../plan/ajustes-2026-11-29.md) y [plan E1](../../plan/plan-entrega-1.md).
+- [Base normativa del equipo](../../research/normativa.md): referencia interna, sin nueva verificación jurídica en esta iteración.
+- Contratos leídos en `origin/feature/donations-inventory`, `origin/feature/reservations-logistics` y `origin/feature/compliance-traceability`, no integrados aún en el main local de partida. Sus carpetas no se modificaron.
+- No hay implementación, pruebas de ejecución, métricas medidas ni acuerdos nuevos publicados al equipo.
