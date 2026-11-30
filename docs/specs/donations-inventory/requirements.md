@@ -11,7 +11,7 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 | RF-DON-01 | Publicar un lote | MVP | RN-03, RN-05, RN-09, RN-12 | ESC-DON-01 a 07 |
 | RF-DON-02 | Comprometer inventario para una reserva | MVP | RN-02, RN-05, RN-07, RN-08 | ESC-DON-08 a 13 |
 | RF-DON-03 | Liberar inventario de una reserva cancelada o expirada | MVP | RN-04, RN-07, RN-08 | ESC-DON-14 a 17 |
-| RF-DON-04 | Consumir inventario al registrar una recogida | MVP | RN-07, RN-08 | ESC-DON-18 a 20 |
+| RF-DON-04 | Consumir inventario al registrar una recogida | MVP | RN-07, RN-08 | ESC-DON-18 a 20, 41 |
 | RF-DON-05 | Consultar el catálogo con filtros y prioridad por fecha límite | MVP | RN-05, RN-10 | ESC-DON-21, 22 |
 | RF-DON-06 | Alertar y avisar sobre lotes próximos a vencer o cerrados | MVP | RN-07, RN-08, RN-10 | ESC-DON-23 a 29 |
 | RF-DON-07 | Cerrar y vencer lotes | MVP | RN-03, RN-05, RN-08 | ESC-DON-30 a 32 |
@@ -64,12 +64,11 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 
 ### RF-DON-04 — Consumir inventario al registrar una recogida
 
-- **Enunciado:** RES debe poder consumir una asignación `Comprometida` indicando la cantidad entregada, que no puede superar la comprometida (I-LOT-9). La asignación pasa a `Consumida`. Consumir una asignación ya liberada, o liberar una ya consumida, se rechaza como conflicto: solo una de las dos transiciones es efectiva (caso borde 5).
-- **Justificación:** el inventario debe reflejar lo que efectivamente salió del lote. Una transición repetida o contradictoria no debe mover el inventario dos veces (RN-07).
+- **Enunciado:** RES debe poder consumir una asignación `Comprometida` indicando la cantidad entregada, que no puede superar la comprometida (I-LOT-9). La asignación pasa a `Consumida` y se cierra por la cantidad comprometida completa. Si la entrega es parcial, la diferencia se registra en `cantidadFaltante` del lote y **no vuelve al disponible**. El evento `InventarioConsumido` lleva la cantidad entregada y la faltante. Consumir una asignación ya liberada, o liberar una ya consumida, se rechaza como conflicto: solo una de las dos transiciones es efectiva (caso borde 5).
+- **Justificación:** el inventario debe reflejar lo que efectivamente salió del lote. Una transición repetida o contradictoria no debe mover el inventario dos veces (RN-07). Si el donante no tenía las unidades, devolverlas al catálogo ofrecería alimento que no existe; por eso se registran como faltantes, aparte de lo no aprovechado (decisión de Kelly y Jose, 30-nov).
 - **Reglas:** RN-07, RN-08.
 - **Prioridad:** MVP.
-- **Criterios de aceptación:** ESC-DON-18 a ESC-DON-20.
-- **Pendiente:** qué pasa con la diferencia en una recogida parcial (P-DON-05). Por eso no hay escenario de recogida parcial.
+- **Criterios de aceptación:** ESC-DON-18 a ESC-DON-20 y ESC-DON-41.
 
 ### RF-DON-05 — Consultar el catálogo con filtros y prioridad por fecha límite
 
@@ -156,7 +155,6 @@ No se escribieron escenarios para estos casos porque el comportamiento aún no e
 | Caso | Pendiente |
 |---|---|
 | Publicación de un donante no habilitado por IAM | P-DON-01 (Yeiner) |
-| Recogida parcial: qué pasa con la cantidad no entregada | P-DON-05, punto 1 (Jose) |
 | Ventana de recogida que termina después del plazo (I-LOT-4) | P-DON-05, punto 2 (Jose) |
 | Retiro de un lote con reservas activas (caso borde 6) | P-DON-05, punto 5 (Jose) |
 | Rótulo con solo mes y año; hora de corte de la fecha límite; unidades admitidas | Supuestos F de PL-DON-02 (equipo) |

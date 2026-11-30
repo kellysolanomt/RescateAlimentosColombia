@@ -11,8 +11,8 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 | P-DON-01 | **Yeiner (IAM)** | `[PENDIENTE: IAM]` **RN-01 es inconsistente.** `propuesta.md` §7 dice «solo organizaciones verificadas pueden **publicar** o reservar», pero solo define criterios de verificación para receptoras (ESAL, Ley 1990 art. 8 num. 2). `normativa.md` §2 la precisa como «solo **reservan y reciben**». Falta decidir si el **donante** debe estar verificado para publicar y, en ese caso, con qué criterio. DON necesita la respuesta para RF-DON-01 (publicar un lote). | PL-DON-01 |
 | P-DON-02 | Equipo | `[PENDIENTE: equipo]` Si un lote cuya fecha de **duración mínima** («consumir preferentemente antes de», Res. 5109/2005 art. 3) ya pasó puede publicarse (`Posterior`). En el MVP se bloquea igual que el vencimiento (RN-03). | PL-DON-01, `docs/research/fechas-consumo.md` §4 |
 | P-DON-03 | **David (CUM)** | `normativa.md` marca el rotulado como `[POR VERIFICAR]`. DON verificó la **Res. 5109 de 2005** (rotulado, tipos de fecha y productos exentos) en `docs/research/fechas-consumo.md` §3. Sirve para actualizar `normativa.md` y el corpus RAG de la prevalidación, por ejemplo para comparar la leyenda del rótulo con el tipo de fecha declarado. | PL-DON-01 |
-| P-DON-04 | **David (CUM)** | (1) DON emite eventos de inventario nuevos (`InventarioComprometido`, `InventarioLiberado`, `InventarioConsumido`, `LoteCerrado`, `PlazoExtendido`, `LoteVencido`, `AlertaVencimientoEmitida`) que CUM no lista en su §5.1. (2) `LoteDeclarado` y las reglas R-PRE-1/R-PRE-3 de CUM usan una sola «fecha de vencimiento»; DON usa `fechaLimite` con tipo `vencimiento`, `duracionMinima` o `estimada`. (3) DON ya incluye `pesoUnitarioKg` y la lista de categorías que CUM pedía. | PL-DON-02, `domain.md` §4 y §7 |
-| P-DON-05 | **Jose (RES)** | (1) Qué pasa con la cantidad no entregada en una recogida parcial (I-LOT-9). Las opciones A y B están en `domain.md` §3.4; ninguna sirve en todos los casos sin registrar el **motivo** del faltante. (2) Confirmar I-LOT-4: el fin de la ventana de recogida no supera el plazo de aprovechamiento. (3) Revisar la firma de `GestionInventario` (`domain.md` §5). (4) Confirmar los casos borde 4 y 5 de §3.4. (5) **Aviso de Kelly:** el retiro de un lote con reservas activas sí debe contemplarse; definir con Jose si DON lo rechaza o si RES cancela las reservas al recibir `LoteRetirado` (caso 6). (6) **Extensión del plazo** (I-LOT-15): las reservas ya expiradas en RES no se reactivan, y RES debe aceptar el plazo nuevo como límite de `venceEn` para las reservas nuevas (eventos `LoteCerrado` y `PlazoExtendido`). (7) **Carga de los NFR:** RES fija 20 RPS para las reservas (NFR-RES-01), y DON la copió para el compromiso de inventario. El piloto genera mucho menos carga (unas 12 RPS en el catálogo), así que conviene bajarla en RES y DON a la vez. | PL-DON-02, PL-DON-03, PL-DON-04 |
+| P-DON-04 | **David (CUM)** | (1) DON emite eventos de inventario nuevos (`InventarioComprometido`, `InventarioLiberado`, `InventarioConsumido`, `LoteCerrado`, `PlazoExtendido`, `LoteVencido`, `AlertaVencimientoEmitida`) que CUM no lista en su §5.1. (2) `LoteDeclarado` y las reglas R-PRE-1/R-PRE-3 de CUM usan una sola «fecha de vencimiento»; DON usa `fechaLimite` con tipo `vencimiento`, `duracionMinima` o `estimada`. (3) DON ya incluye `pesoUnitarioKg` y la lista de categorías que CUM pedía. David lo pidió de nuevo el 30-nov y se le confirmó que ya estaba en el PR. (4) **Nuevo:** el lote separa `cantidadFaltante` (unidades que el donante no tenía) de `cantidadNoAprovechada` (alimento que existía y se perdió), e `InventarioConsumido` lleva las dos cantidades. Los indicadores no deben contar el faltante como desperdicio. | PL-DON-02, PL-DON-07, `domain.md` §4 y §7 |
+| P-DON-05 | **Jose (RES)** | (1) ~~Qué pasa con la cantidad no entregada en una recogida parcial~~ → **resuelto el 30-nov (opción B):** la propuso Jose y la aceptó Kelly. Va a `cantidadFaltante` y no vuelve al catálogo (PL-DON-07). Queda pendiente: el faltante se registra en RES y en DON, y debe ser el mismo valor en la misma transacción. Registrar el motivo del faltante queda `Posterior`. (2) Confirmar I-LOT-4: el fin de la ventana de recogida no supera el plazo de aprovechamiento. (3) Revisar la firma de `GestionInventario` (`domain.md` §5). (4) Confirmar los casos borde 4 y 5 de §3.4. (5) **Aviso de Kelly:** el retiro de un lote con reservas activas sí debe contemplarse; definir con Jose si DON lo rechaza o si RES cancela las reservas al recibir `LoteRetirado` (caso 6). (6) **Extensión del plazo** (I-LOT-15): las reservas ya expiradas en RES no se reactivan, y RES debe aceptar el plazo nuevo como límite de `venceEn` para las reservas nuevas (eventos `LoteCerrado` y `PlazoExtendido`). (7) **Carga de los NFR:** RES fija 20 RPS para las reservas (NFR-RES-01), y DON la copió para el compromiso de inventario. El piloto genera mucho menos carga (unas 12 RPS en el catálogo), así que conviene bajarla en RES y DON a la vez. | PL-DON-02, PL-DON-03, PL-DON-04 |
 
 ## PL-DON-01 — Reglas de donaciones (K-01)
 
@@ -294,3 +294,46 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - `git status`: los archivos reales no cambiaron, y `audit_rtm.py` sobre el repositorio real sigue en 0 errores.
   - *Pendiente:* que Jose decida P-DON-05 y pase la copia por `bdd-validator`. Si aprueba la opción A, la copia v2 se lleva a `docs/specs/donations-inventory/`.
 - **Artefactos afectados:** `.opencode/skills/spec-writer/SKILL.md` (nuevo, v2), `evidence/caso-1.md`, `evidence/correcciones.md` y `evidence/caso-1/` (copia candidata). La especificación real no cambió.
+
+## PL-DON-07 — Faltante en una recogida parcial (Skill `spec-writer`, caso 2)
+
+- **Fecha / autor / herramienta y modelo:** 30-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** aplicar a la especificación real la decisión de Jose y Kelly sobre P-DON-05, punto 1, y validar la Skill `spec-writer` v2 con un segundo caso real, esta vez ya decidido.
+- **Origen del cambio:** respuestas del equipo al mensaje de cierre de Kelly.
+  - *Jose:* «si se reservaron 30 panes y solo había 10 al recogerlos, propongo cerrar el compromiso de inventario por los 30 y registrar 10 entregados y 20 faltantes, para que esos 20 no vuelvan a aparecer como disponibles en el catálogo». Es la opción B.
+  - *David:* pidió el peso por unidad en kg y la lista de categorías. Ya estaban en el PR, así que no hubo cambios.
+- **Decisiones de Kelly:**
+  - acepta la opción B;
+  - acepta la recomendación del modelo de registrar el faltante en un campo **aparte**, `cantidadFaltante`, y no en `cantidadNoAprovechada`, para que los indicadores de CUM no cuenten como desperdicio unidades que nunca existieron.
+- **Técnica aplicada y por qué:** rol con restricciones (el procedimiento lo define la Skill), en dos pasos que siguen la cadena de cambio: dominio → requisitos. Se verificó con `audit_rtm.py`.
+- **Prompt (mostrado a Kelly y aprobado antes de ejecutar):**
+  > Aplica el cambio ya decidido entre Kelly y Jose el 30-nov (P-DON-05, punto 1): «En una recogida parcial, la asignación se cierra por la cantidad comprometida completa. Se registran la cantidad entregada y la diferencia como **faltante**, en un campo nuevo del lote, `cantidadFaltante`, separado de `cantidadNoAprovechada`. Las unidades faltantes no vuelven al disponible del catálogo». Hazlo en dos pasos, siguiendo la cadena de cambio: **Paso 1 (dominio, con autorización de Kelly como dueña).** Actualiza `docs/specs/donations-inventory/domain.md`: el atributo nuevo `cantidadFaltante`, el término en el lenguaje ubicuo, la fórmula de I-LOT-5, I-LOT-9, la carga del evento `InventarioConsumido`, y la tabla de P-DON-05 de §3.4 y la sección de pendientes, marcando el punto 1 como resuelto. No hay `domain-modeler`; este paso cumple su papel. **Paso 2 (Skill `spec-writer`).** Aplica `.opencode/skills/spec-writer/SKILL.md` (v2) a los archivos **reales** `requirements.md`, `scenarios.feature` y `traceability.csv`. Sigue su procedimiento: escribe la salida esperada en `evidence/caso-2.md` antes de editar, comprueba la alcanzabilidad contra el `domain.md` actualizado, edita lo mínimo conservando los IDs, ejecuta `audit_rtm.py` y deja el reporte en `caso-2.md`. Lo que toque a RES o CUM se reporta a Jose y a David sin editar sus carpetas.
+- **Respuesta obtenida (extracto):**
+  - **Paso 1 (`domain.md`):**
+    - el término «Cantidad faltante» y el atributo `cantidadFaltante`;
+    - I-LOT-5 con `− faltante`;
+    - I-LOT-9 con el destino de la diferencia;
+    - `InventarioConsumido` con las cantidades entregada y faltante;
+    - P-DON-05, punto 1, marcado como resuelto, conservando la comparación de las opciones A y B y el riesgo aceptado.
+  - **Paso 2 (Skill):**
+    - la salida esperada se escribió en `caso-2.md` antes de editar;
+    - RF-DON-04 actualizado;
+    - escenario nuevo **ESC-DON-41**;
+    - se quitó la fila de pendientes de la recogida parcial;
+    - la fila de RF-DON-04 en `traceability.csv` quedó actualizada.
+- **Qué falló o quedó ambiguo:**
+  - **AB. Sin diferencias entre lo esperado y lo observado en la edición.** Con las correcciones C-1 a C-5 de la Skill v2, no se repitieron los defectos del caso 1: no hubo escenarios inalcanzables ni reglas agregadas por analogía, y el ID del escenario se reutilizó de forma correcta. Es evidencia de que las correcciones funcionaron.
+  - **AC. Hallazgo nuevo, fuera de alcance:** el faltante queda registrado dos veces, en RES (frente a la reserva) y en DON (en el lote). → Se reporta a Jose: debe ser el mismo valor, en la misma transacción.
+- **Refinamiento:** no fue necesario.
+- **Resultado válido y cómo se verificó:**
+  - `audit_rtm.py` sobre el repositorio: **0 errores**, 17 avisos esperados, 41 escenarios.
+  - `git diff --stat`: solo los cambios previstos.
+  - Relectura de ESC-DON-41 contra la alcanzabilidad (paso 4 de la Skill).
+- **Artefactos afectados:**
+  - `domain.md`;
+  - `requirements.md` (RF-DON-04);
+  - `scenarios.feature` (ESC-DON-41);
+  - `traceability.csv`;
+  - `.opencode/skills/spec-writer/evidence/caso-2.md` (nuevo).
+
+  El caso 1 (`evidence/caso-1/`) se conserva como evidencia de una alternativa descartada.

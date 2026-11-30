@@ -169,6 +169,15 @@ Característica: Donaciones e inventario
     Entonces la operación se rechaza
     Y la asignación sigue "Comprometida" con 30 unidades
 
+  @RF-DON-04 @RN-07 @RN-08 @ESC-DON-41
+  Escenario: Recogida parcial porque el donante no tenía todas las unidades
+    Dado un lote "Agotado" con 0 unidades disponibles y una asignación "Comprometida" de 30 panes para la reserva "R-06"
+    Cuando RES consume la asignación con 10 panes entregados
+    Entonces la asignación queda "Consumida" y cerrada por 30 panes, con 10 entregados
+    Y el lote registra 20 panes faltantes y 0 unidades no aprovechadas
+    Y el lote sigue en estado "Agotado" con 0 unidades disponibles
+    Y se emite el evento "InventarioConsumido" con 10 panes entregados y 20 faltantes
+
   # ---------- RF-DON-05: catálogo ----------
 
   @RF-DON-05 @RN-05 @RN-10 @ESC-DON-21

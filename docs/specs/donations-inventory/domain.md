@@ -34,6 +34,7 @@ Se suman a los términos base de `AGENTS.md` §3.
 | Lote vencido | Lote cuya **fecha límite** ya pasó. El alimento no puede donarse por la plataforma (RN-03). Es un estado final. |
 | Extensión del plazo | Decisión del donante de aceptar recogidas después del plazo de aprovechamiento original, con un plazo nuevo que no supera la fecha límite. |
 | Cantidad disponible | Unidades del lote que aún pueden comprometerse. |
+| Cantidad faltante | Unidades comprometidas que el donante no entregó en una recogida parcial porque no las tenía. No vuelven al catálogo, y no cuentan como alimento perdido (no aprovechado). Es el mismo «faltante» que registra RES. |
 | Asignación | Compromiso de una cantidad del lote para una reserva de RES. Puede estar comprometida, liberada o consumida. |
 | Alerta de vencimiento | Aviso a los administradores y al donante sobre un lote según RN-10 (§3.1, I-LOT-10). |
 | Declaración del donante | Lo que el donante afirma al publicar: aptitud para consumo humano, condiciones de conservación y, si aplica, fecha estimada. No es una certificación (RN-12). |
@@ -59,7 +60,8 @@ Es el agregado transaccional: cada reserva compromete unidades de **un** lote, a
 | `conservacion` | VO `CondicionConservacion` | Texto declarado por el donante, p. ej. «lugar fresco y seco» |
 | `declaracion` | VO `DeclaracionDonante` | Aptitud para consumo humano aceptada, por quién y cuándo |
 | `asignaciones` | Lista de entidad `Asignacion` | Ver más abajo |
-| `cantidadNoAprovechada` | VO `Cantidad` | Unidades que salieron del catálogo sin entregarse: las que quedaban o se liberaron cuando el lote ya estaba `Vencido` o `Retirado` (I-LOT-8, I-LOT-14), o las que quedaron sin entregar en una recogida parcial, según lo que se decida en P-DON-05. Empieza en 0 y solo crece |
+| `cantidadNoAprovechada` | VO `Cantidad` | Unidades que existían y salieron del catálogo sin entregarse: las que quedaban o se liberaron cuando el lote ya estaba `Vencido` o `Retirado` (I-LOT-8, I-LOT-14). Empieza en 0 y solo crece |
+| `cantidadFaltante` | VO `Cantidad` | Unidades comprometidas que no se entregaron en una recogida parcial (I-LOT-9). Es un campo separado de `cantidadNoAprovechada` para que los indicadores de CUM no cuenten como desperdicio algo que nunca existió. Empieza en 0 y solo crece |
 | `estado` | Enum | `Borrador` · `Publicado` · `Agotado` · `Cerrado` · `Vencido` · `Retirado` (§3.4) |
 | `alertado` | Booleano | Si ya se emitió la alerta de RN-10 |
 | `recordado` | Booleano | Si ya se envió el recordatorio final (§5.1) |
@@ -87,11 +89,11 @@ Es el agregado transaccional: cada reserva compromete unidades de **un** lote, a
 - I-LOT-2: no se publica un lote fuera de las categorías admitidas (RN-03; decisión c de PL-DON-02).
 - I-LOT-3: `plazoAprovechamiento ≤ fechaLimite` (decisión a de PL-DON-02; `fechas-consumo.md` §4.2).
 - I-LOT-4: `inicio < fin` en la ventana de recogida, y el fin no supera el plazo de aprovechamiento. Respaldo: RN-05 y el contrato de RES («la expiración no supera el cierre de la ventana ni el plazo de aprovechamiento»). *Propuesta del modelo.*
-- I-LOT-5: `cantidad disponible = total − Σ comprometidas − Σ consumidas − no aprovechada`, y nunca es negativa. La fórmula se corrigió en PL-DON-03: la versión anterior no tenía en cuenta las unidades que salen del catálogo. Una asignación nueva no puede superar la cantidad disponible, ni siquiera con solicitudes concurrentes (RN-02).
+- I-LOT-5: `cantidad disponible = total − Σ comprometidas − Σ consumidas − no aprovechada − faltante`, y nunca es negativa. La fórmula se corrigió en PL-DON-03 (unidades que salen del catálogo) y en PL-DON-06, caso 2 (faltantes). Una asignación nueva no puede superar la cantidad disponible, ni siquiera con solicitudes concurrentes (RN-02).
 - I-LOT-6: solo un lote elegible acepta una asignación nueva; un lote inelegible ofrece cantidad disponible cero (RN-05; contrato de RES).
 - I-LOT-7: la misma `claveIdempotencia` con el mismo contenido devuelve la asignación ya creada; con otro contenido se rechaza (RN-07).
 - I-LOT-8: una asignación liberada (reserva cancelada o expirada) devuelve su cantidad al disponible, salvo que el lote esté `Vencido` o `Retirado`; en ese caso pasa a `cantidadNoAprovechada` (RN-04). Si el lote está `Cerrado`, la cantidad vuelve al disponible pero no se ofrece (I-LOT-6) hasta que el donante extienda el plazo.
-- I-LOT-9: `cantidadConsumida ≤ cantidad` de la asignación. Al consumir, el lote siempre está elegible (§3.4, tabla de P-DON-05). **Qué pasa con la diferencia** en una recogida parcial: `[PENDIENTE: acordar con Jose]` (§7).
+- I-LOT-9: `cantidadConsumida ≤ cantidad` de la asignación. Al consumir, la asignación se cierra por la cantidad comprometida completa, y la diferencia (`cantidad − cantidadConsumida`) se suma a `cantidadFaltante`, sin volver al disponible. Al consumir, el lote siempre está elegible (§3.4). Lo decidieron Kelly y Jose el 30-nov (P-DON-05, punto 1; opción B).
 - I-LOT-10: RN-10 tiene dos efectos separados (decisión de Kelly, hallazgo D de PL-DON-02):
   - **Alertar.** Si el tipo es `vencimiento` o `duracionMinima`, el lote es elegible, tiene cantidad disponible mayor que cero y faltan menos de 5 días para la fecha límite, se alerta a los administradores y al donante. No aplica al tipo `estimada`. Los canales y la frecuencia están en §5.1. La alerta nunca bloquea.
   - **Priorizar.** El catálogo muestra primero los lotes con la fecha límite más próxima, para que se rescaten antes. Este orden aplica a todos los tipos, porque es una regla del catálogo y no la alerta de RN-10.
@@ -177,18 +179,18 @@ Son estados finales `Vencido`, `Retirado` y `Agotado` cuando no le quedan asigna
 6. **Retiro con asignaciones comprometidas.** Opción (a): rechazar el retiro mientras haya asignaciones comprometidas, que es lo que muestra T7 y protege a la receptora que ya se organizó para recoger. Opción (b): permitir el retiro y que RES cancele las reservas al recibir `LoteRetirado`. Esto exige que RES consuma ese evento, algo que hoy no está acordado. → **Aviso para Jose (P-DON-05):** Kelly considera que el retiro de un lote con reservas activas sí debe contemplarse, pero la regla se decide con Jose porque afecta a RES. Mientras tanto, T7 sigue con la opción (a).
 7. **Liberación o consumo repetidos.** El mismo comando con la misma clave devuelve el resultado ya registrado y no devuelve unidades dos veces. Con otro contenido se rechaza. → I-LOT-7 (RN-07).
 
-**Pendiente P-DON-05: cantidad no entregada en una recogida parcial.** Ejemplo: se reservaron 30, el donante entregó 10 y la asignación pasa a `Consumida` con `cantidadConsumida = 10`. Las 20 restantes pueden ir a uno de dos lugares:
+**P-DON-05, punto 1 (resuelto el 30-nov): cantidad no entregada en una recogida parcial.** Ejemplo: se reservaron 30, el donante entregó 10 y la asignación pasa a `Consumida` con `cantidadConsumida = 10`. Kelly y Jose eligieron la **opción B**, con un campo propio para las faltantes: la asignación se cierra por las 30, se registran 10 entregadas y **20 faltantes** en `cantidadFaltante`, y esas 20 no vuelven al catálogo (I-LOT-9). Se conserva la comparación que sirvió para decidir:
 
-| | Opción A: vuelven al disponible si el lote sigue elegible | Opción B: salen del catálogo |
+| | Opción A: vuelven al disponible si el lote sigue elegible | Opción B (elegida): salen del catálogo |
 |---|---|---|
-| Transición | Vuelven al disponible, y si el lote estaba `Agotado` pasa a `Publicado` (como T4) | El lote no cambia de estado; las 20 pasan a no aprovechadas |
-| Efecto en I-LOT-5 | Ocurre por defecto: la fórmula ya descuenta solo la `cantidadConsumida` | Exige una regla explícita que sume la diferencia a `cantidadNoAprovechada` |
+| Transición | Vuelven al disponible, y si el lote estaba `Agotado` pasa a `Publicado` (como T4) | El lote no cambia de estado; las 20 pasan a `cantidadFaltante` |
+| Efecto en I-LOT-5 | Ocurría por defecto con la fórmula anterior | Requirió agregar `− faltante` a la fórmula |
 | Riesgo | Si el faltante fue porque **el donante no tenía las unidades** (RF-RES-04, «recogida parcial declarada por el donante»), el catálogo ofrece unidades que no existen | Si el faltante fue porque **la receptora no pudo llevarse todo**, se pierden unidades que sí existen |
 | Mitigación posible | Que la recogida registre el **motivo** del faltante y que solo vuelvan al disponible si el motivo es «la receptora no recogió» | — |
 
 En las dos opciones, **al consumir el lote siempre está elegible**: RES solo registra una recogida con la reserva vigente (RF-RES-04), y `venceEn` no supera el plazo de aprovechamiento (I-LOT-3, I-LOT-4). Por eso no se contemplan recogidas parciales en lotes `Cerrado`, `Vencido` o `Retirado`. Corregido en PL-DON-06: la versión anterior de esta tabla incluía esas ramas, que no pueden ocurrir. Lo detectó la Skill `spec-writer`, en su hallazgo C-1.
 
-`[PENDIENTE: decisión entre Kelly y Jose]`
+Riesgo aceptado con la opción B: si la receptora no pudo llevarse todo, esas unidades sí existían y no vuelven al catálogo. Registrar el motivo del faltante queda como mejora `Posterior`, para acordar con RES.
 
 **Hallazgos de esta tarea**
 
@@ -211,7 +213,7 @@ En las dos opciones, **al consumir el lote siempre está elegible**: RES solo re
 | `LoteVencido` | Al pasar la fecha límite (T11) | CUM, RES |
 | `InventarioComprometido` | Al crear una asignación | CUM |
 | `InventarioLiberado` | Al liberar una asignación, indicando si volvió al disponible | CUM |
-| `InventarioConsumido` | Al consumir una asignación | CUM |
+| `InventarioConsumido` | Al consumir una asignación, con la cantidad entregada y la faltante | CUM |
 | `AlertaVencimientoEmitida` | Al disparar I-LOT-10 | Notificaciones, CUM |
 
 Los tres primeros son los que CUM ya espera (`domain.md` de CUM §5.1). Los demás son nuevos y hay que acordarlos con David (P-DON-04).
@@ -272,7 +274,8 @@ DON no se suscribe a eventos. RES le pide los cambios de inventario por el puert
 
 ## 7. Pendientes
 
-- `[PENDIENTE: acordar con Jose]` P-DON-05. **Cantidad no entregada en una recogida parcial** (I-LOT-9). También hay que confirmar I-LOT-4, la firma de `GestionInventario`, los casos borde 4 y 5 de §3.4, y qué pasa cuando el donante quiere retirar un lote con reservas activas (caso 6). Para la cantidad no entregada, conviene que la recogida registre el motivo del faltante (§3.4, tabla de P-DON-05). Si se reservaron 30 y se entregaron 10, ¿las 20 restantes vuelven al disponible del lote si sigue elegible, o salen del catálogo? RES ya decidió que «el faltante posterior a la recogida no regresa al catálogo», pero dejó el ajuste de las unidades no entregadas para acordarlo con DON. Es el caso de evidencia de la Skill `spec-writer` (PL-DON-06).
+- P-DON-05, punto 1 **resuelto** (30-nov, Kelly y Jose): la cantidad no entregada en una recogida parcial va a `cantidadFaltante` y no vuelve al catálogo (I-LOT-9). Se aplicó con la Skill `spec-writer`, caso 2.
+- `[PENDIENTE: acordar con Jose]` Resto de P-DON-05: confirmar I-LOT-4, la firma de `GestionInventario`, los casos borde 4 y 5 de §3.4, qué pasa cuando el donante quiere retirar un lote con reservas activas (caso 6), y si la recogida registra el motivo del faltante (`Posterior`).
 - `[PENDIENTE: IAM]` P-DON-01: si el donante debe estar verificado para publicar.
 - `[PENDIENTE: equipo]` Lista de unidades admitidas; hora de corte de la fecha límite.
 - `[PENDIENTE: David]` P-DON-04: que CUM consuma los eventos de inventario nuevos (§4.1) y que use `fechaLimite` con su tipo, en lugar de una sola «fecha de vencimiento», en `LoteDeclarado` y en R-PRE-1/R-PRE-3.
