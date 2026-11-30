@@ -28,7 +28,7 @@ La receptora titular puede cancelar una reserva activa. A partir de venceEn, la 
 
 **Prioridad:** MVP. **Reglas:** RN-05, RN-07, RN-08.
 
-El donante titular registra la recogida tras validar el código asociado a la reserva activa y vigente, dentro de la ventana del lote y con confirmación de las condiciones registradas. El donante registra la cantidad entregada, mayor que cero y hasta el total reservado. El sistema conserva la cantidad original de la reserva y registra el faltante si la entrega fue parcial. El código se consume atómicamente al registrar la recogida.
+El donante titular registra la recogida tras validar el código asociado a la reserva activa y vigente, dentro de la ventana del lote y con confirmación de las condiciones registradas. El donante registra la cantidad entregada, mayor que cero y hasta el total reservado. El sistema conserva la cantidad original de la reserva y registra el faltante si la entrega fue parcial. En la misma transacción, DON cierra la asignación por la cantidad comprometida, registra lo entregado y acumula la diferencia como faltante. El faltante queda fuera del catálogo y del indicador de desperdicio. El código se consume atómicamente al registrar la recogida.
 
 **Criterios de aceptación:** «Recogida con código válido» (`ESC-RES-09`); «Recogida parcial declarada por el donante» (`ESC-RES-10`); «Código de otra reserva» (`ESC-RES-11`).
 
@@ -44,7 +44,7 @@ La receptora titular confirma una recogida registrada, indicando cantidad recibi
 
 **Prioridad:** MVP. **Reglas:** RN-02.
 
-Objetivo propuesto en Docker Compose con FastAPI y PostgreSQL, API con 2 vCPU y 2 GiB, BD con 2 vCPU y 2 GiB. Medir desde cliente por HTTP, tras 60 s de calentamiento, durante 10 min con lotes suficientes, 80 % solicitudes sobre lotes distintos y 20 % sobre lotes compartidos. Umbrales sujetos a revisión del equipo.
+Objetivo propuesto en Docker Compose con FastAPI y PostgreSQL, API con 2 vCPU y 2 GiB, BD con 2 vCPU y 2 GiB. Medir desde cliente por HTTP, tras 60 s de calentamiento, durante 10 min con lotes suficientes, 80 % solicitudes sobre lotes distintos y 20 % sobre lotes compartidos. Objetivos para la prueba: al menos 20 solicitudes completadas por segundo, P95 ≤ 300 ms, P99 ≤ 600 ms y al menos 99,5 % de respuestas esperadas durante los 10 minutos de medición.
 
 **Criterios de aceptación:** «Rendimiento bajo carga sostenida» (`ESC-RES-15`).
 

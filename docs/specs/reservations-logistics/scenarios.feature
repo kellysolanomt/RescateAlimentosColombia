@@ -17,13 +17,13 @@ Característica: Reservas y logística de recogida directa
   Escenario: Competencia por inventario
     Dado un lote elegible con 10 unidades disponibles
     Cuando dos receptoras verificadas solicitan concurrentemente 7 unidades cada una con claves distintas
-    Entonces solo se confirma una reserva y quedan 3 unidades disponibles
+    Entonces solo se confirma una reserva, quedan 3 unidades disponibles y se emite un único evento ReservaCreada para la solicitud aceptada
 
   @RF-RES-02 @RN-02 @RN-07 @RN-08 @ESC-RES-04
   Escenario: Reintento de reserva
     Dado un lote elegible con 10 unidades disponibles
     Cuando una receptora verificada envía dos veces la misma solicitud de 6 unidades con la misma clave
-    Entonces ambas respuestas identifican la misma reserva y quedan 4 unidades disponibles
+    Entonces ambas respuestas identifican la misma reserva, quedan 4 unidades disponibles y se emite un único evento ReservaCreada
 
   @RF-RES-02 @RN-02 @RN-07 @RN-08 @ESC-RES-05
   Escenario: Reutilización de clave con otra cantidad
@@ -59,7 +59,7 @@ Característica: Reservas y logística de recogida directa
   Escenario: Recogida parcial declarada por el donante
     Dado una reserva activa de 30 panes con código vigente dentro de su ventana de recogida
     Cuando el donante titular valida el código y registra que entrega 10 panes
-    Entonces se registra la recogida de 10 panes y el faltante de 20 frente a la reserva original de 30
+    Entonces se registra la recogida de 10 panes y el faltante de 20 frente a la reserva original de 30 y se emite RecogidaRegistrada con 10 entregados y 20 faltantes
 
   @RF-RES-04 @RN-05 @RN-07 @RN-08 @ESC-RES-11
   Escenario: Código de otra reserva
@@ -67,7 +67,7 @@ Característica: Reservas y logística de recogida directa
     Cuando el donante intenta registrar la primera usando el código de la segunda
     Entonces se rechaza la recogida y ambos códigos siguen disponibles
 
-  @RF-RES-05 @RN-06 @RN-07 @RN-08 @RN-11 @RN-12 @ESC-RES-12
+  @RF-RES-05 @RN-06 @RN-07 @RN-08 @ESC-RES-12
   Escenario: Recepción antes de recogida
     Dado una reserva activa sin recogida registrada
     Cuando su receptora intenta confirmar la recepción
@@ -79,7 +79,7 @@ Característica: Reservas y logística de recogida directa
     Cuando su receptora confirma 5 unidades con novedad de faltante, declara 0 COP, acepta el aviso vigente y reintenta con la misma clave
     Entonces se registra una sola confirmación por 5 unidades y un solo evento RecepcionConfirmada con la novedad, el costo de 0 COP y la versión, la identidad y la fecha de aceptación del aviso
 
-  @RF-RES-05 @RN-06 @RN-07 @RN-08 @RN-11 @RN-12 @ESC-RES-14
+  @RF-RES-05 @RN-06 @RN-07 @RN-08 @ESC-RES-14
   Escenario: Faltante sin novedad
     Dado una recogida de 6 unidades
     Cuando su receptora intenta confirmar 5 unidades sin registrar novedad

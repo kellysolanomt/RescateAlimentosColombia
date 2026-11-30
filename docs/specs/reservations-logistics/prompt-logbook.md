@@ -14,7 +14,7 @@
 
 ### PL-RES-02 — Validación de RN-01
 
-- **Fecha / herramienta y modelo:** 29 de noviembre de 2026 COT / Codex GPT-6.
+- **Fecha / autor / herramienta y modelo:** 29 de noviembre de 2026 COT / José / Codex GPT-6.
 - **Objetivo y técnica:** validación basada en un caso de regresión controlado para comprobar que la cobertura negativa de RN-01 sobrevive al cambio de la regla.
 - **Entrada inicial:** «Valida la cobertura de RN-01 en RF-RES-01 con la versión de prueba que conserva el caso de reserva aceptada y elimina el caso de receptora sin verificación».
 - **Resultado esperado:** detectar la pérdida de cobertura negativa aunque sobreviva la etiqueta de RN-01 en el caso positivo.
