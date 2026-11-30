@@ -1,0 +1,17 @@
+classDiagram
+  Reserva "1" *-- "0..1" Recogida
+  Reserva "1" *-- "0..1" ConfirmacionRecepcion
+  Reserva --> Cantidad
+  Reserva --> VentanaRecogida
+  Reserva --> CodigoRecogida
+  ConfirmacionRecepcion --> Cantidad
+  ConfirmacionRecepcion "1" *-- "0..1" Novedad
+  Reserva ..> AsignacionDON : referencia
+  class Reserva {
+    reservaId
+    loteId
+    donanteId
+    receptoraId
+    estado
+    venceEn
+  }

@@ -1,0 +1,8 @@
+id,tipo,descripcion,bounded_context,reglas_negocio,escenarios_bdd,archivo_feature,responsable,estado
+RF-RES-01,RF,Reserva parcial por receptora verificada,RES,RN-01;RN-02;RN-05;RN-08,Reserva parcial aceptada;Receptora sin verificación,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
+RF-RES-02,RF,Concurrencia y reintentos,RES,RN-02;RN-07;RN-08,Competencia por inventario;Reintento de reserva;Reutilización de clave con otra cantidad,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
+RF-RES-03,RF,Cancelación y expiración,RES,RN-04;RN-05;RN-08,Expiración con lote vigente;Expiración con lote inelegible;Cancelación repetida,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
+RF-RES-04,RF,Recogida directa,RES,RN-05;RN-07;RN-08,Recogida con código válido;Recogida parcial declarada por el donante;Código de otra reserva,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
+RF-RES-05,RF,Confirmación de recepción,RES,RN-06;RN-07;RN-08;RN-11;RN-12,Recepción antes de recogida;Recepción con faltante y reintento;Faltante sin novedad,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
+NFR-RES-01,NFR,Rendimiento de reservas,RES,RN-02,Rendimiento bajo carga sostenida,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
+NFR-RES-02,NFR,Disponibilidad y recuperación,RES,RN-02;RN-07;RN-08,Recuperación ante caída de persistencia;Disponibilidad mensual de reservas,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
