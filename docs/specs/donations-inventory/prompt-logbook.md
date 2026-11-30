@@ -1,0 +1,365 @@
+# Bitácora de Prompt Engineering — Donaciones e inventario (`DON`)
+
+Responsable: **Kelly** · Revisor: **Jose** · Estado: borrador para revisión (29-nov-2026)
+
+Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de `docs/plan/plan-entrega-1.md` (K-01 a K-06). El **objetivo**, la **técnica** y el **prompt inicial** quedan fijados de antemano; los campos **Respuesta obtenida**, **Qué falló o quedó ambiguo**, **Prompt refinado**, **Resultado válido y cómo se verificó** y **Artefactos afectados** se completan al ejecutar cada prompt, en el momento en que se trabaja (no reconstruidos después). Si una entrada necesita más de una vuelta de refinamiento, repite los últimos tres campos tantas veces como iteraciones reales haya.
+
+## Pendientes con otros contextos
+
+| ID | Para | Pendiente | Origen |
+|---|---|---|---|
+| P-DON-01 | **Yeiner (IAM)** | `[PENDIENTE: IAM]` **RN-01 es inconsistente.** `propuesta.md` §7 dice «solo organizaciones verificadas pueden **publicar** o reservar», pero solo define criterios de verificación para receptoras (ESAL, Ley 1990 art. 8 num. 2). `normativa.md` §2 la precisa como «solo **reservan y reciben**». Falta decidir si el **donante** debe estar verificado para publicar y, en ese caso, con qué criterio. DON necesita la respuesta para RF-DON-01 (publicar un lote). | PL-DON-01 |
+| P-DON-02 | Equipo | `[PENDIENTE: equipo]` Si un lote cuya fecha de **duración mínima** («consumir preferentemente antes de», Res. 5109/2005 art. 3) ya pasó puede publicarse (`Posterior`). En el MVP se bloquea igual que el vencimiento (RN-03). | PL-DON-01, `docs/research/fechas-consumo.md` §4 |
+| P-DON-03 | **David (CUM)** | `normativa.md` marca el rotulado como `[POR VERIFICAR]`. DON verificó la **Res. 5109 de 2005** (rotulado, tipos de fecha y productos exentos) en `docs/research/fechas-consumo.md` §3. Sirve para actualizar `normativa.md` y el corpus RAG de la prevalidación, por ejemplo para comparar la leyenda del rótulo con el tipo de fecha declarado. | PL-DON-01 |
+| P-DON-04 | **David (CUM)** | (1) DON emite eventos de inventario nuevos (`InventarioComprometido`, `InventarioLiberado`, `InventarioConsumido`, `LoteCerrado`, `PlazoExtendido`, `LoteVencido`, `AlertaVencimientoEmitida`) que CUM no lista en su §5.1. (2) `LoteDeclarado` y las reglas R-PRE-1/R-PRE-3 de CUM usan una sola «fecha de vencimiento»; DON usa `fechaLimite` con tipo `vencimiento`, `duracionMinima` o `estimada`. (3) DON ya incluye `pesoUnitarioKg` y la lista de categorías que CUM pedía. David lo pidió de nuevo el 30-nov y se le confirmó que ya estaba en el PR. (4) **Nuevo:** el lote separa `cantidadFaltante` (unidades que el donante no tenía) de `cantidadNoAprovechada` (alimento que existía y se perdió), e `InventarioConsumido` lleva las dos cantidades. Los indicadores no deben contar el faltante como desperdicio. | PL-DON-02, PL-DON-07, `domain.md` §4 y §7 |
+| P-DON-05 | **Jose (RES)** | (1) ~~Qué pasa con la cantidad no entregada en una recogida parcial~~ → **resuelto el 30-nov (opción B):** la propuso Jose y la aceptó Kelly. Va a `cantidadFaltante` y no vuelve al catálogo (PL-DON-07). El faltante se registra en RES y en DON en la misma transacción; si uno de los dos registros falla, se revierte todo (confirmado por Jose el 30-nov, PL-DON-08). Registrar el motivo del faltante queda `Posterior`. (2) Confirmar I-LOT-4: el fin de la ventana de recogida no supera el plazo de aprovechamiento. (3) Revisar la firma de `GestionInventario` (`domain.md` §5). (4) Confirmar los casos borde 4 y 5 de §3.4. (5) ~~Retiro con reservas activas~~ → **resuelto el 30-nov:** DON rechaza el retiro mientras haya asignaciones `Comprometida` y lo permite cuando no queda ninguna (PL-DON-08). (6) **Extensión del plazo** (I-LOT-15): las reservas ya expiradas en RES no se reactivan, y RES debe aceptar el plazo nuevo como límite de `venceEn` para las reservas nuevas (eventos `LoteCerrado` y `PlazoExtendido`). (7) **Carga de los NFR:** RES fija 20 RPS para las reservas (NFR-RES-01), y DON la copió para el compromiso de inventario. → **Resuelto el 30-nov:** Jose propone mantener 20 RPS como meta de la prueba de carga, con el mismo valor en RES y DON porque los dos participan en la misma operación (PL-DON-08). | PL-DON-02, PL-DON-03, PL-DON-04 |
+
+## PL-DON-01 — Reglas de donaciones (K-01)
+
+- **Fecha / autor / herramienta y modelo:** 29-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** identificar qué reglas de negocio (`RN-NN`) de `docs/plan/propuesta.md` §7 y `docs/research/normativa.md` aplican a la publicación, vencimiento y categorías de un lote en DON.
+- **Técnica aplicada y por qué:** rol con restricciones + *Chain-of-Thought* corto, con fuentes cerradas. El riesgo principal es alucinar normativa colombiana; forzar "cita primero, razona después" sobre fuentes ya verificadas por el equipo permite auditar cada regla antes de aceptarla, en vez de confiar en el conocimiento general del modelo.
+- **Prompt inicial:**
+  > Actúas como analista de reglas de negocio del contexto DON (Donaciones e inventario) de RescateAlimentos Colombia. Usa únicamente estas fuentes: `docs/research/normativa.md` y `docs/plan/propuesta.md` §7. No uses otro conocimiento externo sobre normativa colombiana. Para cada regla que afecte la publicación, el vencimiento o las categorías admitidas de un lote: (1) cita la fuente exacta (norma, artículo o archivo); (2) razona en un paso qué obligación o restricción impone sobre DON; (3) si la regla ya existe (RN-01, RN-03, RN-10), no la reformules, indica solo cómo aplica a DON; (4) si no encuentras fuente para una regla que propones, márcala `[POR VERIFICAR]` en vez de inventarla.
+- **Respuesta obtenida (extracto):**
+  - *Reglas existentes que aplican a DON:*
+    - RN-03: invariante duro al publicar (vencido o categoría no admitida → rechazo). Es decisión de producto, no prohibición legal.
+    - RN-10: alerta preferente que no bloquea la publicación (Ley 1990 art. 8 num. 2).
+    - RN-04: al expirar una reserva se vuelve a evaluar la elegibilidad del lote.
+    - RN-05: los plazos y condiciones son datos del lote.
+    - RN-12: las condiciones de conservación son declaradas por el donante, no certificadas.
+    - RN-09: la publicación no depende de la prevalidación con IA.
+    - RN-02, RN-07 y RN-08: aplican al inventario.
+  - *Candidatas:*
+    - RN-13: el donante declara que el alimento es apto para consumo humano (Ley 1990 art. 8 num. 2).
+    - Datos de rotulado obligatorios: `[POR VERIFICAR]` (Res. 2674/2013).
+    - Categorías aceptadas por cada receptora: `[POR VERIFICAR]` (Ley 2380 art. 5).
+  - *Ambigüedades:* las cuatro de la lista siguiente.
+- **Qué falló o quedó ambiguo:**
+  1. **RN-01 es inconsistente entre fuentes.** Una fuente dice «publicar o reservar»; la otra, «reservar y recibir». No se sabe si el donante debe estar verificado para publicar. → *Decisión de Kelly:* se marca para Yeiner (IAM) como **P-DON-01** (ver «Pendientes con otros contextos»). DON no lo resuelve por su cuenta.
+  2. **RN-10 admite dos lecturas.** La regla dice «al menos 5 días antes del vencimiento», pero el plan de ejecución inicial decía «menos de 5 días → prioritario», que es la lectura contraria. El plan interpretó mal la regla. Además, no estaba definido a quién se alerta. → *Decisión de Kelly:* la alerta va a los **administradores y a los donantes**.
+  3. **«Vencimiento» y «plazo de aprovechamiento» no se distinguen** en el lenguaje ubicuo. → *Hipótesis de Kelly:* depende del tipo de producto y del destino. En alimentos para consumo humano el vencimiento es fijo; si el excedente sirve para compostaje o abono, el plazo es otro. Se pidió una consulta de 10 fuentes académicas con cita verificable → `docs/research/fechas-consumo.md`. Resultado: son datos distintos. Se modela una **fecha límite** con tipo `vencimiento` (inocuidad) o `consumoPreferente` (calidad), y aparte el **plazo de aprovechamiento** (ventana operativa, siempre ≤ fecha límite). El destino compostaje queda fuera del MVP (`Posterior`). Lo de publicar con consumo preferente vencido queda como **P-DON-02**.
+  4. **La lista de categorías admitidas no estaba en las fuentes permitidas.** Solo aparece en `propuesta.md` §5, que el prompt excluía. → *Decisión de Kelly:* se agrega `propuesta.md` §5 a las fuentes. Ojo: §5 **no trae una lista**, solo dice «categorías previamente definidas» y excluye la cadena de frío. La lista concreta debe definirse en `domain.md` de DON.
+- **Prompt refinado (segunda vuelta, mostrado a Kelly y ejecutado el 29-nov):**
+  > Actúas como analista de reglas de negocio del contexto DON (Donaciones e inventario) de RescateAlimentos Colombia. Usa únicamente estas fuentes: `docs/research/normativa.md`, `docs/research/fechas-consumo.md`, `docs/plan/propuesta.md` §5 (alcance y categorías admitidas) y §7 (reglas de negocio). No uses otro conocimiento externo sobre normativa colombiana. Ten en cuenta estas decisiones ya tomadas y no las reabras: (a) la inconsistencia de RN-01 sobre quién publica la resuelve IAM (P-DON-01), así que no la uses para DON; (b) la alerta de RN-10 se dirige a administradores y donantes; (c) el lote tiene una fecha límite con tipo `vencimiento` o `consumoPreferente` y, aparte, un plazo de aprovechamiento menor o igual a esa fecha. Para cada regla que afecte la publicación, el vencimiento o las categorías admitidas de un lote: (1) cita la fuente exacta; (2) razona en un paso qué impone sobre DON; (3) si la regla ya existe, no la reformules, solo indica cómo aplica; (4) si no hay fuente, márcala `[POR VERIFICAR]`. Al final, propone una lista inicial de categorías admitidas para el piloto que respete la exclusión de cadena de frío de §5, y marca cada categoría como propuesta del equipo, no como norma.
+- **Resultado válido y cómo se verificó:**
+  - Primera vuelta: se comparó contra `normativa.md` §1–2 y `propuesta.md` §7. Las citas de ley coinciden con el texto de `normativa.md`.
+  - Fuentes académicas: los metadatos de las 10 se verificaron en la API de Crossref, y el contenido se tomó del resumen o del texto (ver la columna «Verificado» de `fechas-consumo.md`).
+  - Segunda vuelta: se verificó contra el texto oficial de la Res. 5109 de 2005 (ver la tercera iteración).
+- **Respuesta obtenida (segunda vuelta, extracto):**
+  - *Reglas confirmadas:* RN-03, RN-10, RN-04, RN-05, RN-12 y RN-09, con el mismo alcance que en la primera vuelta. Se agrega el invariante «plazo de aprovechamiento ≤ fecha límite» (decisión c).
+  - *Candidatas:*
+    - RN-13: el donante declara que el alimento es apto para consumo humano.
+    - En el MVP el destino es solo el consumo humano (Ley 1990 art. 3).
+    - Datos de rotulado: `[POR VERIFICAR]`.
+    - Categorías aceptadas por cada receptora: `[POR VERIFICAR]`.
+  - *Categorías propuestas:*
+    - CAT-01 Panadería seca
+    - CAT-02 Granos, cereales, harinas y pastas secas
+    - CAT-03 Enlatados y conservas cerradas
+    - CAT-04 Frutas y hortalizas frescas a temperatura ambiente
+    - CAT-05 Snacks y confitería empacados
+    - CAT-06 Bebidas y lácteos UHT cerrados
+    - Excluidas: carnes, pescados, huevos, lácteos refrigerados, congelados, comidas preparadas y cualquier producto que exija refrigeración.
+- **Qué falló o quedó ambiguo (segunda vuelta):**
+  - **A. Las frutas y hortalizas frescas no tienen fecha rotulada**, así que no encajan en la decisión (c), que suponía una fecha límite en todo lote. → *Decisión de Kelly:* el donante declara una **fecha límite estimada**.
+  - **B. RN-10 no decía cómo tratar la fecha de consumo preferente.** La ley habla solo de «fecha de vencimiento». → *Decisión de Kelly:* **el tipo de fecha sí importa**.
+  - **C. Las categorías CAT-06 y los huevos dependen del rotulado colombiano**, que no estaba verificado. → *Decisión de Kelly:* seguir el rotulado de la ley colombiana y buscarlo en la web si no se conoce.
+  - *Error del modelo:* en la primera versión de `fechas-consumo.md` escribió que RN-10 usaba el plazo de aprovechamiento. RN-10 se calcula sobre la fecha límite. Se corrigió en §4.2.
+  - *Decisión de Kelly:* acepta la lista de categorías CAT-01 a CAT-06 y las exclusiones.
+- **Tercera iteración (investigación, no es un prompt nuevo):** búsqueda web del rotulado oficial. Se encontró la **Res. 5109 de 2005** (MinProtección) en el normograma del INVIMA → `fechas-consumo.md` §3. Resultado:
+  - Los nombres del lenguaje ubicuo se alinean con la norma: `consumoPreferente` pasa a llamarse **`duracionMinima`**. Se agrega el tipo **`estimada`** para los productos que el num. 5.6.3 g) exime de fecha (frutas y hortalizas sin pelar, panadería de 24 horas, panela, sal, azúcar, confitería de azúcares) y para los frescos a granel, que quedan fuera del art. 2.
+  - RN-10 por tipo:
+    - `vencimiento`: regla de 5 días, porque es el término de la ley.
+    - `duracionMinima`: regla de 5 días por analogía.
+    - `estimada`: no aplica.
+
+    Las dos últimas fueron propuestas del modelo. *Kelly las confirmó el 29-nov.*
+  - Esto confirma que CAT-01 (en parte), CAT-04 y CAT-05 (en parte) son de fecha `estimada`.
+  - Verificación: la URL oficial se consultó el 2026-11-29. Los extractos se obtuvieron con una herramienta de lectura web y **deben cotejarse con el texto oficial antes del PR**.
+- **Artefactos afectados:**
+  - `docs/research/fechas-consumo.md` (nuevo; §3 rotulado, §4 conclusión).
+  - Pendientes P-DON-01 (para IAM), P-DON-02 (equipo) y P-DON-03 (para CUM).
+  - `domain.md`: invariantes, VO de fecha límite con tipo `vencimiento | duracionMinima | estimada`, plazo de aprovechamiento y categorías CAT-01 a CAT-06.
+  - `requirements.md`: RF-DON-01 y RF-DON-04 (RN-10).
+- **Estado:** cerrada el 29-nov. Quedan abiertos P-DON-01 a P-DON-03 y el cotejo de los extractos de la Res. 5109 con el texto oficial.
+
+## PL-DON-02 — Modelo de dominio: alimentos, lotes e inventario (K-02)
+
+- **Fecha / autor / herramienta y modelo:** 29-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** modelar el agregado `Lote` (y entidades/VOs asociados) de DON siguiendo la misma forma de `domain.md` que ya usan CUM y RES.
+- **Técnica aplicada y por qué:** *Few-Shot* con los `domain.md` reales de CUM (`feature/compliance-traceability`) y RES (`feature/reservations-logistics`) como ejemplo de formato, más rol con restricciones (DDD, arquitectura hexagonal). Ya existen dos ejemplos reales del mismo equipo con la estructura exacta esperada; usarlos como ejemplo evita que la IA invente una estructura distinta a la del resto del proyecto.
+- **Prompt inicial:** el borrador preparado al inicio se ajustó **antes de ejecutarlo**, con las decisiones de PL-DON-01, para no reabrirlas. Kelly lo revisó y aprobó el 29-nov. Texto ejecutado:
+  > Actúas como modelador DDD para el contexto DON (Donaciones e inventario) de RescateAlimentos Colombia, con arquitectura hexagonal. Como ejemplo de formato (no de contenido) usa el `domain.md` de CUM (rama `feature/compliance-traceability`) y el de RES (rama `feature/reservations-logistics`). Sigue su misma estructura de secciones: propósito y límites del contexto, lenguaje ubicuo adicional, agregados con invariantes, eventos de dominio y contratos con otros contextos. No agregues secciones nuevas. Fuentes de contenido: `AGENTS.md` §3 (lenguaje ubicuo base), `docs/plan/propuesta.md` §5 y §7, `docs/research/fechas-consumo.md` §3–4 y la entrada PL-DON-01 de `docs/specs/donations-inventory/prompt-logbook.md`. Respeta estas decisiones ya tomadas: (a) el agregado `Lote` tiene una fecha límite (VO) con tipo `vencimiento`, `duracionMinima` o `estimada`, y aparte un plazo de aprovechamiento menor o igual a esa fecha; (b) RN-10 alerta a administradores y donantes con la regla de 5 días para `vencimiento` y `duracionMinima`, y no aplica a `estimada`; (c) las categorías admitidas del piloto son CAT-01 a CAT-06, con las exclusiones registradas; (d) quién puede publicar (RN-01) está pendiente de IAM (P-DON-01): modélalo como un puerto hacia IAM, sin fijar el criterio. Modela `Cantidad` como VO (valor + unidad) y las condiciones de conservación como dato declarado por el donante (RN-12). Para el contrato con RES, parte de lo que RES ya propuso (reservar, liberar y consumir una asignación de forma atómica) y marca como `[PENDIENTE: acordar con Jose]` qué pasa con la cantidad no entregada en una recogida parcial; no lo decidas. Solo nombra los estados del lote; la máquina de estados completa es la tarea siguiente (PL-DON-03). Antes de proponer cualquier invariante, indica qué regla (`RN-NN`) o decisión lo respalda; si no hay ninguna, dilo en vez de inventarlo.
+- **Respuesta obtenida (extracto):** borrador completo en `domain.md`.
+  - Dos agregados: `Lote`, la raíz transaccional, con la entidad `Asignacion` dentro; y `Donacion`, que agrupa lotes y lleva el punto de recogida y el municipio.
+  - Datos de referencia: `Categoria` (CAT-01 a CAT-06).
+  - Value Objects: `Cantidad`, `FechaLimite` (con tipo), `VentanaRecogida`, `CondicionConservacion` y `DeclaracionDonante`.
+  - 13 invariantes (I-LOT-1 a I-LOT-13), cada uno con su regla o decisión de respaldo; uno queda marcado como «sin regla, decisión de modelado».
+  - 8 eventos emitidos y 6 puertos: `GestionInventario` para RES, `ConsultaCatalogo`, `CatalogoCategorias` para CUM, `HabilitacionDonante` hacia IAM, `Prevalidador` y `Notificador`.
+  - La cantidad no entregada quedó como `[PENDIENTE: acordar con Jose]`, sin decidirla.
+- **Qué falló o quedó ambiguo:**
+  - **D. RN-10: el umbral se lee distinto en dos lugares.** CUM ya definió la regla R-PRE-3 como «menos de 5 días entre hoy y el vencimiento → Advertencia». En PL-DON-01, en cambio, se anotó como error que el plan dijera «menos de 5 días → prioritario». Esa anotación fue apresurada: «priorizar» y «alertar» pueden usar el umbral distinto. Por ejemplo:
+    - se **alerta** cuando faltan menos de 5 días, porque el lote ya no cumple la preferencia legal y urge moverlo;
+    - se **prioriza** en el catálogo por fecha límite más próxima.
+
+    El modelo dejó I-LOT-10 alineado con CUM (alerta si faltan menos de 5 días) y lo marcó como pendiente. → `[PENDIENTE: decisión de Kelly]`
+  - **E. Una dependencia de CUM sin atender.** El `domain.md` de CUM pedía a DON el peso por unidad en kg para calcular `kgRescatados` y la lista de categorías para R-PRE-2. El modelo agregó `pesoUnitarioKg` y la tabla CAT-01 a CAT-06. Este hallazgo salió de leer el ejemplo Few-Shot completo, no solo su formato.
+  - **F. Supuestos que el modelo propuso sin una regla de negocio detrás:**
+    - si el rótulo solo trae mes y año, se registra el último día del mes (se apoya en la Res. 5109 num. 5.6.3 b y e);
+    - la fecha límite se compara al final del día en hora de Colombia;
+    - la lista de unidades admitidas no tiene fuente.
+
+    Los tres quedaron `[PENDIENTE]`.
+  - **G. El contrato de eventos con CUM se queda corto.** CUM solo espera `LotePublicado`, `LoteModificado` y `LoteRetirado`, y su `LoteDeclarado` usa una sola «fecha de vencimiento». Se registró P-DON-04 para David.
+  - **H. I-LOT-4 es una propuesta del modelo:** que la ventana de recogida no supere el plazo de aprovechamiento. Se derivó del contrato de RES y de RN-05. Debe confirmarse con Jose.
+- **Refinamiento** (directo sobre el resultado, sin volver a ejecutar el prompt, porque no cambiaron las fuentes ni las restricciones; regla acordada el 29-nov):
+  - *D resuelto (decisión de Kelly):* RN-10 se separa en **alertar** (faltan menos de 5 días; administradores y donante) y **priorizar** (el catálogo ordena por fecha límite más próxima). Se corrigió I-LOT-10. También queda corregida la anotación del punto 2 de PL-DON-01: el plan no estaba simplemente equivocado; mezclaba los dos efectos.
+  - *Nueva solicitud de Kelly:* definir cómo y con qué frecuencia se envían las alertas. El modelo propuso la §5.1 de `domain.md`:
+    - canales del MVP: notificación en la plataforma y correo;
+    - canales `Posterior`: *push* del navegador, SMS y WhatsApp;
+    - revisión de lotes cada hora y una sola alerta por lote;
+    - resumen diario a los administradores a las 07:00 COT;
+    - recordatorio final 24 horas antes de la fecha límite, como opción;
+    - reintento del correo hasta 3 veces, sin bloquear el flujo.
+
+    → *Kelly la confirmó el 29-nov, con el recordatorio final incluido.* Ojo: los canales y la frecuencia **no salen de ninguna fuente**; son una propuesta de producto acotada por el alcance del MVP de `propuesta.md` §5. Al aplicar el cambio, el modelo agregó el campo `recordado` al lote para no repetir el recordatorio, y limitó el recordatorio a los tipos `vencimiento` y `duracionMinima`, igual que la alerta.
+- **Resultado válido y cómo se verificó:**
+  - Se comparó la estructura contra el `domain.md` de CUM (secciones 1, 2, 3, 5, 6, 7 y 8) y el de RES.
+  - Cada invariante cita su RN o decisión.
+  - Los contratos coinciden con lo que RES propone en su §«Contratos propuestos» y con los puertos que CUM espera.
+  - _(falta la revisión de Kelly y la de Jose en el PR)_
+- **Artefactos afectados:** `docs/specs/donations-inventory/domain.md` (nuevo; I-LOT-10 y §5.1); pendientes P-DON-04 (para CUM) y P-DON-05 (para RES).
+- **Estado:** cerrada por Kelly el 29-nov. Siguen abiertos P-DON-04, P-DON-05 y los supuestos de F (unidades, hora de corte y fechas con solo mes y año). Falta la revisión de Jose en el PR.
+
+## PL-DON-03 — Estados y transiciones del lote (K-03)
+
+- **Fecha / autor / herramienta y modelo:** 29-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** definir la máquina de estados del agregado `Lote` y de su entidad `Asignacion`, incluidos los casos borde de concurrencia y el contrato pendiente con RES sobre unidades no entregadas.
+- **Técnica aplicada y por qué:** *Extended Thinking* / *Chain-of-Thought* profundo en casos borde, con fuentes cerradas. El enunciado oficial sugiere explícitamente este modo para «casos borde complejos». Aquí los bordes son la concurrencia sobre el mismo lote, las carreras con RES y la decisión todavía abierta sobre la cantidad no entregada.
+- **Prompt inicial:** el borrador preparado al inicio se ajustó **antes de ejecutarlo** con lo aprendido en PL-DON-01 y PL-DON-02. Se agregó la entidad `Asignacion`, la lista de casos borde pasó de 3 a 7 (derivados de los invariantes I-LOT) y para el pendiente con Jose se piden las dos opciones en vez de una decisión. Kelly lo revisó y aprobó el 29-nov. Texto ejecutado:
+  > Piensa paso a paso y de forma extendida sobre la máquina de estados del agregado `Lote` y de su entidad `Asignacion` en DON. Usa únicamente como fuentes `docs/specs/donations-inventory/domain.md` (estados `Borrador`, `Publicado`, `Agotado`, `Vencido`, `Retirado`; invariantes I-LOT-1 a I-LOT-13; política de alertas §5.1) y el `domain.md` y `requirements.md` de RES en la rama `feature/reservations-logistics`. No cambies los nombres de los estados; si crees que falta uno, propónlo indicando qué invariante lo exige. Antes de dar la tabla de transiciones, enumera explícitamente los casos borde: (1) dos reservas concurrentes que piden más de lo disponible en el mismo lote; (2) un lote `Agotado` cuya asignación se libera por cancelación o expiración de la reserva; (3) el plazo de aprovechamiento vence antes que la fecha límite; (4) el lote vence mientras tiene asignaciones `Comprometida`; (5) una recogida que llega justo en el límite del plazo de aprovechamiento; (6) el donante intenta retirar un lote con asignaciones comprometidas; (7) una liberación o un consumo repetidos con la misma clave. Para cada caso, da estado antes → evento → estado después → invariante que lo protege. El caso de la cantidad no entregada en una recogida parcial está pendiente con Jose (P-DON-05): no lo decidas, muestra cómo quedaría la máquina de estados con cada una de las dos opciones (vuelve al disponible si el lote sigue elegible / sale del catálogo). Señala cualquier otro caso que dependa de una decisión del equipo todavía no tomada.
+- **Respuesta obtenida (extracto):** `domain.md` §3.4.
+  - Del lote: 8 transiciones (T1 a T8) y los estados finales.
+  - De la asignación: 5 transiciones (`Comprometida` → `Liberada` o `Consumida`, con idempotencia y conflicto).
+  - Los 7 casos borde, cada uno con el invariante que lo protege.
+  - Para P-DON-05, una tabla con las opciones A y B, su riesgo y una mitigación posible: registrar el **motivo** del faltante.
+  - Una regla nueva: la elegibilidad se calcula con la hora del momento dentro de la transacción, sin confiar en el estado guardado, igual que en RES.
+- **Qué falló o quedó ambiguo:**
+  - **I. I-LOT-5 estaba incompleto.** PL-DON-02 escribió `disponible = total − comprometidas − consumidas`, pero I-LOT-8 hace que una cantidad liberada de un lote inelegible «salga del catálogo», y esa cantidad no tenía dónde ir. El razonamiento por casos borde lo detectó en los casos 2 y 4: es una **regresión del modelo anterior**. → Propuesta: `cantidadNoAprovechada`. `[PENDIENTE: Kelly]`
+  - **J. El nombre `Vencido` es ambiguo.** Un lote deja de ser aprovechable al cumplirse el plazo, aunque el alimento no haya vencido (caso 3). → Alternativa: `Cerrado`. `[PENDIENTE: Kelly]`
+  - **K. Retiro con asignaciones comprometidas (caso 6).** Hay dos opciones; la propuesta del modelo es rechazar el retiro mientras haya asignaciones comprometidas. → `[PENDIENTE: Kelly]`
+  - **L. El modelo se salió de las fuentes permitidas.** En la primera redacción de la tabla de P-DON-05 citó la bitácora de RES (PL-RES-03, «tiene 10 panes en lugar de 30»), que no estaba entre las fuentes autorizadas. Se detectó al revisar el resultado y se reemplazó por RF-RES-04 («recogida parcial declarada por el donante»), que sí lo está. La conclusión no cambió.
+  - **M. Con un faltante, las dos opciones son malas en algún caso.** Por eso P-DON-05 no se resuelve escogiendo A o B sin más: depende del motivo del faltante, un dato que hoy RES no captura. Hay que llevarlo a Jose.
+- **Refinamiento** (directo sobre el resultado, sin volver a ejecutar el prompt):
+  - *I resuelto (Kelly):* se agregó `cantidadNoAprovechada` al lote, y se corrigieron I-LOT-5 e I-LOT-8.
+  - *K (Kelly):* considera que el retiro con reservas activas sí debe contemplarse, pero no se cambia en DON porque afecta a RES. Queda como aviso para Jose en P-DON-05 (5), y T7 se mantiene mientras tanto.
+  - *J:* Kelly pidió un ejemplo antes de decidir. El modelo le mostró el caso de unas galletas con «consumir preferentemente antes de 10-dic» y un plazo que vence el 7-dic. Su decisión:
+    - `Vencido` queda solo para cuando pasa la **fecha límite**.
+    - Se agrega `Cerrado` para cuando se cumple el **plazo de aprovechamiento**.
+    - Kelly agregó un caso que el modelo no había considerado: **el donante puede aceptar recogidas después del plazo**. Se modeló como extensión del plazo (I-LOT-15; transiciones T9 y T10) sin superar la fecha límite.
+  - *Efectos que el modelo derivó de la decisión J:*
+    - I-LOT-8 cambia: en un lote `Cerrado`, lo liberado vuelve al disponible sin ofrecerse, para no perderlo si se extiende el plazo.
+    - Nuevo I-LOT-14: al pasar a `Vencido` o `Retirado`, lo disponible pasa a no aprovechada.
+    - Transiciones T8 a T12 y eventos nuevos `LoteCerrado` y `PlazoExtendido`.
+    - Un **aviso de cierre** al donante. Era una propuesta del modelo; *Kelly la confirmó el 29-nov.*
+  - *Prioridad de la extensión del plazo (Kelly):* **`Posterior`**. Esto generó un ajuste de coherencia que hizo el modelo: en el MVP un lote `Cerrado` solo pasa a `Vencido`, T9 y T10 quedan marcadas `Posterior`, y el aviso de cierre del MVP informa la cantidad pendiente sin ofrecer la extensión.
+- **Estado:** cerrada el 29-nov. Siguen abiertos P-DON-05 (con Jose: cantidad no entregada, retiro con reservas, extensión del plazo y casos 4 y 5) y la confirmación de Jose en el PR.
+- **Resultado válido y cómo se verificó:**
+  - Cada transición cita sus invariantes.
+  - Los casos 4 y 5 se compararon con las reglas de RES: `venceEn` ≤ plazo de aprovechamiento, fin de la ventana excluido, «una sola transición efectiva» y «las operaciones verifican la vigencia aunque el proceso de expiración aún no haya corrido».
+  - _(falta que Jose confirme los casos 4 y 5 y P-DON-05)_
+- **Artefactos afectados:** `domain.md` §3.4 (nuevo); propuesta de corrección de I-LOT-5; P-DON-05 (para RES)
+
+## PL-DON-04 — Requisitos SDD y escenarios BDD (K-04)
+
+- **Fecha / autor / herramienta y modelo:** 29-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** redactar RF-DON/NFR-DON y sus escenarios Gherkin con el mismo formato que RES y CUM.
+- **Técnica aplicada y por qué:** *Few-Shot* con `requirements.md` y `scenarios.feature` de RES y CUM, más rol con restricciones que exige NFR cuantitativos y una sola fuente de contenido. El formato RF/NFR y el estilo de Gherkin en español con etiquetas `@RF-/@RN-` ya está fijado por el equipo; copiar el patrón evita reinventar el formato y perder tiempo en iteraciones de forma en vez de contenido.
+- **Prompt inicial:** el borrador preparado al inicio se ajustó **antes de ejecutarlo**:
+  - `domain.md` pasa a ser la única fuente de contenido;
+  - se listan los comportamientos que deben quedar cubiertos, que ya no son solo los 4 o 5 RF del plan;
+  - se exigen escenarios para los 7 casos borde;
+  - se prohíben escenarios para lo que sigue pendiente.
+
+  Kelly lo revisó y aprobó el 29-nov. Texto ejecutado:
+  > Actúas como especificador SDD/BDD del contexto DON (Donaciones e inventario) de RescateAlimentos Colombia. Como ejemplo de formato (no de contenido) usa el `requirements.md` y el `scenarios.feature` de CUM (rama `feature/compliance-traceability`) y de RES (rama `feature/reservations-logistics`). Fuente de contenido única: `docs/specs/donations-inventory/domain.md`. Todo requisito debe salir de sus invariantes (I-LOT, I-DON), transiciones (T1–T12), casos borde (§3.4) y política de alertas (§5.1); no agregues comportamiento que no esté ahí. **requirements.md:** tabla resumen (ID, requisito, prioridad, reglas, escenarios) y una sección por requisito con enunciado, justificación, reglas `RN-NN`, prioridad (`MVP` o `Posterior`) y criterios de aceptación con IDs de escenario. Cubre como mínimo: publicar un lote (T1), comprometer, liberar y consumir inventario para RES (`GestionInventario`), catálogo con filtros por municipio, categoría y disponibilidad ordenado por fecha límite más próxima, alertas y avisos de §5.1, cierre y vencimiento del lote (T5, T11), retiro del lote (T7) y extensión del plazo (I-LOT-15, `Posterior`). Agrega dos NFR: desempeño del catálogo y del compromiso de inventario, y disponibilidad y tolerancia a fallos del inventario y las notificaciones. Cada NFR lleva latencia P95 y P99 en ms, throughput en RPS, disponibilidad en % y tolerancia a fallos (qué falla, qué se degrada y en cuánto se recupera), con entorno, carga y método de medición como en `NFR-RES-01` y `NFR-RES-02`. Son **objetivos propuestos**, nunca mediciones. **scenarios.feature:** Gherkin en español (`# language: es`), con antecedentes y datos concretos (fechas, cantidades, municipios del piloto). Cada escenario lleva la etiqueta de su requisito, de sus reglas y un ID estable `@ESC-DON-NN`. Incluye al menos un escenario por requisito y los negativos y de borde de los casos 1 a 7 de §3.4. Un comportamiento por escenario. No escribas escenarios para lo que sigue sin decidir (P-DON-01, P-DON-05 y los `[PENDIENTE]` de `domain.md`). Lístalos al final como «Escenarios pendientes de decisión». Si un requisito necesita algo que el `domain.md` no define, dilo en vez de inventarlo.
+- **Respuesta obtenida (extracto):**
+  - `requirements.md`: 9 RF (8 MVP y RF-DON-09 `Posterior`) y 2 NFR.
+  - `scenarios.feature`: 40 escenarios, ESC-DON-01 a ESC-DON-40, que incluyen los casos borde 1, 2, 3, 4, 5 y 7. El caso 6 quedó entre los pendientes.
+  - Una tabla de 5 «Escenarios pendientes de decisión».
+  - Los NFR usan el entorno de NFR-RES-01, porque el compromiso de inventario corre dentro de la transacción de la reserva. El objetivo del compromiso (P95 ≤ 100 ms, P99 ≤ 250 ms) se fijó para que quepa dentro del de la reserva completa (P95 ≤ 300 ms, P99 ≤ 600 ms).
+- **Qué falló o quedó ambiguo:**
+  - **N. El modelo etiquetó una regla que ningún escenario ejercita.** En la primera redacción, RF-DON-04 llevaba RN-06 («no se confirma recepción sin recolección previa»). Al revisar la cobertura etiqueta por etiqueta, ningún escenario de DON ejercitaba RN-06: esa regla la cumple RES. Se quitó la regla de RF-DON-04. Habría salido como aviso `REGLA_SIN_ESCENARIO` en `rtm-auditor`.
+  - **O. RN-13 no se puede etiquetar.** La declaración de aptitud (RN-13 candidata, PL-DON-01) no está en `propuesta.md` §7, así que `rtm-auditor` la marcaría como regla inexistente. Se dejó en el texto de RF-DON-01 sin etiqueta. → `[PENDIENTE: equipo]` agregar RN-13 a `propuesta.md` §7.
+  - **P. Los NFR de RES y CUM usan entornos distintos.** RES usa 2 vCPU con 2 GiB por servicio y 10 min de prueba; CUM usa una máquina de 4 vCPU con 8 GB y 15 min. DON siguió a RES. → `[PENDIENTE: equipo]` acordar un entorno común.
+  - **Q. Cifras de los NFR propuestas por el modelo:** 2 000 lotes, 50 RPS en el catálogo, P95/P99 de 300/800 ms, contención del 20 % sobre 10 lotes, reintentos del correo a los 1, 5 y 15 min, y alertas con máximo 2 h de retraso. Salen del alcance del piloto y de los NFR de RES, no de una medición. → `[PENDIENTE: Kelly revisa]`.
+  - **R. La prioridad MVP de RF-DON-08 (retiro de un lote) es propuesta del modelo.** El plan inicial lo marcaba como `Posterior` opcional. → `[PENDIENTE: Kelly]`.
+  - **S. El prompt tenía una contradicción.** Exigía escenarios para los 7 casos borde y a la vez prohibía escenarios de lo pendiente, pero el caso 6 (retiro con reservas activas) es parte de P-DON-05. Se resolvió dándole prioridad a la prohibición: el caso 6 quedó en la tabla de pendientes.
+- **Refinamiento** (directo sobre el resultado, sin volver a ejecutar el prompt):
+  - *Q (Kelly):* «siento que los SLOs que estás planteando están muy altos, ¿por qué poner P99? ¿cómo validamos que eso sí se cumpla?». Respuesta del modelo:
+    - el P99 lo exige el enunciado;
+    - lo que más se pasaba era la **carga**. Con 60 receptoras consultando a la vez cada 5 s salen unas 12 RPS, y se habían puesto 50 (cuatro veces más);
+    - en E1 los NFR son objetivos. Se validan en E2 y E3 con Locust, cronometrando el tramo del compromiso y simulando caídas de contenedores. La disponibilidad mensual no podrá medirse completa antes del 19-dic.
+  - *Decisión de Kelly:* aprueba la propuesta. El catálogo queda en **15 RPS, P95 ≤ 500 ms y P99 ≤ 1 000 ms**. El compromiso conserva P95 ≤ 100 ms y P99 ≤ 250 ms, y su carga de 20 RPS queda por acordar con Jose (P-DON-05, punto 7), porque bajarla solo en DON rompería la coherencia con NFR-RES-01.
+  - *Lección:* el modelo había fijado la carga copiando un NFR de otro contexto en vez de estimarla desde el tamaño del piloto.
+  - *R (Kelly):* el retiro de un lote (RF-DON-08, T7) queda **`Posterior`**. Se ajustaron `requirements.md` y la transición T7 de `domain.md`.
+  - *Método de validación de los NFR (Kelly):* el modelo ofreció agregarlo al NFR (Locust, cronometraje del compromiso, caídas simuladas y la limitación de la disponibilidad mensual). Kelly decidió **no agregarlo por ahora y analizarlo después**. `[PENDIENTE: Kelly, para E2]`
+- **Estado:** cerrada el 29-nov. Siguen abiertos O (RN-13 en `propuesta.md`), P (entorno común de los NFR), P-DON-05 punto 7 (carga con Jose) y el método de validación de los NFR.
+- **Resultado válido y cómo se verificó:**
+  - Una comprobación automática con un script de Python de un solo uso dio:
+    - 40 escenarios, sin IDs duplicados ni huecos;
+    - los 11 requisitos tienen al menos un escenario;
+    - ningún escenario apunta a un requisito inexistente;
+    - las reglas `@RN-` de cada requisito coinciden con su tabla resumen.
+  - Cada criterio de aceptación apunta a escenarios que existen (ESC-DON-01 a 40, sin huecos ni repetidos).
+  - Las fechas de los escenarios de alertas se comprobaron a mano contra el umbral de 5 días y el de 24 horas.
+  - _(falta la auditoría con `rtm-auditor` cuando exista `traceability.csv`, en PL-DON-05)_
+- **Artefactos afectados:** `docs/specs/donations-inventory/requirements.md` (nuevo) y `scenarios.feature` (nuevo)
+
+## PL-DON-05 — Diagramas Mermaid y RTM del módulo (K-05)
+
+- **Fecha / autor / herramienta y modelo:** 30-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** generar los diagramas de DON y `traceability.csv` sin desviarse del `domain.md` ni del `requirements.md` ya validados, y verificar el resultado con `rtm-auditor`.
+- **Técnica aplicada y por qué:** rol con restricciones, pidiendo los diagramas como *transformación* de los archivos ya acordados, no como generación libre, para no contradecir el modelo inventando entidades o relaciones. El resultado se verifica con una herramienta determinista, el script de la Skill `rtm-auditor` de David, en vez de confiar en la revisión del propio modelo.
+- **Prompt inicial:** el borrador preparado al inicio se ajustó **antes de ejecutarlo**:
+  - se agregó un tercer diagrama, el de estados del lote, porque con 12 transiciones la máquina de estados se entiende mejor dibujada;
+  - se fijaron los nombres de los archivos siguiendo la convención de CUM;
+  - se pidió ejecutar `rtm-auditor` y reportar su salida **sin corregir**, para dejar la evidencia «esperado vs. observado».
+
+  Kelly lo revisó y aprobó el 30-nov. Texto ejecutado:
+  > A partir únicamente de `docs/specs/donations-inventory/domain.md` y `requirements.md`, genera en esa misma carpeta: (1) `domain-model.mmd`: diagrama de clases Mermaid (`classDiagram`) con los agregados `Lote` y `Donacion`, la entidad `Asignacion`, los Value Objects y los datos de referencia `Categoria`, con sus relaciones y cardinalidades; (2) `lote-estados.mmd`: diagrama de estados Mermaid (`stateDiagram-v2`) del lote con las transiciones T1 a T12 de §3.4, marcando las que son `Posterior`; (3) `process-inventario.mmd`: diagrama de secuencia Mermaid (`sequenceDiagram`) del flujo publicar → comprometer → consumir o liberar, con los participantes Donante, DON, IAM, CUM (prevalidación consultiva y auditoría) y RES, y el `Notificador` para las alertas. Usa los nombres del lenguaje ubicuo tal cual. No agregues entidades, atributos, estados, transiciones ni mensajes que no estén en esas dos fuentes; si crees que falta algo, dilo en vez de inventarlo. (4) `traceability.csv` con las mismas columnas de `docs/specs/rtm.csv` (`id,tipo,descripcion,bounded_context,reglas_negocio,escenarios_bdd,archivo_feature,responsable,estado`). Una fila por cada RF y NFR de `requirements.md`, con reglas y escenarios separados por `;`, responsable Kelly y estado `borrador`; a los `Posterior` agrégales «(Posterior)» en la descripción, como en la matriz de CUM. Al terminar, ejecuta el script de la Skill `rtm-auditor` (`.opencode/skills/rtm-auditor/scripts/audit_rtm.py`, rama `feature/compliance-traceability`) sobre el contexto DON y reporta sus errores y avisos tal como salen, **sin corregirlos todavía**.
+- **Respuesta obtenida (extracto):**
+  - `domain-model.mmd`: 2 agregados, 1 entidad, 6 Value Objects, `Categoria` y 3 enumeraciones, con una nota de I-LOT-3 e I-LOT-5.
+  - `lote-estados.mmd`: T1 a T12, con T7, T9 y T10 marcadas `Posterior`.
+  - `process-inventario.mmd`: publicación (con la prevalidación consultiva en un bloque `opt`), compromiso dentro de la misma transacción, y consumo o liberación, con una nota de P-DON-05.
+  - `traceability.csv`: 11 filas.
+  - **Salida de `rtm-auditor`** (script tomado de `origin/feature/compliance-traceability` y ejecutado desde la raíz del repo, código de salida 1). **1 error y 17 avisos:**
+    - `ERROR RTM_REGLAS_DIFIEREN`: RF-DON-01: RTM ['RN-03', 'RN-05', 'RN-09', 'RN-12'] vs requirements.md ['RN-03', 'RN-05', 'RN-09', 'RN-12', 'RN-13'].
+    - 3 × `AVISO CONTEXTO_SIN_SPECS`: CUM, IAM y RES no tienen specs en `main`.
+    - 3 × `AVISO REGLA_NO_CUBIERTA`: RN-01, RN-06 y RN-11.
+    - 11 × `AVISO CONSOLIDADA_DESACTUALIZADA`: las filas de DON no están en `docs/specs/rtm.csv`.
+- **Qué falló o quedó ambiguo:**
+  - **T. El auditor encontró un error que la revisión del modelo no vio.** En PL-DON-04 el modelo decidió no etiquetar RN-13 (hallazgo O), pero la mencionó dentro de la línea `**Reglas:**` de RF-DON-01. El script lee como reglas todos los `RN-NN` de esa línea, así que concluyó que el requisito declara RN-13 y que la matriz la omite. La comprobación automática de PL-DON-04 no lo detectó porque comparaba contra la tabla resumen y no contra esa línea. → Corrección propuesta: sacar la mención de RN-13 de la línea `**Reglas:**` y llevarla a la justificación. `[PENDIENTE: autorización de Kelly para corregir]`
+  - **U. Los 17 avisos son esperados y no requieren cambios en DON:**
+    - `CONTEXTO_SIN_SPECS`: el trabajo de Jose y David está en sus ramas, sin merge a `main`.
+    - `REGLA_NO_CUBIERTA`: RN-01, RN-06 y RN-11 las cubren IAM, RES y CUM.
+    - `CONSOLIDADA_DESACTUALIZADA`: la matriz consolidada la regenera Jose con `--write` en la ventana de integración (`plan-entrega-1.md`).
+  - **V. Los diagramas no se renderizaron.** Su sintaxis Mermaid no se validó con una herramienta. → Revisarlos en el editor de Mermaid o en la vista previa de GitHub antes del PR.
+  - **W. Kelly encontró un error de sintaxis que el modelo no vio** (30-nov, al revisar los diagramas). En `process-inventario.mmd`, una nota (`Note over RES,DON`) usaba `;` dentro del texto. En los diagramas de secuencia de Mermaid el `;` separa instrucciones, así que la nota se partía en tres y las dos últimas partes no eran válidas.
+    - *Corrección:* se cambiaron los `;` por una frase con comas, también en el comentario de la primera línea.
+    - *Revisión preventiva del resto:* en `domain-model.mmd`, los estereotipos con espacios o tildes (`<<Agregado raíz>>`, `<<Value Object>>`, `<<Dato de referencia>>`) quedaron en una sola palabra: `<<AgregadoRaiz>>`, `<<ValueObject>>` y `<<DatoDeReferencia>>`.
+    - *Lección:* el modelo generó Mermaid sin validarlo y no conocía esa regla del `;`. Validar con una herramienta antes de dar el diagrama por bueno.
+    - *Validación:* el modelo intentó renderizar los tres diagramas con `@mermaid-js/mermaid-cli`, pero la política de permisos del entorno bloqueó la descarga y ejecución del paquete. *Kelly confirmó el 30-nov que los tres diagramas se renderizan correctamente* después de la corrección.
+- **Refinamiento** (directo, autorizado por Kelly el 30-nov): en RF-DON-01 la mención de RN-13 pasó de la línea `**Reglas:**` a la justificación. No se tocó ningún ID.
+- **Resultado válido y cómo se verificó:** `rtm-auditor` pasó de **1 error y 17 avisos** a **0 errores y 17 avisos** (código de salida 0). Los 17 avisos son los esperados del punto U.
+- **Estado:** cerrada el 30-nov. Los diagramas se renderizan (hallazgos V y W resueltos).
+- **Artefactos afectados:** `domain-model.mmd`, `lote-estados.mmd`, `process-inventario.mmd` y `traceability.csv` (nuevos); `requirements.md` (RF-DON-01)
+
+## PL-DON-06 — Skill `spec-writer` y evidencia (K-06)
+
+- **Fecha / autor / herramienta y modelo:** 30-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** definir la Skill `spec-writer` y validarla con un cambio real: la cantidad no entregada en una recogida parcial (opción A de P-DON-05).
+- **Técnica aplicada y por qué:** rol con restricciones estricto, porque es una Skill operativa y no prosa libre, más *Chain-of-Thought* para que explique cada decisión. La salida esperada se escribe **antes** de ejecutar, para que la comparación «esperado vs. observado» sea honesta. El resultado se verifica con una herramienta determinista (`audit_rtm.py`).
+- **Prompt inicial:** el borrador preparado al inicio se ajustó **antes de ejecutarlo**:
+  - el caso se aplica **sobre copias** en `evidence/`, porque P-DON-05 sigue pendiente con Jose y aplicarlo a la especificación real habría sido decidir sin él;
+  - las restricciones de la Skill salen de los errores reales de PL-DON-01 a 05;
+  - se exige escribir la salida esperada antes y terminar con `audit_rtm.py`.
+
+  Kelly lo revisó y aprobó el 30-nov. Texto ejecutado:
+  > Actúas como diseñador de Skills de este repositorio. **(1) Define la Skill.** Escribe `.opencode/skills/spec-writer/SKILL.md` con la misma forma que `rtm-auditor/SKILL.md` (rama `feature/compliance-traceability`) y `bdd-validator/SKILL.md` (rama `feature/reservations-logistics`): frontmatter con `name` y `description`, entradas, procedimiento numerado, formato del reporte, restricciones y validación. Su contrato, según `.opencode/skills/README.md`, es: recibe la descripción del cambio o el informe de impacto de `domain-modeler`, más el `requirements.md` y el `.feature` afectados; devuelve los RF/NFR y escenarios actualizados conservando los IDs existentes; lo nuevo recibe el siguiente número libre y una prioridad; lo que no cambia no se toca; entrega el resultado a `bdd-validator` y `rtm-auditor`. Incluye como restricciones lo aprendido en PL-DON-01 a 05: nunca renumerar ni reutilizar un ID; no etiquetar reglas que no estén en `propuesta.md` §7, ni mencionar un `RN-NN` en la línea `**Reglas:**` si no aplica (hallazgo T); no escribir escenarios para comportamiento pendiente de decisión; no editar carpetas de otros contextos, sino proponer el cambio a su dueño; terminar ejecutando `audit_rtm.py` y no dar nada por resuelto sin esa ejecución. **(2) Aplícala a un caso real.** El caso es la opción A de P-DON-05: «en una recogida parcial, la cantidad no entregada vuelve al disponible si el lote sigue elegible; si está `Cerrado`, vuelve sin ofrecerse; si está `Vencido` o `Retirado`, pasa a no aprovechada». Como la decisión sigue pendiente con Jose, aplícala como propuesta sobre copias en `evidence/`, sin modificar el `requirements.md` ni el `scenarios.feature` reales. Antes de ejecutarla, escribe la salida que esperas. Luego explica paso a paso qué cambia, qué no cambia y por qué, y señala qué parte del cambio toca a RES. **(3) Deja la evidencia.** En `evidence/caso-1.md`: el cambio de entrada, la salida esperada frente a la observada y el resultado de `audit_rtm.py` sobre la copia. En `evidence/correcciones.md`: las alucinaciones, regresiones o ambigüedades detectadas y cómo se corrigió la Skill.
+- **Respuesta obtenida (extracto):**
+  - `SKILL.md` v1: 6 pasos y 7 restricciones.
+  - `evidence/caso-1.md`: la salida esperada, escrita antes de ejecutar, y el razonamiento en 6 pasos.
+  - Copia candidata en `evidence/caso-1/`: RF-DON-04 modificado y los escenarios nuevos ESC-DON-41 a 43.
+  - `audit_rtm.py` sobre la copia: **0 errores**. La base sigue intacta y con 0 errores.
+- **Qué falló o quedó ambiguo:**
+  - **X. La Skill escribió escenarios imposibles y el auditor no lo detectó.** ESC-DON-42 (consumir en un lote `Cerrado`) y ESC-DON-43 (en un lote `Vencido`) no pueden ocurrir: RES solo registra la recogida con la reserva vigente (RF-RES-04), y `venceEn` ≤ plazo ≤ fecha límite. Así que al consumir, el lote siempre está elegible.
+    - *Causa:* el cambio de entrada (escrito por el modelo al preparar el prompt) copiaba las ramas de RF-DON-03 (liberar), que sí son alcanzables, y la Skill v1 lo aplicó literalmente.
+    - *Cómo se detectó:* `audit_rtm.py` dio 0 errores porque valida IDs y etiquetas, no si el comportamiento puede ocurrir. El error salió al releer los escenarios contra la máquina de estados de `domain.md` y el contrato de RES.
+  - **Y. RN-05 se agregó sin que estuviera en la salida esperada**, porque los escenarios nuevos dependen del plazo. RN-04 se consideró por analogía y se descartó.
+  - **Z. Un hallazgo en `domain.md` que estaba fuera del alcance de la Skill.** La fórmula de I-LOT-5 ya devuelve al disponible la cantidad no entregada, así que la opción A es lo que la fórmula hace por defecto, y la opción B exigiría una regla explícita. Además, la tabla de P-DON-05 en §3.4 de `domain.md` tiene las mismas ramas inalcanzables que X. → Se reportó a la dueña del dominio, Kelly, que autorizó la corrección el 30-nov. En `domain.md`:
+    - se quitaron las ramas `Cerrado` y `Vencido` de la opción A en la tabla de P-DON-05;
+    - se agregó la fila «Efecto en I-LOT-5» y la explicación de por qué al consumir el lote siempre está elegible;
+    - se precisó I-LOT-9.
+
+    La decisión entre la opción A y la B sigue pendiente con Jose.
+  - **AA. La entrada no traía la mitigación de `domain.md` §3.4** (registrar el motivo del faltante). La Skill no la inventó: la dejó como riesgo conocido `[PENDIENTE: Jose]`.
+- **Refinamiento** (la Skill se corrigió y se volvió a aplicar; la ejecución del caso se repitió porque cambiaron las restricciones de la Skill):
+  - *Skill v2:* `domain.md` como entrada de solo lectura; nuevo paso 4 de **alcanzabilidad** con reporte de «casos inalcanzables»; el paso 6 exige releer los escenarios después del script; prohibido agregar reglas por analogía; se aclara qué es el «siguiente número libre». Detalle en `evidence/correcciones.md` (C-1 a C-5).
+  - *Copia v2:* RF-DON-04 con una sola regla (vuelve al disponible) y la explicación de por qué las otras ramas no ocurren. Solo queda **ESC-DON-41**; 42 y 43 se descartaron antes de publicarse.
+- **Resultado válido y cómo se verificó:**
+  - `audit_rtm.py` sobre la copia v2: **0 errores**, 3 avisos esperados y 41 escenarios.
+  - Una comparación con `diff` confirma que solo cambiaron RF-DON-04, su fila de la RTM, la tabla de pendientes y un escenario nuevo.
+  - `git status`: los archivos reales no cambiaron, y `audit_rtm.py` sobre el repositorio real sigue en 0 errores.
+  - *Pendiente:* que Jose decida P-DON-05 y pase la copia por `bdd-validator`. Si aprueba la opción A, la copia v2 se lleva a `docs/specs/donations-inventory/`.
+- **Artefactos afectados:** `.opencode/skills/spec-writer/SKILL.md` (nuevo, v2), `evidence/caso-1.md`, `evidence/correcciones.md` y `evidence/caso-1/` (copia candidata). La especificación real no cambió.
+
+## PL-DON-07 — Faltante en una recogida parcial (Skill `spec-writer`, caso 2)
+
+- **Fecha / autor / herramienta y modelo:** 30-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** aplicar a la especificación real la decisión de Jose y Kelly sobre P-DON-05, punto 1, y validar la Skill `spec-writer` v2 con un segundo caso real, esta vez ya decidido.
+- **Origen del cambio:** respuestas del equipo al mensaje de cierre de Kelly.
+  - *Jose:* «si se reservaron 30 panes y solo había 10 al recogerlos, propongo cerrar el compromiso de inventario por los 30 y registrar 10 entregados y 20 faltantes, para que esos 20 no vuelvan a aparecer como disponibles en el catálogo». Es la opción B.
+  - *David:* pidió el peso por unidad en kg y la lista de categorías. Ya estaban en el PR, así que no hubo cambios.
+- **Decisiones de Kelly:**
+  - acepta la opción B;
+  - acepta la recomendación del modelo de registrar el faltante en un campo **aparte**, `cantidadFaltante`, y no en `cantidadNoAprovechada`, para que los indicadores de CUM no cuenten como desperdicio unidades que nunca existieron.
+- **Técnica aplicada y por qué:** rol con restricciones (el procedimiento lo define la Skill), en dos pasos que siguen la cadena de cambio: dominio → requisitos. Se verificó con `audit_rtm.py`.
+- **Prompt (mostrado a Kelly y aprobado antes de ejecutar):**
+  > Aplica el cambio ya decidido entre Kelly y Jose el 30-nov (P-DON-05, punto 1): «En una recogida parcial, la asignación se cierra por la cantidad comprometida completa. Se registran la cantidad entregada y la diferencia como **faltante**, en un campo nuevo del lote, `cantidadFaltante`, separado de `cantidadNoAprovechada`. Las unidades faltantes no vuelven al disponible del catálogo». Hazlo en dos pasos, siguiendo la cadena de cambio: **Paso 1 (dominio, con autorización de Kelly como dueña).** Actualiza `docs/specs/donations-inventory/domain.md`: el atributo nuevo `cantidadFaltante`, el término en el lenguaje ubicuo, la fórmula de I-LOT-5, I-LOT-9, la carga del evento `InventarioConsumido`, y la tabla de P-DON-05 de §3.4 y la sección de pendientes, marcando el punto 1 como resuelto. No hay `domain-modeler`; este paso cumple su papel. **Paso 2 (Skill `spec-writer`).** Aplica `.opencode/skills/spec-writer/SKILL.md` (v2) a los archivos **reales** `requirements.md`, `scenarios.feature` y `traceability.csv`. Sigue su procedimiento: escribe la salida esperada en `evidence/caso-2.md` antes de editar, comprueba la alcanzabilidad contra el `domain.md` actualizado, edita lo mínimo conservando los IDs, ejecuta `audit_rtm.py` y deja el reporte en `caso-2.md`. Lo que toque a RES o CUM se reporta a Jose y a David sin editar sus carpetas.
+- **Respuesta obtenida (extracto):**
+  - **Paso 1 (`domain.md`):**
+    - el término «Cantidad faltante» y el atributo `cantidadFaltante`;
+    - I-LOT-5 con `− faltante`;
+    - I-LOT-9 con el destino de la diferencia;
+    - `InventarioConsumido` con las cantidades entregada y faltante;
+    - P-DON-05, punto 1, marcado como resuelto, conservando la comparación de las opciones A y B y el riesgo aceptado.
+  - **Paso 2 (Skill):**
+    - la salida esperada se escribió en `caso-2.md` antes de editar;
+    - RF-DON-04 actualizado;
+    - escenario nuevo **ESC-DON-41**;
+    - se quitó la fila de pendientes de la recogida parcial;
+    - la fila de RF-DON-04 en `traceability.csv` quedó actualizada.
+- **Qué falló o quedó ambiguo:**
+  - **AB. Sin diferencias entre lo esperado y lo observado en la edición.** Con las correcciones C-1 a C-5 de la Skill v2, no se repitieron los defectos del caso 1: no hubo escenarios inalcanzables ni reglas agregadas por analogía, y el ID del escenario se reutilizó de forma correcta. Es evidencia de que las correcciones funcionaron.
+  - **AC. Hallazgo nuevo, fuera de alcance:** el faltante queda registrado dos veces, en RES (frente a la reserva) y en DON (en el lote). → Se reporta a Jose: debe ser el mismo valor, en la misma transacción.
+- **Refinamiento:** no fue necesario.
+- **Resultado válido y cómo se verificó:**
+  - `audit_rtm.py` sobre el repositorio: **0 errores**, 17 avisos esperados, 41 escenarios.
+  - `git diff --stat`: solo los cambios previstos.
+  - Relectura de ESC-DON-41 contra la alcanzabilidad (paso 4 de la Skill).
+- **Artefactos afectados:**
+  - `domain.md`;
+  - `requirements.md` (RF-DON-04);
+  - `scenarios.feature` (ESC-DON-41);
+  - `traceability.csv`;
+  - `.opencode/skills/spec-writer/evidence/caso-2.md` (nuevo).
+
+  El caso 1 (`evidence/caso-1/`) se conserva como evidencia de una alternativa descartada.
+
+## PL-DON-08 — Lote elegible y lote vigente, más las respuestas de Jose (Skill `spec-writer`, caso 3)
+
+- **Fecha / autor / herramienta y modelo:** 30-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** incorporar las respuestas de Jose a P-DON-05 y corregir un defecto de lenguaje ubicuo que él detectó al revisar el PR.
+- **Origen (respuestas de Jose):**
+  - *Faltante:* «sí, en la misma transacción [...] si falla uno de los registros, se revierte la operación completa».
+  - *Retiro:* «propongo mantener lo que ya planteaste [...] DON rechaza el retiro voluntario si hay reservas activas y lo permite cuando ya no quede ninguna».
+  - *Rendimiento:* mantener 20 RPS como meta de la prueba de carga, con el mismo valor en RES y DON.
+  - *Pregunta:* «¿podemos aclarar que el estado Publicado se exige para crear reservas nuevas? Si una reserva toma todo el saldo, el lote pasa a Agotado (T2), pero esa reserva debería poder recogerse mientras siga vigente y esté dentro de su ventana de recogida».
+- **Qué falló o quedó ambiguo:**
+  - **AD. El modelo usó «elegible» para un lote `Agotado`.** En PL-DON-06 escribió «al consumir, el lote siempre está elegible» (I-LOT-9, nota de P-DON-05, T4, caso borde 2, ESC-DON-14), pero por definición «elegible» exige `Publicado`. Ni la Skill ni `audit_rtm.py` lo detectaron; lo detectó Jose en la revisión cruzada.
+  - **AE. Malentendido sobre la carga:** Jose leyó las «12» como usuarios, pero eran solicitudes por segundo estimadas (60 receptoras haciendo una consulta cada 5 s). No cambia la decisión: 20 RPS como meta de prueba.
+- **Decisiones de Kelly:** aceptar las tres respuestas de Jose y separar «lote elegible» (para comprometer) de «lote vigente» (`Publicado` o `Agotado`; para consumir y para que una liberación devuelva unidades).
+- **Técnica aplicada y por qué:** rol con restricciones (procedimiento de la Skill) en dos pasos, dominio → requisitos, verificado con `audit_rtm.py`. Es un cambio de **término**, no de comportamiento, así que prueba que la Skill no cambia más de lo que el término exige.
+- **Prompt (mostrado a Kelly y aprobado antes de ejecutar):**
+  > Aplica estos cambios, ya decididos con Jose el 30-nov, siguiendo la cadena de cambio: **Paso 1 (dominio, con autorización de Kelly).** En `domain.md`: (a) separa «lote elegible» (`Publicado` con plazo y fecha vigentes; se exige para comprometer) de «lote vigente» (`Publicado` o `Agotado` con plazo y fecha vigentes; se exige para consumir y para que una liberación devuelva unidades). Corrige I-LOT-6, I-LOT-8, I-LOT-9, T4, el caso borde 2 y la nota de P-DON-05 donde «elegible» se usó para un lote `Agotado`. (b) P-DON-05, punto 1: la recogida en RES y el cierre de la asignación en DON van en la misma transacción; si uno falla, se revierte todo. (c) Punto 5: DON rechaza el retiro voluntario si hay asignaciones `Comprometida` y lo permite cuando no queda ninguna (T7, caso 6 resuelto). (d) Punto 7: se mantienen 20 RPS como meta de la prueba de carga del compromiso, el mismo valor que en RES. **Paso 2 (Skill `spec-writer` v2) sobre los archivos reales.** Escribe primero la salida esperada en `evidence/caso-3.md`. Actualiza RF-DON-02, 03 y 04 y ESC-DON-14 al término correcto, conservando los IDs. Agrega a RF-DON-04 la atomicidad con RES y el escenario de reversión si falla un registro. Agrega a RF-DON-08 el escenario del retiro rechazado con reservas activas, y quítalo de la tabla de pendientes. En NFR-DON-01, quita el `[PENDIENTE]` de la carga. Comprueba la alcanzabilidad, ejecuta `audit_rtm.py` y deja el reporte.
+- **Respuesta obtenida (extracto):**
+  - `domain.md`: término nuevo «Lote vigente»; I-LOT-9 (vigente y atomicidad); definición de vigencia y elegibilidad en §3.4; T4, el caso borde 2 y la nota de P-DON-05 corregidos; caso 6 y contrato `GestionInventario` actualizados.
+  - `requirements.md`: RF-DON-03, RF-DON-04, RF-DON-08 y NFR-DON-01.
+  - `scenarios.feature`: ESC-DON-14 corregido; **ESC-DON-42** (reversión) y **ESC-DON-43** (retiro rechazado) nuevos.
+  - `traceability.csv`: filas de RF-DON-04 y RF-DON-08.
+  - El prompt mencionaba I-LOT-6 e I-LOT-8 como afectados, pero no usaban mal el término y no se tocaron. RF-DON-02 tampoco cambió: al comprobarlo, ya usaba «elegible» correctamente.
+- **Refinamiento:** se agregó a `SKILL.md` la comprobación de coherencia de términos con el lenguaje ubicuo (`evidence/correcciones.md`, **C-6**).
+- **Resultado válido y cómo se verificó:** `audit_rtm.py` con **0 errores**, 17 avisos esperados y 43 escenarios; `git diff --stat` solo con los cambios previstos; relectura de ESC-DON-42 y 43 contra la alcanzabilidad.
+- **Artefactos afectados:** `domain.md`, `requirements.md`, `scenarios.feature`, `traceability.csv`, `.opencode/skills/spec-writer/SKILL.md`, `evidence/caso-3.md` (nuevo) y `evidence/correcciones.md`.
