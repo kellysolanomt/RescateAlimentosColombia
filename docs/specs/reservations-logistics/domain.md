@@ -26,7 +26,7 @@ La raíz Reserva identifica lote, organización receptora, donante y asignación
 |---|---|---|
 | IAM | Identidad, rol, organización y condición de verificación vigente al reservar | Ante estado desconocido se rechaza la operación sin comprometer inventario. IAM evalúa los criterios de RN-01. |
 | DON | Reservar, liberar o consumir una asignación de un lote. La operación devuelve cantidad, unidad y referencia estable. | RES y DON comparten una transacción PostgreSQL en el monolito. DON valida elegibilidad, ventana y saldo al comprometer inventario. El saldo ofrecido de un lote inelegible es cero. |
-| CUM | ReservaCreada, ReservaCancelada, ReservaExpirada, RecogidaRegistrada y RecepcionConfirmada | Registro del hecho en la misma transacción. CUM deduplica por ID de evento y genera el soporte según RN-11. |
+| CUM | ReservaCreada, ReservaCancelada, ReservaExpirada, RecogidaRegistrada y RecepcionConfirmada (cantidades, novedades, costoTransporte en COP y avisoResponsabilidad con versión, identidad y fecha de aceptación) | Registro del hecho en la misma transacción. CUM deduplica por ID de evento y genera el soporte según RN-11. |
 
 La reserva recibe un instante de expiración que no supera el cierre de la ventana ni el plazo de aprovechamiento. **Pendiente de acuerdo:** duración por defecto de la reserva y política de emisión del código. Los escenarios usan instantes concretos para verificar el comportamiento sin depender de valores por defecto.
 

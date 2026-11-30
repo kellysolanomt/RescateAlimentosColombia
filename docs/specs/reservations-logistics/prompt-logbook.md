@@ -26,10 +26,19 @@
 
 ### PL-RES-03 — Recogida parcial declarada por el donante
 
-- **Fecha / equipo / herramienta:** 29 de noviembre de 2026 COT / José / Codex.
+- **Fecha / autor / herramienta y modelo:** 29 de noviembre de 2026 COT / José / Codex GPT-6.
 - **Técnica y objetivo:** revisión del borrador con un ejemplo concreto aportado por José para comprobar si la recogida podía ser parcial.
 - **Propuesta inicial:** la cantidad recogida coincidía con la asignada. La recepción podía registrar diferencias.
 - **Hallazgo de José:** «Si resulta que el comercio tiene 10 panes en lugar de 30, pues sería un faltante parcial».
 - **Refinamiento conversado:** José confirmó que el donante es quien conoce cuánto entrega y puede declararlo al usar el código. La fundación conserva su confirmación posterior.
 - **Resultado:** se incorporó el escenario de 30 panes reservados y 10 entregados en RF-RES-04. El ajuste de inventario queda pendiente de acuerdo con su módulo.
 - **Artefactos:** domain.md, requirements.md, scenarios.feature y traceability.csv.
+
+### PL-RES-04 — Alineación con la auditoría de trazabilidad
+
+- **Fecha / autor / herramienta y modelo:** 29 de noviembre de 2026 COT / José / Codex GPT-6.
+- **Técnica y objetivo:** revisión con restricciones del equipo y comprobación mediante el auditor de la matriz de trazabilidad.
+- **Entrada inicial:** José compartió la revisión de David, que pedía IDs estables, comprobar la matriz y enviar costo de transporte y aceptación del aviso en RecepcionConfirmada.
+- **Hallazgo:** los escenarios se referenciaban por título. El aviso se mostraba, pero la aceptación y el costo no estaban definidos como datos de la confirmación.
+- **Refinamiento autorizado:** «vale avancemos», después de revisar con José los cambios pendientes.
+- **Resultado:** 7 requisitos, 18 escenarios y 7 filas del módulo, con 0 errores en rtm-auditor. Los 13 avisos corresponden a otros contextos sin especificación en esta rama, reglas globales y la matriz consolidada.
