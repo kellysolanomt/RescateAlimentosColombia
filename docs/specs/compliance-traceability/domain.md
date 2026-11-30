@@ -33,10 +33,11 @@ Se suman a los términos base de `AGENTS.md` §3.
 | Prevalidación | Revisión consultiva de un lote en borrador antes de publicarlo. Nunca aprueba ni rechaza: produce hallazgos. |
 | Hallazgo | Observación de una prevalidación, con severidad, regla relacionada y evidencia. |
 | Modo de prevalidación | `IA` (reglas deterministas + agente) o `Reglas` (solo reglas deterministas, *fallback*). |
-| Dato extraído | Campo que la IA leyó de la etiqueta o ficha del alimento (p. ej., fecha de vencimiento), con su confianza. Queda *por confirmar* hasta que el donante lo confirme o corrija. |
+| Dato extraído | Campo que la IA leyó de la etiqueta o ficha del alimento (p. ej., la fecha límite), con su confianza. Queda *por confirmar* hasta que el donante lo confirme o corrija. |
 | Corpus normativo | Conjunto versionado de fragmentos de normas oficiales (con URL y fecha de consulta) que el agente puede citar mediante RAG. |
 | Cita normativa | Referencia a un fragmento del corpus normativo (norma, artículo, URL). Todo hallazgo de la IA debe llevar al menos una. |
-| Indicador de impacto | Cifra agregada de soportes emitidos: kg rescatados y lotes rescatados por municipio y período. |
+| Fecha límite | Fecha del lote con su tipo (`vencimiento`, `duracionMinima` o `estimada`), con el significado que le da DON (`donations-inventory/domain.md` §2). CUM no redefine los tipos. |
+| Indicador de impacto | Cifra agregada de soportes emitidos: kg rescatados y lotes rescatados (lotes distintos) por municipio y período. |
 
 ## 3. Agregados
 
@@ -97,7 +98,7 @@ Se suman a los términos base de `AGENTS.md` §3.
 | Elemento | Tipo | Descripción |
 |---|---|---|
 | `id` | Identificador | Único |
-| `loteBorrador` | VO `LoteDeclarado` | Datos que declaró el donante: categoría, descripción, cantidad, unidad, fecha de vencimiento, conservación, imagen opcional de la etiqueta |
+| `loteBorrador` | VO `LoteDeclarado` | Datos que declaró el donante: categoría, descripción, cantidad, unidad, fecha límite con su tipo (VO `FechaLimite` de DON), conservación, imagen opcional de la etiqueta |
 | `solicitadaPor` | VO `ActorRef` | Donante que la pidió |
 | `modo` | Enum | `IA` · `Reglas` |
 | `estado` | Enum | `EnCurso` · `Completada` · `Degradada` |
@@ -132,20 +133,20 @@ Se suman a los términos base de `AGENTS.md` §3.
 
 No es un agregado: es una proyección de los soportes `Emitido`.
 
-- `kgRescatados = Σ (cantidad recibida × peso por unidad en kg)` por municipio del donante y período (mes).
-- `lotesRescatados =` número de soportes `Emitido` en el mismo corte.
+- `kgRescatados = Σ (cantidad recibida × peso por unidad en kg)` por municipio del donante y período (mes). El peso por unidad es `pesoUnitarioKg` de DON, copiado en el `LoteRef` del soporte.
+- `lotesRescatados =` número de `loteId` **distintos** con al menos un soporte `Emitido` en el mismo corte. Con reservas parciales, un lote puede tener varias entregas y varios soportes: cuenta una vez. Si sus entregas caen en meses distintos, cuenta en cada mes.
 - Los soportes `Anulado` no cuentan.
 
 ## 4. Reglas deterministas de la prevalidación
 
 | Código | Comprobación | Severidad | Regla |
 |---|---|---|---|
-| R-PRE-1 | Fecha de vencimiento anterior a la fecha actual | `IncumpleRegla` | RN-03 |
-| R-PRE-2 | Categoría fuera de las admitidas en el piloto (incluye las que requieren cadena de frío) | `IncumpleRegla` | RN-03 |
-| R-PRE-3 | Menos de 5 días entre hoy y el vencimiento | `Advertencia` | RN-10 |
+| R-PRE-1 | Fecha límite anterior a la fecha actual, sea cual sea su tipo (como I-LOT-1 de DON) | `IncumpleRegla` | RN-03 |
+| R-PRE-2 | Categoría fuera de las admitidas en el piloto (CAT-01 a CAT-06 de DON, consultadas por `CatalogoCategorias`) | `IncumpleRegla` | RN-03 |
+| R-PRE-3 | Menos de 5 días entre hoy y la fecha límite, solo si su tipo es `vencimiento` o `duracionMinima` (como I-LOT-10 de DON). No aplica a `estimada` | `Advertencia` | RN-10 |
 | R-PRE-4 | Cantidad ≤ 0 o unidad no reconocida | `IncumpleRegla` | — (validación de datos) |
 
-`IncumpleRegla` informa que DON rechazará la publicación por su propia invariante. CUM no bloquea nada.
+`IncumpleRegla` informa que DON rechazará la publicación por su propia invariante. CUM no bloquea nada. Las fechas se comparan igual que en DON (hora de Colombia, al final del día), para que la prevalidación no contradiga a la publicación.
 
 ## 5. Eventos de dominio
 
@@ -155,18 +156,20 @@ No es un agregado: es una proyección de los soportes `Emitido`.
 
 | Contexto | Evento | Uso en CUM |
 |---|---|---|
-| DON | `LotePublicado`, `LoteRetirado`, `LoteCerrado`, `LoteVencido`, `InventarioComprometido`, `InventarioLiberado` | Auditoría |
+| DON | `LotePublicado`, `LoteRetirado`, `LoteCerrado`, `LoteVencido`, `InventarioComprometido`, `InventarioLiberado`, `AlertaVencimientoEmitida` | Auditoría |
 | DON | `InventarioConsumido` (con la cantidad entregada y la faltante) | Auditoría + indicadores: el faltante no cuenta como alimento no aprovechado |
 | DON | `LoteModificado`, `PlazoExtendido` (`Posterior`) | Auditoría |
 | RES | `ReservaCreada`, `ReservaCancelada`, `ReservaExpirada`, `RecogidaRegistrada` | Auditoría |
 | RES | `RecepcionConfirmada` (con cantidades, novedades, costo de transporte declarado y aceptación del aviso) | Auditoría + emisión del soporte |
 | IAM | `OrganizacionVerificada`, `OrganizacionSuspendida` | Auditoría |
+| IAM | `OrganizacionRechazada` (propuesta de CUM: el rechazo también cambia el estado, RN-08) | Auditoría |
+| IAM | Cambios de membresía (`Posterior`, cuando IAM defina su procedimiento) | Auditoría |
 
 ### 5.2 Emitidos
 
 | Evento | Cuándo |
 |---|---|
-| `SoporteDonacionEmitido` | Al emitir un soporte |
+| `SoporteDonacionEmitido` | Al emitir un soporte. Se registra una sola vez en la bandeja de salida (*outbox*) con `idEvento` estable; la cola puede entregarlo más de una vez y los consumidores deduplican por `idEvento` |
 | `SoporteDonacionAnulado` | Al anular un soporte (`Posterior`) |
 | `PrevalidacionCompletada` | Al terminar en modo `IA` |
 | `PrevalidacionDegradada` | Al terminar por *fallback* |
@@ -197,13 +200,13 @@ No es un agregado: es una proyección de los soportes `Emitido`.
 | Las reglas deterministas se ejecutan también en modo `IA` | El donante recibe el mismo piso de control con o sin IA, y la IA solo añade hallazgos. |
 | Hallazgo de IA sin cita = descartado | Convierte la alucinación en un caso detectable y medible (NFR-CUM-03). |
 | Auditoría encadenada por huella | Permite demostrar ante terceros que el historial no se alteró, sin infraestructura adicional. |
-| Idempotencia en dos niveles: por `idEvento` y por entrega | La cola entrega "al menos una vez" y RES puede publicar el mismo hecho con otro id; deduplicar solo por `idEvento` deja pasar un segundo soporte (PL-CUM-05). Propuesta de diseño para E2: en una sola transacción, bandeja de entrada con `UNIQUE(idEvento)`, marca de emisión con `UNIQUE(entrega)`, índice único parcial de soporte `Emitido` por entrega, contador anual bloqueado para el consecutivo y *outbox* para `SoporteDonacionEmitido`. |
-| El soporte toma una "foto" de los datos de donante y receptora | Si después cambian sus datos en IAM, el soporte sigue reflejando lo que se entregó. |
+| Idempotencia en dos niveles: por `idEvento` y por entrega | La cola entrega "al menos una vez" y RES puede publicar el mismo hecho con otro id; deduplicar solo por `idEvento` deja pasar un segundo soporte (PL-CUM-05). Propuesta de diseño para E2: en una sola transacción, bandeja de entrada con `UNIQUE(idEvento)`, marca de emisión con `UNIQUE(entrega)`, índice único parcial de soporte `Emitido` por entrega, contador anual bloqueado para el consecutivo y *outbox* para `SoporteDonacionEmitido`. El *outbox* garantiza un único evento lógico, no una única entrega física: si el publicador cae entre enviar y marcar enviado, reenvía el mismo `idEvento` (ESC-CUM-31). |
+| El soporte toma una "foto" de los datos de donante y receptora | Si después cambian sus datos en IAM, el soporte sigue reflejando lo que se entregó. Propuesta: al emitir el soporte, CUM consulta `DatosOrganizacionParaSoporte` de IAM y guarda los datos junto con su `versionOrganizacion`. `[PENDIENTE: acordar con Yeiner si la foto viaja en el evento de RES o sale de una consulta versionada de IAM]` |
 
 ## 8. Pendientes
 
-- `[PENDIENTE: Kelly]` El lote debe registrar el peso por unidad en kg para calcular `kgRescatados`.
+- Resuelto con Kelly: DON define `pesoUnitarioKg` (> 0) en el lote, que CUM usa para `kgRescatados`.
 - Resuelto con Jose (RF-RES-05): la receptora declara el costo de transporte y acepta el aviso de RN-12 al confirmar la recepción, y RES los envía en `RecepcionConfirmada`.
 - `[PENDIENTE: equipo]` ¿El consecutivo de soportes debe ser sin huecos? ¿El año `AAAA` sale de la fecha de recepción o de la de emisión? (PL-CUM-05)
-- `[PENDIENTE: Kelly]` Lista de categorías admitidas del piloto (R-PRE-2).
+- Resuelto con Kelly: las categorías admitidas son CAT-01 a CAT-06 de DON (R-PRE-2). CUM las consulta y no copia el catálogo.
 - `[POR VERIFICAR]` Resolución 2674 de 2013: si añade comprobaciones de rotulado a R-PRE (ver `docs/research/normativa.md`).

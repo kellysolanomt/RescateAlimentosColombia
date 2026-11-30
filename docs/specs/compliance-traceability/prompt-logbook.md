@@ -83,3 +83,21 @@ Responsable: David. Plantilla: `../prompt-logbook.md`.
 
   Integrados como ESC-CUM-25 a 29, con I-SOP-7 e I-SOP-8 nuevos; `rtm-auditor`: 0 errores.
 - **Artefactos afectados:** `scenarios.feature` (ESC-CUM-25 a 29), `domain.md` (I-SOP-7, I-SOP-8, manejo de `RecepcionConfirmada`, decisión de idempotencia en dos niveles, pendientes del consecutivo), RF-CUM-03, `traceability.csv`.
+
+### PL-CUM-06 — Corrección de CUM a partir de la revisión cruzada de Yeiner
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-30 / David / Claude Code (Claude Opus 5.5)
+- **Objetivo:** decidir si los tres hallazgos de la revisión del PR de CUM eran defectos reales y corregirlos sin cambiar los IDs existentes.
+- **Técnica aplicada y por qué:** **verificación contra fuentes del equipo** (*grounding*): pedir que cada hallazgo se contraste con los artefactos vigentes de DON, RES e IAM antes de aceptarlo, en lugar de aplicar la revisión de forma literal.
+- **Prompt inicial:** "Revisemos nuevamente mi pr, tenemos comentarios, hacen sentido?"
+- **Respuesta obtenida:** confirmó los tres hallazgos contra `donations-inventory/domain.md`: (1) R-PRE-3 advertía sobre cualquier fecha, mientras que DON no alerta las fechas `estimada` (I-LOT-10); (2) `lotesRescatados` contaba soportes, y con reservas parciales un lote tiene varios; (3) un *outbox* garantiza un evento lógico, no una única publicación física. Encontró además un evento nuevo de DON (`AlertaVencimientoEmitida`) sin consumidor en CUM.
+- **Qué falló o quedó ambiguo:**
+  - Los tres defectos venían de PL-CUM-03 y PL-CUM-05 y **no los detectó `rtm-auditor`**: IDs, etiquetas y matriz eran consistentes. Son defectos de significado entre contextos, no de estructura.
+  - La primera respuesta no revisaba los contratos de IAM, que también afectan a CUM.
+- **Prompt refinado:** "Revisa también el pr de Yeiner para hacer una ejecución más completa".
+- **Resultado válido y cómo se verificó:**
+  - Con IAM a la vista se agregaron `OrganizacionRechazada` (el rechazo también cambia el estado, RN-08) y la propuesta de foto versionada de la organización para el soporte, que queda `[PENDIENTE]` con Yeiner.
+  - Cambios: R-PRE-1/3 con la fecha límite y su tipo; ESC-CUM-30 (fecha `estimada` sin advertencia); ESC-CUM-13 con dos soportes del mismo lote; ESC-CUM-25 a 27 reformulados sobre la bandeja de salida; ESC-CUM-31 (caída del publicador).
+  - Verificado con `rtm-auditor` (0 errores, 31 escenarios) y con el parser `gherkin-official` (archivo válido). El cálculo de ESC-CUM-13 se comprobó a mano: 15 + 13,5 + 10 = 38,5 kg en 2 lotes distintos.
+  - **Lección:** la auditoría estructural es necesaria pero no suficiente; la revisión cruzada humana encontró lo que el auditor no puede ver.
+- **Artefactos afectados:** `domain.md` (§2, §3.3, §3.5, §4, §5, §7, §8), `requirements.md` (RF-CUM-03, 05, 06, NFR-CUM-03), `scenarios.feature` (ESC-CUM-08, 09, 11, 12, 13, 25, 26, 27, 30, 31), `traceability.csv`, `domain-model.mmd`.

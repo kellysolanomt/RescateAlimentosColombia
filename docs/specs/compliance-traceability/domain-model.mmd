@@ -104,7 +104,7 @@ classDiagram
         categoria
         cantidad
         unidad
-        fechaVencimiento
+        fechaLimite : FechaLimite (DON)
         conservacion
         imagenEtiqueta
     }
@@ -164,6 +164,6 @@ classDiagram
         municipio
         mes
         kgRescatados
-        lotesRescatados
+        lotesRescatados : loteId distintos
     }
     IndicadorImpacto ..> SoporteDonacion : proyecta solo Emitido

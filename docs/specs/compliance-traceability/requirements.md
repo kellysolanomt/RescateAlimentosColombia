@@ -10,9 +10,9 @@ Modelo de dominio: `domain.md`. Escenarios: `scenarios.feature` (cada escenario 
 |---|---|---|---|---|
 | RF-CUM-01 | Registrar en auditoría las operaciones de los demás contextos | MVP | RN-07, RN-08 | ESC-CUM-01, 02 |
 | RF-CUM-02 | Consultar el historial auditable y verificar su integridad | MVP | RN-08 | ESC-CUM-03, 04 |
-| RF-CUM-03 | Emitir el soporte de donación de cada entrega cerrada | MVP | RN-06, RN-07, RN-11, RN-12 | ESC-CUM-05, 06, 07, 19–29 |
+| RF-CUM-03 | Emitir el soporte de donación de cada entrega cerrada | MVP | RN-06, RN-07, RN-11, RN-12 | ESC-CUM-05, 06, 07, 19–29, 31 |
 | RF-CUM-04 | Prevalidar un lote con IA (GenAI + agente + RAG + MCP) | MVP | RN-03, RN-10, RN-12 | ESC-CUM-08, 09, 10 |
-| RF-CUM-05 | Prevalidar con reglas deterministas cuando la IA no está disponible | MVP | RN-03, RN-09, RN-10 | ESC-CUM-11, 12 |
+| RF-CUM-05 | Prevalidar con reglas deterministas cuando la IA no está disponible | MVP | RN-03, RN-09, RN-10 | ESC-CUM-11, 12, 30 |
 | RF-CUM-06 | Calcular indicadores simples de impacto | MVP | RN-11 | ESC-CUM-13 |
 | RF-CUM-07 | Anular y reemitir un soporte de donación | Posterior | RN-08, RN-11 | ESC-CUM-14 |
 | NFR-CUM-01 | Desempeño y disponibilidad de la prevalidación | MVP | RN-09 | ESC-CUM-15, 16 |
@@ -43,10 +43,11 @@ Modelo de dominio: `domain.md`. Escenarios: `scenarios.feature` (cada escenario 
   - Si los datos del evento violan un invariante (`domain.md` §3.2), no se emite soporte: el evento se audita como anomalía y la entrega pasa a la bandeja de revisión del administrador.
   - Una pérdida total (0 recibidas, explicada por una novedad) se audita sin soporte. `[PENDIENTE: validar con el equipo]`
   - Una confirmación que llega después de anular el soporte no emite otro; la reemisión es RF-CUM-07.
+  - El evento `SoporteDonacionEmitido` se registra una sola vez en la bandeja de salida con `idEvento` estable. Su entrega por la cola es «al menos una vez»: si el publicador se reinicia, reenvía el mismo `idEvento` y los consumidores lo deduplican.
 - **Justificación:** la receptora necesita esos datos para emitir el certificado de donación, que debe incluir los costos de transporte desagregados (Ley 2380 art. 2); el donante lo necesita para el beneficio tributario (Ley 1990 art. 8 par. 1).
 - **Reglas:** RN-11, RN-12, RN-06 (sin entrega cerrada no hay soporte), RN-07 (sin duplicados).
 - **Prioridad:** MVP.
-- **Criterios de aceptación:** ESC-CUM-05 a 07 (emisión e idempotencia básica), ESC-CUM-19 a 24 (datos inválidos y pérdida total) y ESC-CUM-25 a 29 (concurrencia y reentrega).
+- **Criterios de aceptación:** ESC-CUM-05 a 07 (emisión e idempotencia básica), ESC-CUM-19 a 24 (datos inválidos y pérdida total), ESC-CUM-25 a 29 (concurrencia y reentrega al consumidor) y ESC-CUM-31 (caída del publicador).
 
 ### RF-CUM-04 — Prevalidar un lote con IA
 
@@ -58,19 +59,19 @@ Modelo de dominio: `domain.md`. Escenarios: `scenarios.feature` (cada escenario 
 
 ### RF-CUM-05 — Prevalidar con reglas cuando la IA no está disponible
 
-- **Enunciado:** si el proveedor de IA falla, excede 20 s o devuelve una salida que no cumple el esquema, o si la IA está deshabilitada por configuración, la prevalidación debe terminar en estado `Degradada`, con modo `Reglas`, los hallazgos de R-PRE-1..4 y el motivo. El donante puede continuar con la publicación.
+- **Enunciado:** si el proveedor de IA falla, excede 20 s o devuelve una salida que no cumple el esquema, o si la IA está deshabilitada por configuración, la prevalidación debe terminar en estado `Degradada`, con modo `Reglas`, los hallazgos de R-PRE-1..4 y el motivo. El donante puede continuar con la publicación. Las reglas usan la fecha límite con su tipo, como DON: R-PRE-3 solo advierte en los tipos `vencimiento` y `duracionMinima`.
 - **Justificación:** RN-09: la indisponibilidad de la IA no debe bloquear el flujo manual.
 - **Reglas:** RN-09, RN-03, RN-10.
 - **Prioridad:** MVP.
-- **Criterios de aceptación:** ESC-CUM-11, ESC-CUM-12.
+- **Criterios de aceptación:** ESC-CUM-11, ESC-CUM-12, ESC-CUM-30.
 
 ### RF-CUM-06 — Calcular indicadores simples de impacto
 
-- **Enunciado:** el sistema debe mostrar, por municipio del donante y por mes, los kg rescatados y el número de lotes rescatados, calculados solo a partir de soportes `Emitido`.
+- **Enunciado:** el sistema debe mostrar, por municipio del donante y por mes, los kg rescatados y el número de lotes rescatados, calculados solo a partir de soportes `Emitido`. Los lotes rescatados son lotes distintos: un lote con varias entregas en el mismo mes cuenta una vez.
 - **Justificación:** medir el impacto del piloto (Funza, Mosquera, Madrid) con un dato trazable a soportes concretos.
 - **Reglas:** RN-11.
 - **Prioridad:** MVP.
-- **Dependencia:** `[PENDIENTE: Kelly]` peso por unidad en kg en el lote.
+- **Dependencia:** `pesoUnitarioKg` del lote, definido por DON.
 - **Criterios de aceptación:** ESC-CUM-13.
 
 ### RF-CUM-07 — Anular y reemitir un soporte
@@ -115,7 +116,7 @@ Medida sobre un conjunto de evaluación versionado de al menos 30 lotes con imag
 
 | Métrica | Objetivo |
 |---|---|
-| Exactitud de la fecha de vencimiento extraída | ≥ 90 % de coincidencia exacta |
+| Exactitud de la fecha límite extraída | ≥ 90 % de coincidencia exacta |
 | Hallazgos de IA publicados sin cita válida en el corpus | 0 (se descartan y se cuentan en `trazaIA`) |
 | Resultados con estado "aprobado" o "rechazado" | 0 |
 | Discrepancias de fecha sembradas en el conjunto que se detectan | ≥ 90 % |

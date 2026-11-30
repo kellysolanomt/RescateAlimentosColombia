@@ -141,7 +141,7 @@ Característica: Cumplimiento y trazabilidad de las donaciones
     Y que la entrega "E-500" no tiene soportes
     Cuando el evento "EV-9001" se entrega a "C1" y a "C2" de forma <modo>
     Entonces la entrega "E-500" tiene exactamente 1 soporte en estado "Emitido"
-    Y se publica exactamente 1 evento "SoporteDonacionEmitido" para la entrega "E-500"
+    Y la bandeja de salida registra exactamente 1 evento "SoporteDonacionEmitido" para la entrega "E-500"
     Y ambas entregas del mensaje "EV-9001" quedan confirmadas y ninguna va a la cola de errores
 
     Ejemplos:
@@ -155,7 +155,7 @@ Característica: Cumplimiento y trazabilidad de las donaciones
     Y que la entrega "E-500" no tiene soportes
     Cuando "C1" procesa "EV-9001" y "C2" procesa "EV-9002" de forma <modo>
     Entonces la entrega "E-500" tiene exactamente 1 soporte en estado "Emitido"
-    Y se publica exactamente 1 evento "SoporteDonacionEmitido" para la entrega "E-500"
+    Y la bandeja de salida registra exactamente 1 evento "SoporteDonacionEmitido" para la entrega "E-500"
     Y la entrega "E-500" no aparece en la bandeja de revisión del administrador
 
     Ejemplos:
@@ -169,7 +169,7 @@ Característica: Cumplimiento y trazabilidad de las donaciones
     Y que "C1" se detuvo antes de confirmar el mensaje "EV-9001"
     Cuando la cola reentrega el evento "EV-9001" a "C2"
     Entonces la entrega "E-500" tiene exactamente 1 soporte en estado "Emitido" y su número es "SOP-2026-000042"
-    Y se publica exactamente 1 evento "SoporteDonacionEmitido" con el número "SOP-2026-000042"
+    Y la bandeja de salida registra exactamente 1 evento "SoporteDonacionEmitido" con el número "SOP-2026-000042"
 
   @RF-CUM-03 @RN-07 @ESC-CUM-28
   Escenario: Dos entregas confirmadas a la vez reciben consecutivos distintos
@@ -192,23 +192,32 @@ Característica: Cumplimiento y trazabilidad de las donaciones
       | EV-9001 |
       | EV-9003 |
 
+  @RF-CUM-03 @RN-07 @ESC-CUM-31
+  Escenario: Caída del publicador después de enviar el evento y antes de marcarlo como enviado
+    Dado que la bandeja de salida tiene el evento "SoporteDonacionEmitido" con id "EV-S-042" del soporte "SOP-2026-000042"
+    Y que el publicador envió "EV-S-042" a la cola y se detuvo antes de marcarlo como enviado
+    Cuando el publicador se reinicia y reenvía los eventos pendientes
+    Entonces la cola recibe otra vez el evento con el mismo id "EV-S-042"
+    Y la bandeja de salida sigue teniendo exactamente 1 evento para el soporte "SOP-2026-000042"
+    Y un consumidor que ya procesó "EV-S-042" lo descarta como duplicado sin repetir su efecto
+
   # ---------- RF-CUM-04: prevalidación con IA ----------
 
   @RF-CUM-04 @RN-03 @ESC-CUM-08
   Escenario: La IA detecta que la fecha declarada no coincide con la etiqueta
     Dado que la IA está disponible
-    Y que el donante declara un lote de "Pan tajado" con vencimiento "2026-12-10" y adjunta la imagen de la etiqueta
-    Y que la etiqueta muestra vencimiento "2026-12-02"
+    Y que el donante declara un lote de "Pan tajado" con fecha límite de tipo "vencimiento" "2026-12-10" y adjunta la imagen de la etiqueta
+    Y que la etiqueta muestra la fecha límite de tipo "vencimiento" "2026-12-02"
     Cuando el donante solicita la prevalidación del lote
     Entonces la prevalidación termina en estado "Completada" con modo "IA"
-    Y contiene el dato extraído "fecha de vencimiento" = "2026-12-02" marcado "por confirmar"
+    Y contiene el dato extraído "fecha límite" = "2026-12-02" marcado "por confirmar"
     Y contiene un hallazgo "Advertencia" de discrepancia entre la fecha declarada y la de la etiqueta
     Y la fecha declarada del lote sigue siendo "2026-12-10" hasta que el donante la confirme o la corrija
 
   @RF-CUM-04 @RN-10 @ESC-CUM-09
-  Escenario: La prevalidación advierte que faltan menos de 5 días para el vencimiento
+  Escenario: La prevalidación advierte que faltan menos de 5 días para la fecha límite
     Dado que la IA está disponible
-    Y que el donante declara un lote de "Pan tajado" con vencimiento "2026-12-04"
+    Y que el donante declara un lote de "Pan tajado" con fecha límite de tipo "duracionMinima" "2026-12-04"
     Cuando el donante solicita la prevalidación del lote
     Entonces la prevalidación contiene un hallazgo "Advertencia" de la regla "R-PRE-3" asociada a "RN-10"
     Y el hallazgo cita "Ley 1990 de 2019, art. 8 num. 2"
@@ -227,31 +236,40 @@ Característica: Cumplimiento y trazabilidad de las donaciones
   @RF-CUM-05 @RN-09 @RN-10 @ESC-CUM-11
   Escenario: Si la IA no responde, la prevalidación sigue con reglas y no bloquea
     Dado que el proveedor de IA no responde en 20 segundos
-    Y que el donante declara un lote de "Arepas" con vencimiento "2026-12-03"
+    Y que el donante declara un lote de "Arepas" con fecha límite de tipo "duracionMinima" "2026-12-03"
     Cuando el donante solicita la prevalidación del lote
     Entonces la prevalidación termina en estado "Degradada" con modo "Reglas" y motivo "Timeout"
     Y contiene un hallazgo "Advertencia" de la regla "R-PRE-3" asociada a "RN-10"
     Y el donante puede continuar con la publicación del lote
 
   @RF-CUM-05 @RN-03 @ESC-CUM-12
-  Escenario: Las reglas señalan un lote vencido
+  Escenario: Las reglas señalan un lote con la fecha límite ya pasada
     Dado que la IA está deshabilitada por configuración
-    Y que el donante declara un lote de "Galletas" con vencimiento "2026-11-30"
+    Y que el donante declara un lote de "Galletas" con fecha límite de tipo "duracionMinima" "2026-11-30"
     Cuando el donante solicita la prevalidación del lote
     Entonces la prevalidación contiene un hallazgo "IncumpleRegla" de la regla "R-PRE-1" asociada a "RN-03"
+    Y la prevalidación termina en estado "Degradada" con motivo "IADeshabilitada"
+
+  @RF-CUM-05 @RN-10 @ESC-CUM-30
+  Escenario: Una fecha límite estimada no genera la advertencia de los 5 días
+    Dado que la IA está deshabilitada por configuración
+    Y que el donante declara un lote de "Pan artesanal" con fecha límite de tipo "estimada" "2026-12-03"
+    Cuando el donante solicita la prevalidación del lote
+    Entonces la prevalidación no contiene hallazgos de la regla "R-PRE-3"
     Y la prevalidación termina en estado "Degradada" con motivo "IADeshabilitada"
 
   # ---------- RF-CUM-06: indicadores ----------
 
   @RF-CUM-06 @RN-11 @ESC-CUM-13
-  Escenario: Los indicadores suman solo los soportes emitidos
+  Escenario: Los indicadores suman solo los soportes emitidos y cuentan cada lote una vez
     Dado que en "Funza" en diciembre de 2026 hay estos soportes:
-      | soporte         | estado  | unidades recibidas | kg por unidad |
-      | SOP-2026-000001 | Emitido | 30                 | 0.5           |
-      | SOP-2026-000002 | Emitido | 27                 | 0.5           |
-      | SOP-2026-000003 | Anulado | 10                 | 1.0           |
+      | soporte         | lote  | estado  | unidades recibidas | kg por unidad |
+      | SOP-2026-000001 | L-201 | Emitido | 30                 | 0.5           |
+      | SOP-2026-000002 | L-201 | Emitido | 27                 | 0.5           |
+      | SOP-2026-000003 | L-202 | Emitido | 10                 | 1.0           |
+      | SOP-2026-000004 | L-203 | Anulado | 8                  | 1.0           |
     Cuando se consultan los indicadores de "Funza" para diciembre de 2026
-    Entonces los kg rescatados son 28.5
+    Entonces los kg rescatados son 38.5
     Y los lotes rescatados son 2
 
   # ---------- RF-CUM-07: anulación (Posterior) ----------
@@ -300,7 +318,7 @@ Característica: Cumplimiento y trazabilidad de las donaciones
   Escenario: La IA cumple los umbrales en el conjunto de evaluación
     Dado el conjunto de evaluación versionado con al menos 30 lotes anotados
     Cuando se ejecuta la prevalidación en modo "IA" sobre todo el conjunto
-    Entonces la fecha de vencimiento extraída coincide en al menos el 90 % de los lotes
+    Entonces la fecha límite extraída coincide en al menos el 90 % de los lotes
     Y se detecta al menos el 90 % de las discrepancias de fecha sembradas
     Y ningún hallazgo publicado carece de cita válida en el corpus
     Y ningún resultado tiene estado "aprobado" ni "rechazado"
