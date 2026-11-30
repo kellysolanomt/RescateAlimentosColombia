@@ -258,13 +258,39 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 
 ## PL-DON-06 — Skill `spec-writer` y evidencia (K-06)
 
-- **Fecha / autor / herramienta y modelo:** _(completar)_
-- **Objetivo:** definir la Skill `spec-writer` (`.opencode/skills/spec-writer/SKILL.md`) y validarla con un cambio real: el ajuste de unidades no entregadas en una recogida parcial/cancelación/expiración (contrato pendiente con RES).
-- **Técnica aplicada y por qué:** rol con restricciones estricto (es una Skill operativa, no prosa libre) + *Chain-of-Thought* para que explique su razonamiento al decidir qué cambia y qué no. Esto facilita detectar si la Skill inventa una regla o rompe un ID existente al aplicarla al caso real, que es justamente lo que pide evidenciar el enunciado.
-- **Prompt inicial:**
-  > Vas a definir la Skill `spec-writer` de este repositorio (`.opencode/skills/spec-writer/SKILL.md`), siguiendo la forma de `bdd-validator` y `rtm-auditor` (te los paso como ejemplo). Su contrato: recibe un informe de impacto + los `requirements.md`/`.feature` afectados, y devuelve los RF/NFR y escenarios actualizados **conservando los IDs existentes**; lo nuevo recibe el ID siguiente. Luego, aplícala al caso real: "al cancelar/expirar/recoger parcialmente una reserva, la cantidad no entregada regresa al catálogo solo si el lote sigue siendo elegible" sobre mi `RF-DON-02` base. Explica tu razonamiento paso a paso al decidir qué cambia y qué no, para poder auditar si inventaste una regla o rompiste un ID.
-- **Respuesta obtenida:** _(pegar extracto relevante)_
-- **Qué falló o quedó ambiguo:** _(completar: ¿inventó una regla? ¿rompió un ID? ¿dejó un escenario sin cobertura?)_
-- **Prompt refinado:** _(completar)_
-- **Resultado válido y cómo se verificó:** _(completar)_
-- **Artefactos afectados:** `.opencode/skills/spec-writer/SKILL.md`, `.opencode/skills/spec-writer/evidence/caso-1.md`, `.opencode/skills/spec-writer/evidence/correcciones.md`, `requirements.md` (RF-DON-02)
+- **Fecha / autor / herramienta y modelo:** 30-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** definir la Skill `spec-writer` y validarla con un cambio real: la cantidad no entregada en una recogida parcial (opción A de P-DON-05).
+- **Técnica aplicada y por qué:** rol con restricciones estricto, porque es una Skill operativa y no prosa libre, más *Chain-of-Thought* para que explique cada decisión. La salida esperada se escribe **antes** de ejecutar, para que la comparación «esperado vs. observado» sea honesta. El resultado se verifica con una herramienta determinista (`audit_rtm.py`).
+- **Prompt inicial:** el borrador preparado al inicio se ajustó **antes de ejecutarlo**:
+  - el caso se aplica **sobre copias** en `evidence/`, porque P-DON-05 sigue pendiente con Jose y aplicarlo a la especificación real habría sido decidir sin él;
+  - las restricciones de la Skill salen de los errores reales de PL-DON-01 a 05;
+  - se exige escribir la salida esperada antes y terminar con `audit_rtm.py`.
+
+  Kelly lo revisó y aprobó el 30-nov. Texto ejecutado:
+  > Actúas como diseñador de Skills de este repositorio. **(1) Define la Skill.** Escribe `.opencode/skills/spec-writer/SKILL.md` con la misma forma que `rtm-auditor/SKILL.md` (rama `feature/compliance-traceability`) y `bdd-validator/SKILL.md` (rama `feature/reservations-logistics`): frontmatter con `name` y `description`, entradas, procedimiento numerado, formato del reporte, restricciones y validación. Su contrato, según `.opencode/skills/README.md`, es: recibe la descripción del cambio o el informe de impacto de `domain-modeler`, más el `requirements.md` y el `.feature` afectados; devuelve los RF/NFR y escenarios actualizados conservando los IDs existentes; lo nuevo recibe el siguiente número libre y una prioridad; lo que no cambia no se toca; entrega el resultado a `bdd-validator` y `rtm-auditor`. Incluye como restricciones lo aprendido en PL-DON-01 a 05: nunca renumerar ni reutilizar un ID; no etiquetar reglas que no estén en `propuesta.md` §7, ni mencionar un `RN-NN` en la línea `**Reglas:**` si no aplica (hallazgo T); no escribir escenarios para comportamiento pendiente de decisión; no editar carpetas de otros contextos, sino proponer el cambio a su dueño; terminar ejecutando `audit_rtm.py` y no dar nada por resuelto sin esa ejecución. **(2) Aplícala a un caso real.** El caso es la opción A de P-DON-05: «en una recogida parcial, la cantidad no entregada vuelve al disponible si el lote sigue elegible; si está `Cerrado`, vuelve sin ofrecerse; si está `Vencido` o `Retirado`, pasa a no aprovechada». Como la decisión sigue pendiente con Jose, aplícala como propuesta sobre copias en `evidence/`, sin modificar el `requirements.md` ni el `scenarios.feature` reales. Antes de ejecutarla, escribe la salida que esperas. Luego explica paso a paso qué cambia, qué no cambia y por qué, y señala qué parte del cambio toca a RES. **(3) Deja la evidencia.** En `evidence/caso-1.md`: el cambio de entrada, la salida esperada frente a la observada y el resultado de `audit_rtm.py` sobre la copia. En `evidence/correcciones.md`: las alucinaciones, regresiones o ambigüedades detectadas y cómo se corrigió la Skill.
+- **Respuesta obtenida (extracto):**
+  - `SKILL.md` v1: 6 pasos y 7 restricciones.
+  - `evidence/caso-1.md`: la salida esperada, escrita antes de ejecutar, y el razonamiento en 6 pasos.
+  - Copia candidata en `evidence/caso-1/`: RF-DON-04 modificado y los escenarios nuevos ESC-DON-41 a 43.
+  - `audit_rtm.py` sobre la copia: **0 errores**. La base sigue intacta y con 0 errores.
+- **Qué falló o quedó ambiguo:**
+  - **X. La Skill escribió escenarios imposibles y el auditor no lo detectó.** ESC-DON-42 (consumir en un lote `Cerrado`) y ESC-DON-43 (en un lote `Vencido`) no pueden ocurrir: RES solo registra la recogida con la reserva vigente (RF-RES-04), y `venceEn` ≤ plazo ≤ fecha límite. Así que al consumir, el lote siempre está elegible.
+    - *Causa:* el cambio de entrada (escrito por el modelo al preparar el prompt) copiaba las ramas de RF-DON-03 (liberar), que sí son alcanzables, y la Skill v1 lo aplicó literalmente.
+    - *Cómo se detectó:* `audit_rtm.py` dio 0 errores porque valida IDs y etiquetas, no si el comportamiento puede ocurrir. El error salió al releer los escenarios contra la máquina de estados de `domain.md` y el contrato de RES.
+  - **Y. RN-05 se agregó sin que estuviera en la salida esperada**, porque los escenarios nuevos dependen del plazo. RN-04 se consideró por analogía y se descartó.
+  - **Z. Un hallazgo en `domain.md` que estaba fuera del alcance de la Skill.** La fórmula de I-LOT-5 ya devuelve al disponible la cantidad no entregada, así que la opción A es lo que la fórmula hace por defecto, y la opción B exigiría una regla explícita. Además, la tabla de P-DON-05 en §3.4 de `domain.md` tiene las mismas ramas inalcanzables que X. → Se reportó a la dueña del dominio, Kelly, que autorizó la corrección el 30-nov. En `domain.md`:
+    - se quitaron las ramas `Cerrado` y `Vencido` de la opción A en la tabla de P-DON-05;
+    - se agregó la fila «Efecto en I-LOT-5» y la explicación de por qué al consumir el lote siempre está elegible;
+    - se precisó I-LOT-9.
+
+    La decisión entre la opción A y la B sigue pendiente con Jose.
+  - **AA. La entrada no traía la mitigación de `domain.md` §3.4** (registrar el motivo del faltante). La Skill no la inventó: la dejó como riesgo conocido `[PENDIENTE: Jose]`.
+- **Refinamiento** (la Skill se corrigió y se volvió a aplicar; la ejecución del caso se repitió porque cambiaron las restricciones de la Skill):
+  - *Skill v2:* `domain.md` como entrada de solo lectura; nuevo paso 4 de **alcanzabilidad** con reporte de «casos inalcanzables»; el paso 6 exige releer los escenarios después del script; prohibido agregar reglas por analogía; se aclara qué es el «siguiente número libre». Detalle en `evidence/correcciones.md` (C-1 a C-5).
+  - *Copia v2:* RF-DON-04 con una sola regla (vuelve al disponible) y la explicación de por qué las otras ramas no ocurren. Solo queda **ESC-DON-41**; 42 y 43 se descartaron antes de publicarse.
+- **Resultado válido y cómo se verificó:**
+  - `audit_rtm.py` sobre la copia v2: **0 errores**, 3 avisos esperados y 41 escenarios.
+  - Una comparación con `diff` confirma que solo cambiaron RF-DON-04, su fila de la RTM, la tabla de pendientes y un escenario nuevo.
+  - `git status`: los archivos reales no cambiaron, y `audit_rtm.py` sobre el repositorio real sigue en 0 errores.
+  - *Pendiente:* que Jose decida P-DON-05 y pase la copia por `bdd-validator`. Si aprueba la opción A, la copia v2 se lleva a `docs/specs/donations-inventory/`.
+- **Artefactos afectados:** `.opencode/skills/spec-writer/SKILL.md` (nuevo, v2), `evidence/caso-1.md`, `evidence/correcciones.md` y `evidence/caso-1/` (copia candidata). La especificación real no cambió.

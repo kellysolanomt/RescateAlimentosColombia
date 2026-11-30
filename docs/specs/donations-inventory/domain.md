@@ -91,7 +91,7 @@ Es el agregado transaccional: cada reserva compromete unidades de **un** lote, a
 - I-LOT-6: solo un lote elegible acepta una asignación nueva; un lote inelegible ofrece cantidad disponible cero (RN-05; contrato de RES).
 - I-LOT-7: la misma `claveIdempotencia` con el mismo contenido devuelve la asignación ya creada; con otro contenido se rechaza (RN-07).
 - I-LOT-8: una asignación liberada (reserva cancelada o expirada) devuelve su cantidad al disponible, salvo que el lote esté `Vencido` o `Retirado`; en ese caso pasa a `cantidadNoAprovechada` (RN-04). Si el lote está `Cerrado`, la cantidad vuelve al disponible pero no se ofrece (I-LOT-6) hasta que el donante extienda el plazo.
-- I-LOT-9: `cantidadConsumida ≤ cantidad` de la asignación. **Qué pasa con la diferencia** en una recogida parcial: `[PENDIENTE: acordar con Jose]` (§7).
+- I-LOT-9: `cantidadConsumida ≤ cantidad` de la asignación. Al consumir, el lote siempre está elegible (§3.4, tabla de P-DON-05). **Qué pasa con la diferencia** en una recogida parcial: `[PENDIENTE: acordar con Jose]` (§7).
 - I-LOT-10: RN-10 tiene dos efectos separados (decisión de Kelly, hallazgo D de PL-DON-02):
   - **Alertar.** Si el tipo es `vencimiento` o `duracionMinima`, el lote es elegible, tiene cantidad disponible mayor que cero y faltan menos de 5 días para la fecha límite, se alerta a los administradores y al donante. No aplica al tipo `estimada`. Los canales y la frecuencia están en §5.1. La alerta nunca bloquea.
   - **Priorizar.** El catálogo muestra primero los lotes con la fecha límite más próxima, para que se rescaten antes. Este orden aplica a todos los tipos, porque es una regla del catálogo y no la alerta de RN-10.
@@ -181,9 +181,12 @@ Son estados finales `Vencido`, `Retirado` y `Agotado` cuando no le quedan asigna
 
 | | Opción A: vuelven al disponible si el lote sigue elegible | Opción B: salen del catálogo |
 |---|---|---|
-| Transición | Si el lote está `Agotado` y es elegible, pasa a `Publicado` (como T4). Si está `Cerrado`, vuelven al disponible sin ofrecerse (como T8). Si está `Vencido` o `Retirado`, pasan a no aprovechadas | El lote no cambia de estado; las 20 pasan a no aprovechadas |
+| Transición | Vuelven al disponible, y si el lote estaba `Agotado` pasa a `Publicado` (como T4) | El lote no cambia de estado; las 20 pasan a no aprovechadas |
+| Efecto en I-LOT-5 | Ocurre por defecto: la fórmula ya descuenta solo la `cantidadConsumida` | Exige una regla explícita que sume la diferencia a `cantidadNoAprovechada` |
 | Riesgo | Si el faltante fue porque **el donante no tenía las unidades** (RF-RES-04, «recogida parcial declarada por el donante»), el catálogo ofrece unidades que no existen | Si el faltante fue porque **la receptora no pudo llevarse todo**, se pierden unidades que sí existen |
 | Mitigación posible | Que la recogida registre el **motivo** del faltante y que solo vuelvan al disponible si el motivo es «la receptora no recogió» | — |
+
+En las dos opciones, **al consumir el lote siempre está elegible**: RES solo registra una recogida con la reserva vigente (RF-RES-04), y `venceEn` no supera el plazo de aprovechamiento (I-LOT-3, I-LOT-4). Por eso no se contemplan recogidas parciales en lotes `Cerrado`, `Vencido` o `Retirado`. Corregido en PL-DON-06: la versión anterior de esta tabla incluía esas ramas, que no pueden ocurrir. Lo detectó la Skill `spec-writer`, en su hallazgo C-1.
 
 `[PENDIENTE: decisión entre Kelly y Jose]`
 
