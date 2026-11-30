@@ -1,44 +1,52 @@
-# Originalidad: soluciones existentes y diferenciación
+# Originalidad: comparación documentada y límites
 
-RescateAlimentos Colombia · Insumo para la sección 3 del informe (enunciado §2.a) · Fecha de consulta de todas las fuentes: 2026-11-29.
+RescateAlimentos Colombia · Y-02 · Responsable de ampliación: Yeiner · Consulta: 2026-11-30.
+Revisión de la base de David del 29-nov; no modifica por sí sola las decisiones del equipo.
 
-> **Estado:** base inicial (David, 29-nov). Yeiner (Y-01, Y-02) la revisa, la amplía con más alternativas y redacta la justificación de criticidad para el informe.
+## 1. Método y alcance
 
-## 1. Qué exige el enunciado
+Comparación de páginas oficiales accesibles sin iniciar sesión: donación o venta, acceso, actores y evidencia del flujo. Consultas: “EatCloud precios”, “EatCloud donar”, “ABACO donar alimentos”, “Cheaf Colombia”, “Ruta de Donación de Alimentos” y “Olio”. No se probaron aplicaciones ni portales autenticados, ni se entrevistó a sus operadores. Una función no documentada se clasifica como desconocida, no como ausente.
 
-- Objetivo: "demostrando la inexistencia de una solución pública o comercial equivalente".
-- §2.a: "demostrando la inexistencia de soluciones públicas de libre acceso equivalentes".
+El [enunciado](../../entregas/e1/enunciado/entregable-1-enunciado.md) exige justificar originalidad; esta búsqueda no demuestra inexistencia universal de una solución equivalente. La comparación reduce incertidumbre y permite proponer una delimitación defendible.
 
-No se exige que la idea sea inédita, sino que **no exista una equivalente**. El método es una comparación documentada de alternativas (AGENTS.md, regla 2: "no se encontró equivalente" no es lo mismo que "no existe").
+## 2. Correcciones a la base inicial
 
-## 2. Magnitud del problema
+- EatCloud presenta acceso gratuito limitado y registro para pequeños actores. Deben retirarse las afirmaciones absolutas de que solo cobra y solo atiende grandes empresas.
+- El DANE publica información PDA basada en ENA 2023. No sostener que después de 2016 no existe información oficial; las operaciones tienen alcances distintos.
+- ABACO sí ofrece canales para donar productos. No describir su operación como inexistente ni sustituir toda su red por un supuesto proceso manual.
+- La ley ordena diseñar una Ruta de Donación, pero leer la ley no verifica su estado operativo actual.
 
-- Colombia pierde y desperdicia **9,76 millones de toneladas** de alimentos al año, el 34 % de la oferta disponible (28,5 Mt). Distribución y *retail* concentran el 20,6 % (2,01 Mt). Fuente primaria: estudio DNP, 2016. [DNP/MinSalud – Pérdida y desperdicio de alimentos en Colombia (2016)](https://www.minsalud.gov.co/sites/rid/Lists/BibliotecaDigital/RIDE/INEC/IGUB/perdida-y-desperdicio-de-alimentos-en-colombia-2016.pdf?ID=18402) · [Portafolio](https://www.portafolio.co/economia/finanzas/en-colombia-se-pierden-9-7-millones-de-toneladas-de-alimentos-al-ano-589900)
-- La cifra es de 2016 y los medios la repiten sin una nueva medición. Hay que citarla como tal.
+## 3. Alternativas y evidencia
 
-## 3. Alternativas encontradas
+Todas las páginas de esta tabla se consultaron el 2026-11-30. Son descripciones públicas del operador, no auditorías de producto.
 
-| Alternativa | Qué es | Modelo de acceso | Qué cubre | Qué no cubre frente a la propuesta |
-|---|---|---|---|---|
-| **EatCloud** (Medellín, 2019/2020) | Plataforma que conecta excedentes de empresas con bancos de alimentos y fundaciones; IA para emparejar donante–receptor; analítica de mermas e impacto | **Comercial**: alquiler del software y licencia por punto de donación, más cobro por la analítica ([Forbes](https://forbes.co/emprendedores/eatcloud-evitando-el-desperdicio-de-alimentos), [El Colombiano](https://www.elcolombiano.com/negocios/historia-de-la-plataforma-eatcloud-AO15932046)) | Redistribución, logística, reportes de impacto; trabaja con ABACO, Saciar y Cero Hambre Medellín ([RCN](https://www.noticiasrcn.com/colombia/iniciativa-evita-que-toneladas-de-comida-acaben-en-la-basura-956631)) | No es de libre acceso. Orientada a grandes empresas (Éxito, Postobón, Ecopetrol). `[POR VERIFICAR]` si gestiona reservas parciales y la verificación de receptoras según la Ley 1990 art. 8 |
-| **Cheaf** | App de venta de excedentes con descuento (≥ 50 %), retiro en tienda | Comercial (B2C) ([Portafolio](https://www.portafolio.co/negocios/empresas/cheaf-llega-a-colombia-para-rescatar-alimentos-y-reducir-el-desperdicio-642074)) | Rescate por venta al consumidor | No es donación ni atiende a organizaciones sociales |
-| **ABACO y bancos de alimentos** | Red de ~25–26 bancos de alimentos | Donación de producto gestionada por correo y operación propia de cada banco ([RCN](https://www.noticiasrcn.com/colombia/abaco-supera-las-2-000-toneladas-de-ayuda-humanitaria-recolectadas-para-damnificados-por-el-terremoto-1051306)) | Recepción, almacenamiento y distribución | No se encontró una plataforma abierta de autoservicio para donantes pequeños `[POR VERIFICAR en abaco.org.co]` |
-| **Ruta de Donación de Alimentos** (Ley 2536 de 2025, art. 12) | Programa estatal que "conecta oferta y demanda de alimentos excedentarios" | Público, **por diseñar** por el Gobierno | Intención de política pública | No se encontró implementado a la fecha `[POR VERIFICAR]` |
-| Trabajo de grado UNAD (Corabastos) | Propuesta de app para que comerciantes registren excedentes ([UNAD](https://repository.unad.edu.co/jspui/bitstream/10596/31534/1/aemartinezm.pdf)) | Académico | Registro de excedentes | No es un servicio en operación |
+| Alternativa | Evidencia observable | Comparación y límites |
+|---|---|---|
+| EatCloud | [Planes Colombia](https://www.eatcloud.com/precios/): plan Free a $0 mensual con 3 donaciones al mes y constancia; también planes de pago. [Convocatoria](https://www.eatcloud.com/comida-pa-mi-gente/): incluye tiendas y hogares. | Refuta gratuidad y pequeños donantes como exclusividades. Falta comprobar reservas parciales y criterios documentales concretos por perfil. No se afirma ausencia de esas funciones. |
+| EatCloud, flujo público | [Cómo funciona](https://www.eatcloud.com/como-funciona/): conecta excedentes con bancos/fundaciones mediante IA y analítica; anuncia trazabilidad. | Es alternativa cercana; IA, conexión social y trazabilidad genérica no bastan como novedad. No se probó el portal. |
+| Cheaf Colombia | [Sitio colombiano](https://www.cheaf.com/co/) y [funcionamiento](https://www.cheaf.com/co/como-funciona): venta de excedentes con descuento y recogida en tienda. | El flujo publicado es compra de paquetes, distinto del MVP de donación institucional. No concluir que la empresa carece de cualquier otro programa no inspeccionado. |
+| ABACO | [Donación de productos](https://abaco.org.co/otras-formas-de-ayudar/): admite productos aptos y orienta al banco cercano mediante contacto institucional. | Referente real de redistribución. No se inspeccionaron sistemas internos ni cada banco; el autoservicio con reserva parcial queda desconocido. |
+| Ruta de Donación de Alimentos | [Ley 2536/2025, art. 12, texto oficial](https://normograma.mintic.gov.co/mintic/compilacion/docs/ley_2536_2025.htm): prevé programa de enlace entre excedentes y demanda. | Riesgo de solapamiento público. No se localizó en esta búsqueda evidencia suficiente de implementación, cobertura o portal; estado operativo POR VERIFICAR. |
+| Olio, referente internacional | [Sitio del operador](https://olioapp.com/en/): compartir alimentos y artículos gratuitos entre vecinos y rescate desde comercios con voluntariado. | Amplía la comparación: compartir gratis tampoco es novedoso globalmente. Operación/cobertura en Colombia y cumplimiento local no comprobados; no presentarlo como competidor local confirmado. |
 
-## 4. Argumento de diferenciación (propuesto)
+## 4. Hipótesis de diferenciación revisada
 
-La alternativa más cercana es **EatCloud**, y es **comercial**: cobra licencia por punto de donación y analítica. No se encontró una solución **pública y de libre acceso** que combine:
+Propuesta académica para un piloto acotado en Funza, Mosquera y Madrid: especificar de forma verificable la combinación de habilitación por perfil, reservas parciales con control de cantidades, recogida directa y registro por lote. La contribución defendible de E1 es la precisión y trazabilidad de las especificaciones, no una exclusividad comercial probada.
 
-1. **Cumplimiento normativo colombiano incorporado al flujo** (ver `normativa.md`): solo reciben ESAL legalmente constituidas con objeto social de distribución gratuita (Ley 1990 art. 8 num. 2), prioridad de entrega antes del vencimiento, y evidencia de cada operación para el certificado de donación (Ley 2380 art. 2) y para demostrar que no se destruyeron alimentos aptos (régimen sancionatorio, Ley 1990 art. 17 modificado por Ley 2536 art. 8).
-2. **Donantes pequeños** (panaderías, productores municipales), sin licencia.
-3. **Reservas parciales con control de concurrencia** y confirmación con código único.
-4. **Trazabilidad auditable por lote**.
+La gratuidad se conserva como decisión de acceso del proyecto, pero no demuestra originalidad. La ausencia de información pública sobre una combinación concreta no demuestra que otro sistema no la implemente. El cumplimiento normativo y la trazabilidad también deben compararse a nivel de comportamiento, no de slogans.
 
-Esta formulación es honesta solo si se cita EatCloud y se explica la diferencia. No hay que afirmar que "no existe nada parecido".
+Texto sugerido para el informe:
 
-## 5. Pendientes
+> Se identificaron alternativas cercanas de redistribución, incluida EatCloud con una opción gratuita. El proyecto propone un piloto municipal con reglas explícitas de habilitación por perfil y reservas parciales trazables por lote. La consulta pública no permitió establecer equivalencia funcional completa ni descartar que estas capacidades existan en productos actuales. La diferenciación se mantiene como hipótesis por validar.
 
-- `[POR VERIFICAR]` Funcionalidades concretas de EatCloud (sitio oficial) frente a los puntos 1–4.
-- `[POR VERIFICAR]` Si la "Ruta de Donación de Alimentos" ya opera.
-- Ampliar con alternativas internacionales en Colombia (p. ej., apps tipo *Too Good To Go*) si aplica (Yeiner).
+## 5. Impacto sobre el proyecto y pendientes
+
+La [propuesta](../plan/propuesta.md), los [ajustes](../plan/ajustes-2026-11-29.md) y otros planes conservan la formulación anterior sobre EatCloud. Este hallazgo exige revisión del equipo; no se reescriben unilateralmente esos acuerdos. La implementación IAM y RN-01 no cambian por la existencia de un competidor.
+
+Preguntas para siguiente validación:
+1. ¿EatCloud ofrece reserva parcial por lote y cuál es su política de verificación?
+2. ¿El alcance gratuito actual admite el volumen y los actores del piloto?
+3. ¿Existe un portal operativo de la Ruta con esos mismos comportamientos?
+4. ¿El curso acepta esta contribución acotada frente a alternativas existentes o requiere otra delimitación?
+
+Ver [problema, criticidad y riesgos](./problema-colombia.md). No se consultó de nuevo el trabajo UNAD citado en la versión anterior; se retiró de la comparación principal por no contar con verificación en esta ronda, no por concluir que carece de valor.

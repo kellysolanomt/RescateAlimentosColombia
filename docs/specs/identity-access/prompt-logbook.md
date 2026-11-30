@@ -43,3 +43,17 @@
 - **Mermaid:** revisión de composición de Organización, referencia de Membresía a Usuario, estados y decisiones por perfil. Los puntos de integración abiertos se muestran como pendientes. No se detectaron node/npm/mmdc en PATH; no se ejecutó motor Mermaid ni revisión visual renderizada.
 - **Límites:** quick_validate.py y auditor Python no ejecutados en este bloque por la restricción ya observada del intérprete. No se ejecutó la cadena completa de Skills ni pruebas de producto. La evidencia no equivale a métricas medidas o aprobación del equipo.
 - **Artefactos afectados:** dominio, dos diagramas, RF-IAM-04, ESC-IAM-31/32, fila RF-IAM-04 de RTM, Skill/evidence y este registro. Contextos ajenos y archivos consolidados sin cambios.
+
+## PL-IAM-04 — Problema colombiano y diferenciación contrastada
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-30 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Objetivo / técnica:** investigación guiada por fuentes primarias, rol con restricciones y contraste de supuestos del documento inicial.
+- **Prompt aplicado:** [literal refinado y procedencia](./prompts/PL-IAM-04.md).
+- **Entrada revisada:** base de originalidad de David del 29-nov y responsabilidades Y-01/Y-02. Se releyó la guía de Skills; este bloque investiga, no ejecuta otra fase de la cadena.
+- **Respuesta obtenida:** [problema colombiano](../../research/problema-colombia.md) y [comparación revisada](../../research/originalidad.md), con enlaces y consulta 2026-11-30.
+- **Hallazgos reales:** EatCloud publica opción gratuita limitada y registro para pequeños actores; la descripción anterior de acceso exclusivamente pago y grandes empresas no se sostiene. DANE ofrece información PDA posterior a 2016, con alcance distinto. ABACO tiene canal de donación de productos; no se inspeccionaron sus sistemas internos.
+- **Corrección aplicada:** retirar exclusividades no demostradas en la comparación, conservar datos DNP como históricos e incorporar FIES 2025 con unidad hogares. Olio se incluye como referente internacional sin confirmar operación local. La Ruta queda con estado operativo por verificar.
+- **Refinamiento posterior:** no hubo otro prompt ni otra ejecución en esta entrada; la corrección provino del contraste de la base con las fuentes.
+- **Verificación:** sitios oficiales DANE, copia institucional MinSalud del DNP, EatCloud, Cheaf, ABACO, Olio y texto oficial de Ley 2536 en MinTIC. Contraste de dato/año/unidad y evidencia por alternativa; sin probar portales autenticados.
+- **Límites:** no prueba inexistencia de equivalentes, necesidad comercial ni resultados del piloto. No valida todas las normas ni criterios documentales IAM. Los planes generales conservan el diferencial anterior hasta revisión del equipo; se señala la inconsistencia sin reformular esos acuerdos unilateralmente.
+- **Impacto:** RN-01, requisitos y escenarios IAM sin cambios. La originalidad y el argumento del informe requieren revisión del equipo a partir del hallazgo.
