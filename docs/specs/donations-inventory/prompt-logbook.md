@@ -11,6 +11,8 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 | P-DON-01 | **Yeiner (IAM)** | `[PENDIENTE: IAM]` **RN-01 es inconsistente.** `propuesta.md` §7 dice «solo organizaciones verificadas pueden **publicar** o reservar», pero solo define criterios de verificación para receptoras (ESAL, Ley 1990 art. 8 num. 2). `normativa.md` §2 la precisa como «solo **reservan y reciben**». Falta decidir si el **donante** debe estar verificado para publicar y, en ese caso, con qué criterio. DON necesita la respuesta para RF-DON-01 (publicar un lote). | PL-DON-01 |
 | P-DON-02 | Equipo | `[PENDIENTE: equipo]` Si un lote cuya fecha de **duración mínima** («consumir preferentemente antes de», Res. 5109/2005 art. 3) ya pasó puede publicarse (`Posterior`). En el MVP se bloquea igual que el vencimiento (RN-03). | PL-DON-01, `docs/research/fechas-consumo.md` §4 |
 | P-DON-03 | **David (CUM)** | `normativa.md` marca el rotulado como `[POR VERIFICAR]`. DON verificó la **Res. 5109 de 2005** (rotulado, tipos de fecha y productos exentos) en `docs/research/fechas-consumo.md` §3. Sirve para actualizar `normativa.md` y el corpus RAG de la prevalidación, por ejemplo para comparar la leyenda del rótulo con el tipo de fecha declarado. | PL-DON-01 |
+| P-DON-04 | **David (CUM)** | (1) DON emite eventos de inventario nuevos (`InventarioComprometido`, `InventarioLiberado`, `InventarioConsumido`, `LoteCerrado`, `PlazoExtendido`, `LoteVencido`, `AlertaVencimientoEmitida`) que CUM no lista en su §5.1. (2) `LoteDeclarado` y las reglas R-PRE-1/R-PRE-3 de CUM usan una sola «fecha de vencimiento»; DON usa `fechaLimite` con tipo `vencimiento`, `duracionMinima` o `estimada`. (3) DON ya incluye `pesoUnitarioKg` y la lista de categorías que CUM pedía. | PL-DON-02, `domain.md` §4 y §7 |
+| P-DON-05 | **Jose (RES)** | (1) Qué pasa con la cantidad no entregada en una recogida parcial (I-LOT-9). Las opciones A y B están en `domain.md` §3.4; ninguna sirve en todos los casos sin registrar el **motivo** del faltante. (2) Confirmar I-LOT-4: el fin de la ventana de recogida no supera el plazo de aprovechamiento. (3) Revisar la firma de `GestionInventario` (`domain.md` §5). (4) Confirmar los casos borde 4 y 5 de §3.4. (5) **Aviso de Kelly:** el retiro de un lote con reservas activas sí debe contemplarse; definir con Jose si DON lo rechaza o si RES cancela las reservas al recibir `LoteRetirado` (caso 6). (6) **Extensión del plazo** (I-LOT-15): las reservas ya expiradas en RES no se reactivan, y RES debe aceptar el plazo nuevo como límite de `venceEn` para las reservas nuevas (eventos `LoteCerrado` y `PlazoExtendido`). | PL-DON-02, PL-DON-03 |
 
 ## PL-DON-01 — Reglas de donaciones (K-01)
 
@@ -84,29 +86,90 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 
 ## PL-DON-02 — Modelo de dominio: alimentos, lotes e inventario (K-02)
 
-- **Fecha / autor / herramienta y modelo:** _(completar)_
+- **Fecha / autor / herramienta y modelo:** 29-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
 - **Objetivo:** modelar el agregado `Lote` (y entidades/VOs asociados) de DON siguiendo la misma forma de `domain.md` que ya usan CUM y RES.
 - **Técnica aplicada y por qué:** *Few-Shot* con los `domain.md` reales de CUM (`feature/compliance-traceability`) y RES (`feature/reservations-logistics`) como ejemplo de formato, más rol con restricciones (DDD, arquitectura hexagonal). Ya existen dos ejemplos reales del mismo equipo con la estructura exacta esperada; usarlos como ejemplo evita que la IA invente una estructura distinta a la del resto del proyecto.
-- **Prompt inicial:**
-  > Actúas como modelador DDD para el contexto DON, arquitectura hexagonal. Te doy como ejemplo de formato (no de contenido) el `domain.md` de CUM y el de RES de este mismo repositorio [pegar contenido o rutas]. Sigue exactamente su misma estructura de secciones (propósito y límites, lenguaje ubicuo adicional, agregados con invariantes, contratos con otros contextos). Modela el agregado `Lote` con `Cantidad` (valor+unidad), plazo de aprovechamiento y condiciones de conservación. Antes de proponer cualquier invariante, indica qué regla de negocio (`RN-NN`) lo respalda; si no hay ninguna, dilo explícitamente en vez de inventar una.
-- **Respuesta obtenida:** _(pegar extracto relevante)_
-- **Qué falló o quedó ambiguo:** _(completar)_
-- **Prompt refinado:** _(completar)_
-- **Resultado válido y cómo se verificó:** _(completar)_
-- **Artefactos afectados:** `domain.md`
+- **Prompt inicial:** el borrador preparado al inicio se ajustó **antes de ejecutarlo**, con las decisiones de PL-DON-01, para no reabrirlas. Kelly lo revisó y aprobó el 29-nov. Texto ejecutado:
+  > Actúas como modelador DDD para el contexto DON (Donaciones e inventario) de RescateAlimentos Colombia, con arquitectura hexagonal. Como ejemplo de formato (no de contenido) usa el `domain.md` de CUM (rama `feature/compliance-traceability`) y el de RES (rama `feature/reservations-logistics`). Sigue su misma estructura de secciones: propósito y límites del contexto, lenguaje ubicuo adicional, agregados con invariantes, eventos de dominio y contratos con otros contextos. No agregues secciones nuevas. Fuentes de contenido: `AGENTS.md` §3 (lenguaje ubicuo base), `docs/plan/propuesta.md` §5 y §7, `docs/research/fechas-consumo.md` §3–4 y la entrada PL-DON-01 de `docs/specs/donations-inventory/prompt-logbook.md`. Respeta estas decisiones ya tomadas: (a) el agregado `Lote` tiene una fecha límite (VO) con tipo `vencimiento`, `duracionMinima` o `estimada`, y aparte un plazo de aprovechamiento menor o igual a esa fecha; (b) RN-10 alerta a administradores y donantes con la regla de 5 días para `vencimiento` y `duracionMinima`, y no aplica a `estimada`; (c) las categorías admitidas del piloto son CAT-01 a CAT-06, con las exclusiones registradas; (d) quién puede publicar (RN-01) está pendiente de IAM (P-DON-01): modélalo como un puerto hacia IAM, sin fijar el criterio. Modela `Cantidad` como VO (valor + unidad) y las condiciones de conservación como dato declarado por el donante (RN-12). Para el contrato con RES, parte de lo que RES ya propuso (reservar, liberar y consumir una asignación de forma atómica) y marca como `[PENDIENTE: acordar con Jose]` qué pasa con la cantidad no entregada en una recogida parcial; no lo decidas. Solo nombra los estados del lote; la máquina de estados completa es la tarea siguiente (PL-DON-03). Antes de proponer cualquier invariante, indica qué regla (`RN-NN`) o decisión lo respalda; si no hay ninguna, dilo en vez de inventarlo.
+- **Respuesta obtenida (extracto):** borrador completo en `domain.md`.
+  - Dos agregados: `Lote`, la raíz transaccional, con la entidad `Asignacion` dentro; y `Donacion`, que agrupa lotes y lleva el punto de recogida y el municipio.
+  - Datos de referencia: `Categoria` (CAT-01 a CAT-06).
+  - Value Objects: `Cantidad`, `FechaLimite` (con tipo), `VentanaRecogida`, `CondicionConservacion` y `DeclaracionDonante`.
+  - 13 invariantes (I-LOT-1 a I-LOT-13), cada uno con su regla o decisión de respaldo; uno queda marcado como «sin regla, decisión de modelado».
+  - 8 eventos emitidos y 6 puertos: `GestionInventario` para RES, `ConsultaCatalogo`, `CatalogoCategorias` para CUM, `HabilitacionDonante` hacia IAM, `Prevalidador` y `Notificador`.
+  - La cantidad no entregada quedó como `[PENDIENTE: acordar con Jose]`, sin decidirla.
+- **Qué falló o quedó ambiguo:**
+  - **D. RN-10: el umbral se lee distinto en dos lugares.** CUM ya definió la regla R-PRE-3 como «menos de 5 días entre hoy y el vencimiento → Advertencia». En PL-DON-01, en cambio, se anotó como error que el plan dijera «menos de 5 días → prioritario». Esa anotación fue apresurada: «priorizar» y «alertar» pueden usar el umbral distinto. Por ejemplo:
+    - se **alerta** cuando faltan menos de 5 días, porque el lote ya no cumple la preferencia legal y urge moverlo;
+    - se **prioriza** en el catálogo por fecha límite más próxima.
+
+    El modelo dejó I-LOT-10 alineado con CUM (alerta si faltan menos de 5 días) y lo marcó como pendiente. → `[PENDIENTE: decisión de Kelly]`
+  - **E. Una dependencia de CUM sin atender.** El `domain.md` de CUM pedía a DON el peso por unidad en kg para calcular `kgRescatados` y la lista de categorías para R-PRE-2. El modelo agregó `pesoUnitarioKg` y la tabla CAT-01 a CAT-06. Este hallazgo salió de leer el ejemplo Few-Shot completo, no solo su formato.
+  - **F. Supuestos que el modelo propuso sin una regla de negocio detrás:**
+    - si el rótulo solo trae mes y año, se registra el último día del mes (se apoya en la Res. 5109 num. 5.6.3 b y e);
+    - la fecha límite se compara al final del día en hora de Colombia;
+    - la lista de unidades admitidas no tiene fuente.
+
+    Los tres quedaron `[PENDIENTE]`.
+  - **G. El contrato de eventos con CUM se queda corto.** CUM solo espera `LotePublicado`, `LoteModificado` y `LoteRetirado`, y su `LoteDeclarado` usa una sola «fecha de vencimiento». Se registró P-DON-04 para David.
+  - **H. I-LOT-4 es una propuesta del modelo:** que la ventana de recogida no supere el plazo de aprovechamiento. Se derivó del contrato de RES y de RN-05. Debe confirmarse con Jose.
+- **Refinamiento** (directo sobre el resultado, sin volver a ejecutar el prompt, porque no cambiaron las fuentes ni las restricciones; regla acordada el 29-nov):
+  - *D resuelto (decisión de Kelly):* RN-10 se separa en **alertar** (faltan menos de 5 días; administradores y donante) y **priorizar** (el catálogo ordena por fecha límite más próxima). Se corrigió I-LOT-10. También queda corregida la anotación del punto 2 de PL-DON-01: el plan no estaba simplemente equivocado; mezclaba los dos efectos.
+  - *Nueva solicitud de Kelly:* definir cómo y con qué frecuencia se envían las alertas. El modelo propuso la §5.1 de `domain.md`:
+    - canales del MVP: notificación en la plataforma y correo;
+    - canales `Posterior`: *push* del navegador, SMS y WhatsApp;
+    - revisión de lotes cada hora y una sola alerta por lote;
+    - resumen diario a los administradores a las 07:00 COT;
+    - recordatorio final 24 horas antes de la fecha límite, como opción;
+    - reintento del correo hasta 3 veces, sin bloquear el flujo.
+
+    → *Kelly la confirmó el 29-nov, con el recordatorio final incluido.* Ojo: los canales y la frecuencia **no salen de ninguna fuente**; son una propuesta de producto acotada por el alcance del MVP de `propuesta.md` §5. Al aplicar el cambio, el modelo agregó el campo `recordado` al lote para no repetir el recordatorio, y limitó el recordatorio a los tipos `vencimiento` y `duracionMinima`, igual que la alerta.
+- **Resultado válido y cómo se verificó:**
+  - Se comparó la estructura contra el `domain.md` de CUM (secciones 1, 2, 3, 5, 6, 7 y 8) y el de RES.
+  - Cada invariante cita su RN o decisión.
+  - Los contratos coinciden con lo que RES propone en su §«Contratos propuestos» y con los puertos que CUM espera.
+  - _(falta la revisión de Kelly y la de Jose en el PR)_
+- **Artefactos afectados:** `docs/specs/donations-inventory/domain.md` (nuevo; I-LOT-10 y §5.1); pendientes P-DON-04 (para CUM) y P-DON-05 (para RES).
+- **Estado:** cerrada por Kelly el 29-nov. Siguen abiertos P-DON-04, P-DON-05 y los supuestos de F (unidades, hora de corte y fechas con solo mes y año). Falta la revisión de Jose en el PR.
 
 ## PL-DON-03 — Estados y transiciones del lote (K-03)
 
-- **Fecha / autor / herramienta y modelo:** _(completar)_
-- **Objetivo:** definir la máquina de estados del agregado `Lote`, incluidos los casos borde de concurrencia y el contrato pendiente con RES sobre unidades no entregadas.
-- **Técnica aplicada y por qué:** *Extended Thinking* / *Chain-of-Thought* profundo en casos borde. El enunciado oficial sugiere explícitamente este modo para "casos borde complejos"; aquí el borde relevante es la concurrencia sobre el mismo lote y la decisión todavía abierta con RES (`docs/plan/...` plan de ejecución, sección 2).
-- **Prompt inicial:**
-  > Piensa paso a paso y de forma extendida sobre la máquina de estados del agregado `Lote` de DON. Antes de dar la tabla de transiciones, enumera explícitamente los casos borde: dos reservas concurrentes sobre el mismo lote, expiración de una reserva, y qué pasa con la cantidad no entregada en una recogida parcial (contrato pendiente con RES, ver `docs/specs/reservations-logistics/domain.md` de la rama `feature/reservations-logistics`). Para cada caso, da estado antes → evento → estado después → invariante que lo protege, y señala cualquier caso que dependa de una decisión del equipo todavía no tomada.
-- **Respuesta obtenida:** _(pegar extracto relevante)_
-- **Qué falló o quedó ambiguo:** _(completar)_
-- **Prompt refinado:** _(completar)_
-- **Resultado válido y cómo se verificó:** _(completar; idealmente confirmado con Jose por el contrato compartido)_
-- **Artefactos afectados:** `domain.md` (estados), posible precisión de RN-04/RN-07
+- **Fecha / autor / herramienta y modelo:** 29-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** definir la máquina de estados del agregado `Lote` y de su entidad `Asignacion`, incluidos los casos borde de concurrencia y el contrato pendiente con RES sobre unidades no entregadas.
+- **Técnica aplicada y por qué:** *Extended Thinking* / *Chain-of-Thought* profundo en casos borde, con fuentes cerradas. El enunciado oficial sugiere explícitamente este modo para «casos borde complejos». Aquí los bordes son la concurrencia sobre el mismo lote, las carreras con RES y la decisión todavía abierta sobre la cantidad no entregada.
+- **Prompt inicial:** el borrador preparado al inicio se ajustó **antes de ejecutarlo** con lo aprendido en PL-DON-01 y PL-DON-02. Se agregó la entidad `Asignacion`, la lista de casos borde pasó de 3 a 7 (derivados de los invariantes I-LOT) y para el pendiente con Jose se piden las dos opciones en vez de una decisión. Kelly lo revisó y aprobó el 29-nov. Texto ejecutado:
+  > Piensa paso a paso y de forma extendida sobre la máquina de estados del agregado `Lote` y de su entidad `Asignacion` en DON. Usa únicamente como fuentes `docs/specs/donations-inventory/domain.md` (estados `Borrador`, `Publicado`, `Agotado`, `Vencido`, `Retirado`; invariantes I-LOT-1 a I-LOT-13; política de alertas §5.1) y el `domain.md` y `requirements.md` de RES en la rama `feature/reservations-logistics`. No cambies los nombres de los estados; si crees que falta uno, propónlo indicando qué invariante lo exige. Antes de dar la tabla de transiciones, enumera explícitamente los casos borde: (1) dos reservas concurrentes que piden más de lo disponible en el mismo lote; (2) un lote `Agotado` cuya asignación se libera por cancelación o expiración de la reserva; (3) el plazo de aprovechamiento vence antes que la fecha límite; (4) el lote vence mientras tiene asignaciones `Comprometida`; (5) una recogida que llega justo en el límite del plazo de aprovechamiento; (6) el donante intenta retirar un lote con asignaciones comprometidas; (7) una liberación o un consumo repetidos con la misma clave. Para cada caso, da estado antes → evento → estado después → invariante que lo protege. El caso de la cantidad no entregada en una recogida parcial está pendiente con Jose (P-DON-05): no lo decidas, muestra cómo quedaría la máquina de estados con cada una de las dos opciones (vuelve al disponible si el lote sigue elegible / sale del catálogo). Señala cualquier otro caso que dependa de una decisión del equipo todavía no tomada.
+- **Respuesta obtenida (extracto):** `domain.md` §3.4.
+  - Del lote: 8 transiciones (T1 a T8) y los estados finales.
+  - De la asignación: 5 transiciones (`Comprometida` → `Liberada` o `Consumida`, con idempotencia y conflicto).
+  - Los 7 casos borde, cada uno con el invariante que lo protege.
+  - Para P-DON-05, una tabla con las opciones A y B, su riesgo y una mitigación posible: registrar el **motivo** del faltante.
+  - Una regla nueva: la elegibilidad se calcula con la hora del momento dentro de la transacción, sin confiar en el estado guardado, igual que en RES.
+- **Qué falló o quedó ambiguo:**
+  - **I. I-LOT-5 estaba incompleto.** PL-DON-02 escribió `disponible = total − comprometidas − consumidas`, pero I-LOT-8 hace que una cantidad liberada de un lote inelegible «salga del catálogo», y esa cantidad no tenía dónde ir. El razonamiento por casos borde lo detectó en los casos 2 y 4: es una **regresión del modelo anterior**. → Propuesta: `cantidadNoAprovechada`. `[PENDIENTE: Kelly]`
+  - **J. El nombre `Vencido` es ambiguo.** Un lote deja de ser aprovechable al cumplirse el plazo, aunque el alimento no haya vencido (caso 3). → Alternativa: `Cerrado`. `[PENDIENTE: Kelly]`
+  - **K. Retiro con asignaciones comprometidas (caso 6).** Hay dos opciones; la propuesta del modelo es rechazar el retiro mientras haya asignaciones comprometidas. → `[PENDIENTE: Kelly]`
+  - **L. El modelo se salió de las fuentes permitidas.** En la primera redacción de la tabla de P-DON-05 citó la bitácora de RES (PL-RES-03, «tiene 10 panes en lugar de 30»), que no estaba entre las fuentes autorizadas. Se detectó al revisar el resultado y se reemplazó por RF-RES-04 («recogida parcial declarada por el donante»), que sí lo está. La conclusión no cambió.
+  - **M. Con un faltante, las dos opciones son malas en algún caso.** Por eso P-DON-05 no se resuelve escogiendo A o B sin más: depende del motivo del faltante, un dato que hoy RES no captura. Hay que llevarlo a Jose.
+- **Refinamiento** (directo sobre el resultado, sin volver a ejecutar el prompt):
+  - *I resuelto (Kelly):* se agregó `cantidadNoAprovechada` al lote, y se corrigieron I-LOT-5 e I-LOT-8.
+  - *K (Kelly):* considera que el retiro con reservas activas sí debe contemplarse, pero no se cambia en DON porque afecta a RES. Queda como aviso para Jose en P-DON-05 (5), y T7 se mantiene mientras tanto.
+  - *J:* Kelly pidió un ejemplo antes de decidir. El modelo le mostró el caso de unas galletas con «consumir preferentemente antes de 10-dic» y un plazo que vence el 7-dic. Su decisión:
+    - `Vencido` queda solo para cuando pasa la **fecha límite**.
+    - Se agrega `Cerrado` para cuando se cumple el **plazo de aprovechamiento**.
+    - Kelly agregó un caso que el modelo no había considerado: **el donante puede aceptar recogidas después del plazo**. Se modeló como extensión del plazo (I-LOT-15; transiciones T9 y T10) sin superar la fecha límite.
+  - *Efectos que el modelo derivó de la decisión J:*
+    - I-LOT-8 cambia: en un lote `Cerrado`, lo liberado vuelve al disponible sin ofrecerse, para no perderlo si se extiende el plazo.
+    - Nuevo I-LOT-14: al pasar a `Vencido` o `Retirado`, lo disponible pasa a no aprovechada.
+    - Transiciones T8 a T12 y eventos nuevos `LoteCerrado` y `PlazoExtendido`.
+    - Un **aviso de cierre** al donante. Era una propuesta del modelo; *Kelly la confirmó el 29-nov.*
+  - *Prioridad de la extensión del plazo (Kelly):* **`Posterior`**. Esto generó un ajuste de coherencia que hizo el modelo: en el MVP un lote `Cerrado` solo pasa a `Vencido`, T9 y T10 quedan marcadas `Posterior`, y el aviso de cierre del MVP informa la cantidad pendiente sin ofrecer la extensión.
+- **Estado:** cerrada el 29-nov. Siguen abiertos P-DON-05 (con Jose: cantidad no entregada, retiro con reservas, extensión del plazo y casos 4 y 5) y la confirmación de Jose en el PR.
+- **Resultado válido y cómo se verificó:**
+  - Cada transición cita sus invariantes.
+  - Los casos 4 y 5 se compararon con las reglas de RES: `venceEn` ≤ plazo de aprovechamiento, fin de la ventana excluido, «una sola transición efectiva» y «las operaciones verifican la vigencia aunque el proceso de expiración aún no haya corrido».
+  - _(falta que Jose confirme los casos 4 y 5 y P-DON-05)_
+- **Artefactos afectados:** `domain.md` §3.4 (nuevo); propuesta de corrección de I-LOT-5; P-DON-05 (para RES)
 
 ## PL-DON-04 — Requisitos SDD y escenarios BDD (K-04)
 
