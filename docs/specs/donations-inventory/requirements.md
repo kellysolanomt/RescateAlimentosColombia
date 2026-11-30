@@ -11,11 +11,11 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 | RF-DON-01 | Publicar un lote | MVP | RN-03, RN-05, RN-09, RN-12 | ESC-DON-01 a 07 |
 | RF-DON-02 | Comprometer inventario para una reserva | MVP | RN-02, RN-05, RN-07, RN-08 | ESC-DON-08 a 13 |
 | RF-DON-03 | Liberar inventario de una reserva cancelada o expirada | MVP | RN-04, RN-07, RN-08 | ESC-DON-14 a 17 |
-| RF-DON-04 | Consumir inventario al registrar una recogida | MVP | RN-07, RN-08 | ESC-DON-18 a 20, 41 |
+| RF-DON-04 | Consumir inventario al registrar una recogida | MVP | RN-07, RN-08 | ESC-DON-18 a 20, 41, 42 |
 | RF-DON-05 | Consultar el catálogo con filtros y prioridad por fecha límite | MVP | RN-05, RN-10 | ESC-DON-21, 22 |
 | RF-DON-06 | Alertar y avisar sobre lotes próximos a vencer o cerrados | MVP | RN-07, RN-08, RN-10 | ESC-DON-23 a 29 |
 | RF-DON-07 | Cerrar y vencer lotes | MVP | RN-03, RN-05, RN-08 | ESC-DON-30 a 32 |
-| RF-DON-08 | Retirar un lote | Posterior | RN-08 | ESC-DON-33 |
+| RF-DON-08 | Retirar un lote | Posterior | RN-08 | ESC-DON-33, 43 |
 | RF-DON-09 | Extender el plazo de aprovechamiento | Posterior | RN-03, RN-05 | ESC-DON-34, 35 |
 | NFR-DON-01 | Desempeño del catálogo y del compromiso de inventario | MVP | RN-02 | ESC-DON-36, 37 |
 | NFR-DON-02 | Disponibilidad y tolerancia a fallos del inventario y las notificaciones | MVP | RN-02, RN-07, RN-08 | ESC-DON-38, 39, 40 |
@@ -52,23 +52,23 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 ### RF-DON-03 — Liberar inventario de una reserva cancelada o expirada
 
 - **Enunciado:** RES debe poder liberar una asignación `Comprometida`. La cantidad va a un lugar distinto según el estado del lote (I-LOT-8):
-  - **elegible:** vuelve al disponible, y si el lote estaba `Agotado` pasa a `Publicado` (T4);
+  - **vigente** (`Publicado` o `Agotado` con plazo y fecha vigentes): vuelve al disponible, y si el lote estaba `Agotado` pasa a `Publicado` (T4);
   - **`Cerrado`:** vuelve al disponible, pero no se ofrece (T8);
   - **`Vencido` o `Retirado`:** pasa a `cantidadNoAprovechada` (T12).
 
   Liberar de nuevo con la misma clave no devuelve la cantidad dos veces.
-- **Justificación:** RN-04 pide que una reserva expirada libere inventario solo si el lote sigue siendo elegible.
+- **Justificación:** RN-04 pide que una reserva expirada libere inventario solo si el lote sigue siendo elegible. Un lote `Agotado` y vigente recupera la elegibilidad al volver a `Publicado`.
 - **Reglas:** RN-04, RN-07, RN-08.
 - **Prioridad:** MVP.
 - **Criterios de aceptación:** ESC-DON-14 a ESC-DON-17.
 
 ### RF-DON-04 — Consumir inventario al registrar una recogida
 
-- **Enunciado:** RES debe poder consumir una asignación `Comprometida` indicando la cantidad entregada, que no puede superar la comprometida (I-LOT-9). La asignación pasa a `Consumida` y se cierra por la cantidad comprometida completa. Si la entrega es parcial, la diferencia se registra en `cantidadFaltante` del lote y **no vuelve al disponible**. El evento `InventarioConsumido` lleva la cantidad entregada y la faltante. Consumir una asignación ya liberada, o liberar una ya consumida, se rechaza como conflicto: solo una de las dos transiciones es efectiva (caso borde 5).
+- **Enunciado:** RES debe poder consumir una asignación `Comprometida` de un lote **vigente**, sea `Publicado` o `Agotado`, indicando la cantidad entregada, que no puede superar la comprometida (I-LOT-9). Un lote `Agotado` porque una reserva tomó todo el saldo sigue admitiendo la recogida de esa reserva mientras esté vigente y dentro de su ventana, algo que valida RES. La asignación pasa a `Consumida` y se cierra por la cantidad comprometida completa. Si la entrega es parcial, la diferencia se registra en `cantidadFaltante` del lote y **no vuelve al disponible**. El evento `InventarioConsumido` lleva la cantidad entregada y la faltante. Consumir una asignación ya liberada, o liberar una ya consumida, se rechaza como conflicto: solo una de las dos transiciones es efectiva (caso borde 5). El registro de la recogida en RES y el cierre de la asignación en DON van en la misma transacción: si cualquiera de los dos falla, se revierte la operación completa y la asignación sigue `Comprometida`.
 - **Justificación:** el inventario debe reflejar lo que efectivamente salió del lote. Una transición repetida o contradictoria no debe mover el inventario dos veces (RN-07). Si el donante no tenía las unidades, devolverlas al catálogo ofrecería alimento que no existe; por eso se registran como faltantes, aparte de lo no aprovechado (decisión de Kelly y Jose, 30-nov).
 - **Reglas:** RN-07, RN-08.
 - **Prioridad:** MVP.
-- **Criterios de aceptación:** ESC-DON-18 a ESC-DON-20 y ESC-DON-41.
+- **Criterios de aceptación:** ESC-DON-18 a ESC-DON-20, ESC-DON-41 y ESC-DON-42.
 
 ### RF-DON-05 — Consultar el catálogo con filtros y prioridad por fecha límite
 
@@ -106,8 +106,8 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 - **Justificación:** el donante puede dejar de tener el excedente; la operación queda auditada (RN-08).
 - **Reglas:** RN-08.
 - **Prioridad:** Posterior (decisión de Kelly, 29-nov). En el MVP ningún lote llega a `Retirado`. Si al donante ya no le queda el excedente, el lote se cierra al cumplirse su plazo.
-- **Criterios de aceptación:** ESC-DON-33.
-- **Pendiente:** el retiro de un lote con reservas activas está por decidir con Jose (P-DON-05, punto 5). Por eso no hay escenario de ese caso.
+- **Criterios de aceptación:** ESC-DON-33 y ESC-DON-43.
+- **Retiro con reservas activas:** si el lote tiene asignaciones `Comprometida`, el retiro se rechaza y el lote no cambia. Se permite cuando ya no queda ninguna (acordado con Jose el 30-nov; caso borde 6).
 
 ### RF-DON-09 — Extender el plazo de aprovechamiento
 
@@ -131,7 +131,7 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 | Métrica | Objetivo |
 |---|---|
 | Consulta del catálogo con filtros (página de 20 lotes) | P95 ≤ 500 ms · P99 ≤ 1 000 ms con 15 RPS sostenidos. Se estima que las 60 receptoras del piloto, consultando a la vez cada 5 s, generan unas 12 RPS; se deja un margen pequeño |
-| `comprometer` dentro de la transacción de RES, medido como tramo instrumentado | P95 ≤ 100 ms · P99 ≤ 250 ms, para que quepa dentro del objetivo de la reserva completa (P95 ≤ 300 ms, P99 ≤ 600 ms; NFR-RES-01). Carga: 20 RPS, igual que NFR-RES-01. `[PENDIENTE: acordar con Jose; la carga del piloto es mucho menor y debería bajarse en RES y DON a la vez]` (P-DON-05) |
+| `comprometer` dentro de la transacción de RES, medido como tramo instrumentado | P95 ≤ 100 ms · P99 ≤ 250 ms, para que quepa dentro del objetivo de la reserva completa (P95 ≤ 300 ms, P99 ≤ 600 ms; NFR-RES-01). Carga: 20 RPS como meta de la prueba de carga, el mismo valor de NFR-RES-01, porque RES y DON participan en la misma operación (acordado con Jose el 30-nov). Si se ajusta, se cambia en los dos contextos a la vez |
 | Contención | 20 % de los compromisos sobre los mismos 10 lotes, sin compromisos que superen el disponible |
 | Errores | < 0,5 % de respuestas inesperadas |
 
@@ -156,5 +156,4 @@ No se escribieron escenarios para estos casos porque el comportamiento aún no e
 |---|---|
 | Publicación de un donante no habilitado por IAM | P-DON-01 (Yeiner) |
 | Ventana de recogida que termina después del plazo (I-LOT-4) | P-DON-05, punto 2 (Jose) |
-| Retiro de un lote con reservas activas (caso borde 6) | P-DON-05, punto 5 (Jose) |
 | Rótulo con solo mes y año; hora de corte de la fecha límite; unidades admitidas | Supuestos F de PL-DON-02 (equipo) |

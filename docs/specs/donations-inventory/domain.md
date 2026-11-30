@@ -29,7 +29,8 @@ Se suman a los términos base de `AGENTS.md` §3.
 | Plazo de aprovechamiento | Último instante en que el lote puede recogerse en la plataforma. Nunca es posterior a la fecha límite. |
 | Ventana de recogida | Franja horaria en que el donante entrega el lote (inicio incluido, fin excluido; igual que en RES). |
 | Categoría admitida | Categoría del piloto en que puede publicarse un lote (CAT-01 a CAT-06). Ninguna requiere cadena de frío (propuesta §5). |
-| Lote elegible | Lote `Publicado` cuya fecha límite y plazo de aprovechamiento siguen vigentes. Solo un lote elegible ofrece unidades. |
+| Lote elegible | Lote `Publicado` cuya fecha límite y plazo de aprovechamiento siguen vigentes. Es lo que se exige para **comprometer** (crear reservas nuevas). Solo un lote elegible ofrece unidades en el catálogo. |
+| Lote vigente | Lote `Publicado` o `Agotado` cuya fecha límite y plazo de aprovechamiento siguen vigentes. Es lo que se exige para **consumir** (recoger una reserva ya hecha) y para que una liberación devuelva unidades al disponible. Todo lote elegible es vigente, pero un lote `Agotado` es vigente sin ser elegible. |
 | Lote cerrado | Lote cuyo **plazo de aprovechamiento** ya se cumplió, pero cuyo alimento sigue dentro de su fecha límite. No ofrece unidades, y el donante puede extender el plazo. |
 | Lote vencido | Lote cuya **fecha límite** ya pasó. El alimento no puede donarse por la plataforma (RN-03). Es un estado final. |
 | Extensión del plazo | Decisión del donante de aceptar recogidas después del plazo de aprovechamiento original, con un plazo nuevo que no supera la fecha límite. |
@@ -93,7 +94,7 @@ Es el agregado transaccional: cada reserva compromete unidades de **un** lote, a
 - I-LOT-6: solo un lote elegible acepta una asignación nueva; un lote inelegible ofrece cantidad disponible cero (RN-05; contrato de RES).
 - I-LOT-7: la misma `claveIdempotencia` con el mismo contenido devuelve la asignación ya creada; con otro contenido se rechaza (RN-07).
 - I-LOT-8: una asignación liberada (reserva cancelada o expirada) devuelve su cantidad al disponible, salvo que el lote esté `Vencido` o `Retirado`; en ese caso pasa a `cantidadNoAprovechada` (RN-04). Si el lote está `Cerrado`, la cantidad vuelve al disponible pero no se ofrece (I-LOT-6) hasta que el donante extienda el plazo.
-- I-LOT-9: `cantidadConsumida ≤ cantidad` de la asignación. Al consumir, la asignación se cierra por la cantidad comprometida completa, y la diferencia (`cantidad − cantidadConsumida`) se suma a `cantidadFaltante`, sin volver al disponible. Al consumir, el lote siempre está elegible (§3.4). Lo decidieron Kelly y Jose el 30-nov (P-DON-05, punto 1; opción B).
+- I-LOT-9: `cantidadConsumida ≤ cantidad` de la asignación. Al consumir, la asignación se cierra por la cantidad comprometida completa, y la diferencia (`cantidad − cantidadConsumida`) se suma a `cantidadFaltante`, sin volver al disponible. Al consumir, el lote siempre está **vigente**, sea `Publicado` o `Agotado` (§3.4). La recogida en RES y el cierre de la asignación en DON van en la misma transacción, y si uno de los dos falla se revierte la operación completa. Lo decidieron Kelly y Jose el 30-nov (P-DON-05, punto 1; opción B).
 - I-LOT-10: RN-10 tiene dos efectos separados (decisión de Kelly, hallazgo D de PL-DON-02):
   - **Alertar.** Si el tipo es `vencimiento` o `duracionMinima`, el lote es elegible, tiene cantidad disponible mayor que cero y faltan menos de 5 días para la fecha límite, se alerta a los administradores y al donante. No aplica al tipo `estimada`. Los canales y la frecuencia están en §5.1. La alerta nunca bloquea.
   - **Priorizar.** El catálogo muestra primero los lotes con la fecha límite más próxima, para que se rescaten antes. Este orden aplica a todos los tipos, porque es una regla del catálogo y no la alerta de RN-10.
@@ -138,7 +139,7 @@ Excluidas del piloto: carnes, pescados, huevos, lácteos refrigerados, congelado
 
 ### 3.4 Estados y transiciones
 
-Generado con PL-DON-03. Como en RES, la elegibilidad se calcula con la hora del momento **dentro de la transacción**. El estado guardado lo actualiza un proceso cada hora, y una operación nunca confía en él si ya está desactualizado. Un lote es elegible solo si está `Publicado`, la hora actual es **anterior** al plazo de aprovechamiento (desde ese instante deja de ser elegible, igual que `venceEn` en RES) y su fecha límite no ha pasado.
+Generado con PL-DON-03. Como en RES, la elegibilidad se calcula con la hora del momento **dentro de la transacción**. El estado guardado lo actualiza un proceso cada hora, y una operación nunca confía en él si ya está desactualizado. Un lote es **vigente** si está `Publicado` o `Agotado`, la hora actual es **anterior** al plazo de aprovechamiento (desde ese instante deja de serlo, igual que `venceEn` en RES) y su fecha límite no ha pasado. Es **elegible** si además está `Publicado`. Comprometer exige un lote elegible; consumir, y liberar devolviendo unidades a la oferta, exige un lote vigente.
 
 **Lote**
 
@@ -147,7 +148,7 @@ Generado con PL-DON-03. Como en RES, la elegibilidad se calcula con la hora del 
 | T1 | `Borrador` | publicar | Fecha límite vigente, categoría admitida, plazo ≤ fecha límite, ventana válida, declaración aceptada y donante habilitado por IAM | `Publicado` (+ alerta si faltan menos de 5 días) | I-LOT-1, 2, 3, 4, 10, 11; P-DON-01 |
 | T2 | `Publicado` | comprometer | La cantidad pedida ≤ disponible y el lote es elegible; deja el disponible en 0 | `Agotado` | I-LOT-5, 6 |
 | T3 | `Publicado` | comprometer | La cantidad pedida ≤ disponible y el lote es elegible; queda disponible > 0 | `Publicado` | I-LOT-5, 6 |
-| T4 | `Agotado` | liberar | El lote sigue elegible | `Publicado` (la cantidad vuelve al disponible) | I-LOT-8 (RN-04) |
+| T4 | `Agotado` | liberar | El lote sigue vigente | `Publicado` (la cantidad vuelve al disponible) | I-LOT-8 (RN-04) |
 | T5 | `Publicado` o `Agotado` | se alcanza el plazo de aprovechamiento | Quedan unidades sin consumir y la fecha límite no ha pasado | `Cerrado` (+ aviso de cierre al donante, §5.1) | I-LOT-6 |
 | T6 | `Agotado` | se alcanza el plazo de aprovechamiento | Todas las unidades están consumidas | `Agotado` (final) | — |
 | T7 (`Posterior`) | `Publicado` | retirar | Sin asignaciones `Comprometida` | `Retirado` (lo disponible pasa a no aprovechada) | I-DON-2, I-LOT-14; ver el caso 6 |
@@ -172,23 +173,23 @@ Son estados finales `Vencido`, `Retirado` y `Agotado` cuando no le quedan asigna
 **Casos borde**
 
 1. **Reservas concurrentes que superan el disponible.** Lote `Publicado` con 40 unidades; llegan a la vez reservas de 30 y de 20. Cada `comprometer` bloquea la fila del lote dentro de la transacción, así que se ejecutan una después de otra. La primera deja 10 disponibles (T3). La segunda se rechaza porque pide más de lo disponible, sin ajustarse sola a 10. El lote sigue `Publicado`. Si fueran 40 y 40, la primera pasa a `Agotado` (T2) y la segunda se rechaza. → I-LOT-5 (RN-02).
-2. **Lote agotado cuya asignación se libera.** `Agotado` → liberar → si el lote sigue elegible, pasa a `Publicado` y la cantidad vuelve al disponible (T4). Si el lote ya está `Cerrado`, la cantidad vuelve al disponible sin ofrecerse (T8). Si está `Vencido` o `Retirado`, pasa a no aprovechada (T12). No se repite la alerta, porque `alertado` ya está en verdadero. → I-LOT-8 (RN-04).
+2. **Lote agotado cuya asignación se libera.** `Agotado` → liberar → si el lote sigue vigente, pasa a `Publicado` y la cantidad vuelve al disponible (T4). Si el lote ya está `Cerrado`, la cantidad vuelve al disponible sin ofrecerse (T8). Si está `Vencido` o `Retirado`, pasa a no aprovechada (T12). No se repite la alerta, porque `alertado` ya está en verdadero. → I-LOT-8 (RN-04).
 3. **El plazo de aprovechamiento vence antes que la fecha límite.** Ejemplo: galletas con «consumir preferentemente antes de 10-dic» y un plazo que vence el 7-dic a las 18:00. Desde esa hora el lote pasa a `Cerrado` (T5) y el donante recibe el aviso de cierre. El 10-dic pasa a `Vencido` (T11). Cuando exista la extensión (`Posterior`), si el donante acepta recibir recogidas hasta el 9-dic podrá extender el plazo, y el lote volverá a `Publicado` (T9). → I-LOT-3, I-LOT-6, I-LOT-15.
 4. **El lote se cierra con asignaciones comprometidas.** No debería pasar: RES fija `venceEn` de la reserva sin superar el plazo de aprovechamiento, así que las reservas expiran antes o justo al mismo tiempo. Si el proceso de expiración de RES todavía no corrió, el lote igual es inelegible por la hora. El `liberar` que llegue después devuelve la cantidad al disponible del lote `Cerrado` sin ofrecerla (T8), así que no se pierde si el donante extiende el plazo. → I-LOT-6, I-LOT-8.
 5. **Recogida justo en el límite del plazo.** RES verifica la vigencia de la reserva dentro de la transacción. Como `venceEn` ≤ plazo y el fin de la ventana está excluido, una recogida registrada a la hora exacta del plazo la rechaza RES antes de llegar a DON. Si la recogida y la expiración compiten, solo una se hace efectiva: o se consume o se libera, nunca ambas. → I-LOT-4, I-LOT-7; regla de RES «una sola transición efectiva».
-6. **Retiro con asignaciones comprometidas.** Opción (a): rechazar el retiro mientras haya asignaciones comprometidas, que es lo que muestra T7 y protege a la receptora que ya se organizó para recoger. Opción (b): permitir el retiro y que RES cancele las reservas al recibir `LoteRetirado`. Esto exige que RES consuma ese evento, algo que hoy no está acordado. → **Aviso para Jose (P-DON-05):** Kelly considera que el retiro de un lote con reservas activas sí debe contemplarse, pero la regla se decide con Jose porque afecta a RES. Mientras tanto, T7 sigue con la opción (a).
+6. **Retiro con asignaciones comprometidas.** Opción (a): rechazar el retiro mientras haya asignaciones comprometidas, que es lo que muestra T7 y protege a la receptora que ya se organizó para recoger. Opción (b): permitir el retiro y que RES cancele las reservas al recibir `LoteRetirado`. Esto exige que RES consuma ese evento. → **Resuelto el 30-nov con Jose: opción (a).** DON rechaza el retiro voluntario mientras haya asignaciones `Comprometida`, y lo permite cuando ya no queda ninguna (T7).
 7. **Liberación o consumo repetidos.** El mismo comando con la misma clave devuelve el resultado ya registrado y no devuelve unidades dos veces. Con otro contenido se rechaza. → I-LOT-7 (RN-07).
 
 **P-DON-05, punto 1 (resuelto el 30-nov): cantidad no entregada en una recogida parcial.** Ejemplo: se reservaron 30, el donante entregó 10 y la asignación pasa a `Consumida` con `cantidadConsumida = 10`. Kelly y Jose eligieron la **opción B**, con un campo propio para las faltantes: la asignación se cierra por las 30, se registran 10 entregadas y **20 faltantes** en `cantidadFaltante`, y esas 20 no vuelven al catálogo (I-LOT-9). Se conserva la comparación que sirvió para decidir:
 
-| | Opción A: vuelven al disponible si el lote sigue elegible | Opción B (elegida): salen del catálogo |
+| | Opción A: vuelven al disponible si el lote sigue vigente | Opción B (elegida): salen del catálogo |
 |---|---|---|
 | Transición | Vuelven al disponible, y si el lote estaba `Agotado` pasa a `Publicado` (como T4) | El lote no cambia de estado; las 20 pasan a `cantidadFaltante` |
 | Efecto en I-LOT-5 | Ocurría por defecto con la fórmula anterior | Requirió agregar `− faltante` a la fórmula |
 | Riesgo | Si el faltante fue porque **el donante no tenía las unidades** (RF-RES-04, «recogida parcial declarada por el donante»), el catálogo ofrece unidades que no existen | Si el faltante fue porque **la receptora no pudo llevarse todo**, se pierden unidades que sí existen |
 | Mitigación posible | Que la recogida registre el **motivo** del faltante y que solo vuelvan al disponible si el motivo es «la receptora no recogió» | — |
 
-En las dos opciones, **al consumir el lote siempre está elegible**: RES solo registra una recogida con la reserva vigente (RF-RES-04), y `venceEn` no supera el plazo de aprovechamiento (I-LOT-3, I-LOT-4). Por eso no se contemplan recogidas parciales en lotes `Cerrado`, `Vencido` o `Retirado`. Corregido en PL-DON-06: la versión anterior de esta tabla incluía esas ramas, que no pueden ocurrir. Lo detectó la Skill `spec-writer`, en su hallazgo C-1.
+En las dos opciones, **al consumir el lote siempre está vigente** (`Publicado` o `Agotado`; antes decía «elegible», término corregido en PL-DON-08): RES solo registra una recogida con la reserva vigente (RF-RES-04), y `venceEn` no supera el plazo de aprovechamiento (I-LOT-3, I-LOT-4). Por eso no se contemplan recogidas parciales en lotes `Cerrado`, `Vencido` o `Retirado`. Corregido en PL-DON-06: la versión anterior de esta tabla incluía esas ramas, que no pueden ocurrir. Lo detectó la Skill `spec-writer`, en su hallazgo C-1.
 
 Riesgo aceptado con la opción B: si la receptora no pudo llevarse todo, esas unidades sí existían y no vuelven al catálogo. Registrar el motivo del faltante queda como mejora `Posterior`, para acordar con RES.
 
@@ -226,7 +227,7 @@ DON no se suscribe a eventos. RES le pide los cambios de inventario por el puert
 
 | Puerto | Dirección | Contexto | Descripción |
 |---|---|---|---|
-| `GestionInventario` | Entrada | RES | `comprometer(loteId, reservaId, cantidad, claveIdempotencia) → Asignacion` · `liberar(asignacionId)` · `consumir(asignacionId, cantidadEntregada)`. Devuelven la cantidad, la unidad y la referencia estable. Se ejecutan en la misma transacción PostgreSQL que la operación de RES (monolito), y DON valida elegibilidad, ventana y saldo al comprometer. Parte de lo que RES ya propuso |
+| `GestionInventario` | Entrada | RES | `comprometer(loteId, reservaId, cantidad, claveIdempotencia) → Asignacion` · `liberar(asignacionId)` · `consumir(asignacionId, cantidadEntregada)`. Devuelven la cantidad, la unidad y la referencia estable. Se ejecutan en la misma transacción PostgreSQL que la operación de RES (monolito), y DON valida elegibilidad, ventana y saldo al comprometer. Al consumir, valida que el lote esté vigente. La recogida en RES y el cierre de la asignación en DON son atómicos: si uno falla, se revierte todo (acordado con Jose el 30-nov). Parte de lo que RES ya propuso |
 | `ConsultaCatalogo` | Entrada | API, RES | Lotes elegibles con cantidad disponible > 0, con filtros por municipio, categoría y disponibilidad (propuesta §5) |
 | `CatalogoCategorias` | Entrada (solo lectura) | CUM | Categorías admitidas y si requieren cadena de frío. Es el puerto que CUM ya definió |
 | `HabilitacionDonante` | Salida | IAM | Indica si un usuario puede publicar en nombre de una organización. El criterio está pendiente (P-DON-01). Mientras tanto se simula con un *mock* (`plan-general.md`, Trabajo paralelo) |
@@ -275,7 +276,8 @@ DON no se suscribe a eventos. RES le pide los cambios de inventario por el puert
 ## 7. Pendientes
 
 - P-DON-05, punto 1 **resuelto** (30-nov, Kelly y Jose): la cantidad no entregada en una recogida parcial va a `cantidadFaltante` y no vuelve al catálogo (I-LOT-9). Se aplicó con la Skill `spec-writer`, caso 2.
-- `[PENDIENTE: acordar con Jose]` Resto de P-DON-05: confirmar I-LOT-4, la firma de `GestionInventario`, los casos borde 4 y 5 de §3.4, qué pasa cuando el donante quiere retirar un lote con reservas activas (caso 6), y si la recogida registra el motivo del faltante (`Posterior`).
+- Resueltos con Jose el 30-nov: la recogida y el cierre de la asignación son atómicos; el retiro con reservas activas se rechaza (caso 6); la carga del compromiso queda en 20 RPS, igual que en RES.
+- `[PENDIENTE: acordar con Jose]` Resto de P-DON-05: confirmar I-LOT-4, la firma de `GestionInventario` y los casos borde 4 y 5 de §3.4. Registrar el motivo del faltante queda `Posterior`.
 - `[PENDIENTE: IAM]` P-DON-01: si el donante debe estar verificado para publicar.
 - `[PENDIENTE: equipo]` Lista de unidades admitidas; hora de corte de la fecha límite.
 - `[PENDIENTE: David]` P-DON-04: que CUM consuma los eventos de inventario nuevos (§4.1) y que use `fechaLimite` con su tipo, en lugar de una sola «fecha de vencimiento», en `LoteDeclarado` y en R-PRE-1/R-PRE-3.

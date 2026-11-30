@@ -26,7 +26,7 @@ Segundo eslabón de la cadena de cambio (`../README.md`): `domain-modeler` → *
    - pendientes del requisito que el cambio resuelve.
 
    Lista también lo que **no** cambia y por qué.
-4. **Comprueba la alcanzabilidad contra `domain.md`** antes de escribir un escenario. Para cada estado o caso que mencione el cambio, verifica con la máquina de estados, las invariantes y los contratos (incluidos los de otros contextos) que pueda ocurrir de verdad. Si no puede ocurrir, no le escribas escenario: repórtalo como «caso inalcanzable» con la regla que lo impide. Revisa también si el cambio contradice una invariante o si una fórmula ya lo implica, y repórtalo a `domain-modeler` o al dueño del dominio sin editar `domain.md`.
+4. **Comprueba la alcanzabilidad contra `domain.md`** antes de escribir un escenario. Para cada estado o caso que mencione el cambio, verifica con la máquina de estados, las invariantes y los contratos (incluidos los de otros contextos) que pueda ocurrir de verdad. Si no puede ocurrir, no le escribas escenario: repórtalo como «caso inalcanzable» con la regla que lo impide. Revisa también si el cambio contradice una invariante o si una fórmula ya lo implica, y repórtalo a `domain-modeler` o al dueño del dominio sin editar `domain.md`. Comprueba, por último, que cada término del lenguaje ubicuo que uses en un enunciado o escenario (por ejemplo «elegible» o «vigente») cumpla su definición en `domain.md` para el estado del que hablas.
 5. **Edita lo mínimo:**
    - un requisito existente conserva su ID; se reescribe solo la parte afectada;
    - un escenario existente conserva su `@ESC-<CTX>-NN`;

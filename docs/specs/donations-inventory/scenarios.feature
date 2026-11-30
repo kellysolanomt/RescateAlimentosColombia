@@ -118,8 +118,8 @@ Característica: Donaciones e inventario
   # ---------- RF-DON-03: liberar inventario ----------
 
   @RF-DON-03 @RN-04 @RN-08 @ESC-DON-14
-  Escenario: Se libera una asignación de un lote agotado que sigue elegible
-    Dado un lote "Agotado" y elegible con una asignación "Comprometida" de 10 unidades
+  Escenario: Se libera una asignación de un lote agotado que sigue vigente
+    Dado un lote "Agotado" y vigente con una asignación "Comprometida" de 10 unidades
     Cuando RES libera esa asignación porque la reserva expiró
     Entonces la asignación queda "Liberada"
     Y el lote vuelve a estado "Publicado" con 10 unidades disponibles
@@ -177,6 +177,15 @@ Característica: Donaciones e inventario
     Y el lote registra 20 panes faltantes y 0 unidades no aprovechadas
     Y el lote sigue en estado "Agotado" con 0 unidades disponibles
     Y se emite el evento "InventarioConsumido" con 10 panes entregados y 20 faltantes
+
+  @RF-DON-04 @RN-07 @ESC-DON-42
+  Escenario: Se revierte la recogida si falla el registro en RES
+    Dado un lote "Agotado" y vigente con una asignación "Comprometida" de 30 panes para la reserva "R-07"
+    Y que el registro de la recogida en RES falla dentro de la misma transacción
+    Cuando RES consume la asignación con 10 panes entregados
+    Entonces la operación completa se revierte
+    Y la asignación sigue "Comprometida" con 30 panes
+    Y el lote registra 0 panes faltantes y no se emite el evento "InventarioConsumido"
 
   # ---------- RF-DON-05: catálogo ----------
 
@@ -283,6 +292,13 @@ Característica: Donaciones e inventario
     Entonces el lote pasa a estado "Retirado"
     Y registra 25 unidades no aprovechadas
     Y se emite el evento "LoteRetirado"
+
+  @RF-DON-08 @ESC-DON-43
+  Escenario: Se rechaza el retiro de un lote con reservas activas
+    Dado un lote publicado con 10 unidades disponibles y una asignación "Comprometida" de 15 unidades
+    Cuando el donante titular retira el lote
+    Entonces el retiro se rechaza con el motivo "el lote tiene reservas activas"
+    Y el lote sigue en estado "Publicado" con 10 unidades disponibles y la asignación "Comprometida"
 
   # ---------- RF-DON-09: extensión del plazo (Posterior) ----------
 
