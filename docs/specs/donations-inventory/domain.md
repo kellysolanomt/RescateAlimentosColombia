@@ -148,7 +148,7 @@ Generado con PL-DON-03. Como en RES, la elegibilidad se calcula con la hora del 
 | T4 | `Agotado` | liberar | El lote sigue elegible | `Publicado` (la cantidad vuelve al disponible) | I-LOT-8 (RN-04) |
 | T5 | `Publicado` o `Agotado` | se alcanza el plazo de aprovechamiento | Quedan unidades sin consumir y la fecha límite no ha pasado | `Cerrado` (+ aviso de cierre al donante, §5.1) | I-LOT-6 |
 | T6 | `Agotado` | se alcanza el plazo de aprovechamiento | Todas las unidades están consumidas | `Agotado` (final) | — |
-| T7 | `Publicado` | retirar | Sin asignaciones `Comprometida` | `Retirado` (lo disponible pasa a no aprovechada) | I-DON-2, I-LOT-14; ver el caso 6 |
+| T7 (`Posterior`) | `Publicado` | retirar | Sin asignaciones `Comprometida` | `Retirado` (lo disponible pasa a no aprovechada) | I-DON-2, I-LOT-14; ver el caso 6 |
 | T8 | `Cerrado` | liberar | — | `Cerrado`; la cantidad vuelve al disponible sin ofrecerse | I-LOT-6, I-LOT-8 |
 | T9 (`Posterior`) | `Cerrado` | extender plazo (donante) | Plazo nuevo posterior a la hora actual y ≤ fecha límite, con ventana nueva | `Publicado` | I-LOT-3, 4, 15 |
 | T10 (`Posterior`) | `Publicado` o `Agotado` | extender plazo (donante) | Mismas condiciones que T9, antes de que el lote se cierre | Sin cambio de estado; el plazo nuevo reemplaza al anterior | I-LOT-3, 4, 15 |

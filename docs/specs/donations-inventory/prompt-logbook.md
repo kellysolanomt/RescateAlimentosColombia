@@ -12,7 +12,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 | P-DON-02 | Equipo | `[PENDIENTE: equipo]` Si un lote cuya fecha de **duración mínima** («consumir preferentemente antes de», Res. 5109/2005 art. 3) ya pasó puede publicarse (`Posterior`). En el MVP se bloquea igual que el vencimiento (RN-03). | PL-DON-01, `docs/research/fechas-consumo.md` §4 |
 | P-DON-03 | **David (CUM)** | `normativa.md` marca el rotulado como `[POR VERIFICAR]`. DON verificó la **Res. 5109 de 2005** (rotulado, tipos de fecha y productos exentos) en `docs/research/fechas-consumo.md` §3. Sirve para actualizar `normativa.md` y el corpus RAG de la prevalidación, por ejemplo para comparar la leyenda del rótulo con el tipo de fecha declarado. | PL-DON-01 |
 | P-DON-04 | **David (CUM)** | (1) DON emite eventos de inventario nuevos (`InventarioComprometido`, `InventarioLiberado`, `InventarioConsumido`, `LoteCerrado`, `PlazoExtendido`, `LoteVencido`, `AlertaVencimientoEmitida`) que CUM no lista en su §5.1. (2) `LoteDeclarado` y las reglas R-PRE-1/R-PRE-3 de CUM usan una sola «fecha de vencimiento»; DON usa `fechaLimite` con tipo `vencimiento`, `duracionMinima` o `estimada`. (3) DON ya incluye `pesoUnitarioKg` y la lista de categorías que CUM pedía. | PL-DON-02, `domain.md` §4 y §7 |
-| P-DON-05 | **Jose (RES)** | (1) Qué pasa con la cantidad no entregada en una recogida parcial (I-LOT-9). Las opciones A y B están en `domain.md` §3.4; ninguna sirve en todos los casos sin registrar el **motivo** del faltante. (2) Confirmar I-LOT-4: el fin de la ventana de recogida no supera el plazo de aprovechamiento. (3) Revisar la firma de `GestionInventario` (`domain.md` §5). (4) Confirmar los casos borde 4 y 5 de §3.4. (5) **Aviso de Kelly:** el retiro de un lote con reservas activas sí debe contemplarse; definir con Jose si DON lo rechaza o si RES cancela las reservas al recibir `LoteRetirado` (caso 6). (6) **Extensión del plazo** (I-LOT-15): las reservas ya expiradas en RES no se reactivan, y RES debe aceptar el plazo nuevo como límite de `venceEn` para las reservas nuevas (eventos `LoteCerrado` y `PlazoExtendido`). | PL-DON-02, PL-DON-03 |
+| P-DON-05 | **Jose (RES)** | (1) Qué pasa con la cantidad no entregada en una recogida parcial (I-LOT-9). Las opciones A y B están en `domain.md` §3.4; ninguna sirve en todos los casos sin registrar el **motivo** del faltante. (2) Confirmar I-LOT-4: el fin de la ventana de recogida no supera el plazo de aprovechamiento. (3) Revisar la firma de `GestionInventario` (`domain.md` §5). (4) Confirmar los casos borde 4 y 5 de §3.4. (5) **Aviso de Kelly:** el retiro de un lote con reservas activas sí debe contemplarse; definir con Jose si DON lo rechaza o si RES cancela las reservas al recibir `LoteRetirado` (caso 6). (6) **Extensión del plazo** (I-LOT-15): las reservas ya expiradas en RES no se reactivan, y RES debe aceptar el plazo nuevo como límite de `venceEn` para las reservas nuevas (eventos `LoteCerrado` y `PlazoExtendido`). (7) **Carga de los NFR:** RES fija 20 RPS para las reservas (NFR-RES-01), y DON la copió para el compromiso de inventario. El piloto genera mucho menos carga (unas 12 RPS en el catálogo), así que conviene bajarla en RES y DON a la vez. | PL-DON-02, PL-DON-03, PL-DON-04 |
 
 ## PL-DON-01 — Reglas de donaciones (K-01)
 
@@ -173,16 +173,49 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 
 ## PL-DON-04 — Requisitos SDD y escenarios BDD (K-04)
 
-- **Fecha / autor / herramienta y modelo:** _(completar)_
+- **Fecha / autor / herramienta y modelo:** 29-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
 - **Objetivo:** redactar RF-DON/NFR-DON y sus escenarios Gherkin con el mismo formato que RES y CUM.
-- **Técnica aplicada y por qué:** *Few-Shot* con `requirements.md` y `scenarios.feature` de RES y CUM, más rol con restricciones que exige NFR cuantitativos. El formato RF/NFR y el estilo de Gherkin en español con etiquetas `@RF-/@RN-` ya está fijado por el equipo; copiar el patrón evita reinventar el formato y perder tiempo en iteraciones de forma en vez de contenido.
-- **Prompt inicial:**
-  > Actúas como especificador SDD/BDD para DON. Te doy como ejemplo de formato el `requirements.md` y el `scenarios.feature` de RES y de CUM [pegar o referenciar]. Sigue la misma estructura (tabla resumen + sección por requisito con enunciado, justificación, reglas, prioridad `MVP`/`Posterior`, criterios de aceptación) y el mismo estilo de Gherkin en español con etiquetas `@RF-DON-NN` y `@RN-NN`. Cada NFR debe llevar P95/P99 en ms, RPS, disponibilidad en % y tolerancia a fallos como **objetivo propuesto**, nunca como medición real; indica entorno, carga y método de medición como en `NFR-RES-01`/`NFR-RES-02`.
-- **Respuesta obtenida:** _(pegar extracto relevante)_
-- **Qué falló o quedó ambiguo:** _(completar)_
-- **Prompt refinado:** _(completar)_
-- **Resultado válido y cómo se verificó:** _(completar)_
-- **Artefactos afectados:** `requirements.md`, `scenarios.feature`
+- **Técnica aplicada y por qué:** *Few-Shot* con `requirements.md` y `scenarios.feature` de RES y CUM, más rol con restricciones que exige NFR cuantitativos y una sola fuente de contenido. El formato RF/NFR y el estilo de Gherkin en español con etiquetas `@RF-/@RN-` ya está fijado por el equipo; copiar el patrón evita reinventar el formato y perder tiempo en iteraciones de forma en vez de contenido.
+- **Prompt inicial:** el borrador preparado al inicio se ajustó **antes de ejecutarlo**:
+  - `domain.md` pasa a ser la única fuente de contenido;
+  - se listan los comportamientos que deben quedar cubiertos, que ya no son solo los 4 o 5 RF del plan;
+  - se exigen escenarios para los 7 casos borde;
+  - se prohíben escenarios para lo que sigue pendiente.
+
+  Kelly lo revisó y aprobó el 29-nov. Texto ejecutado:
+  > Actúas como especificador SDD/BDD del contexto DON (Donaciones e inventario) de RescateAlimentos Colombia. Como ejemplo de formato (no de contenido) usa el `requirements.md` y el `scenarios.feature` de CUM (rama `feature/compliance-traceability`) y de RES (rama `feature/reservations-logistics`). Fuente de contenido única: `docs/specs/donations-inventory/domain.md`. Todo requisito debe salir de sus invariantes (I-LOT, I-DON), transiciones (T1–T12), casos borde (§3.4) y política de alertas (§5.1); no agregues comportamiento que no esté ahí. **requirements.md:** tabla resumen (ID, requisito, prioridad, reglas, escenarios) y una sección por requisito con enunciado, justificación, reglas `RN-NN`, prioridad (`MVP` o `Posterior`) y criterios de aceptación con IDs de escenario. Cubre como mínimo: publicar un lote (T1), comprometer, liberar y consumir inventario para RES (`GestionInventario`), catálogo con filtros por municipio, categoría y disponibilidad ordenado por fecha límite más próxima, alertas y avisos de §5.1, cierre y vencimiento del lote (T5, T11), retiro del lote (T7) y extensión del plazo (I-LOT-15, `Posterior`). Agrega dos NFR: desempeño del catálogo y del compromiso de inventario, y disponibilidad y tolerancia a fallos del inventario y las notificaciones. Cada NFR lleva latencia P95 y P99 en ms, throughput en RPS, disponibilidad en % y tolerancia a fallos (qué falla, qué se degrada y en cuánto se recupera), con entorno, carga y método de medición como en `NFR-RES-01` y `NFR-RES-02`. Son **objetivos propuestos**, nunca mediciones. **scenarios.feature:** Gherkin en español (`# language: es`), con antecedentes y datos concretos (fechas, cantidades, municipios del piloto). Cada escenario lleva la etiqueta de su requisito, de sus reglas y un ID estable `@ESC-DON-NN`. Incluye al menos un escenario por requisito y los negativos y de borde de los casos 1 a 7 de §3.4. Un comportamiento por escenario. No escribas escenarios para lo que sigue sin decidir (P-DON-01, P-DON-05 y los `[PENDIENTE]` de `domain.md`). Lístalos al final como «Escenarios pendientes de decisión». Si un requisito necesita algo que el `domain.md` no define, dilo en vez de inventarlo.
+- **Respuesta obtenida (extracto):**
+  - `requirements.md`: 9 RF (8 MVP y RF-DON-09 `Posterior`) y 2 NFR.
+  - `scenarios.feature`: 40 escenarios, ESC-DON-01 a ESC-DON-40, que incluyen los casos borde 1, 2, 3, 4, 5 y 7. El caso 6 quedó entre los pendientes.
+  - Una tabla de 5 «Escenarios pendientes de decisión».
+  - Los NFR usan el entorno de NFR-RES-01, porque el compromiso de inventario corre dentro de la transacción de la reserva. El objetivo del compromiso (P95 ≤ 100 ms, P99 ≤ 250 ms) se fijó para que quepa dentro del de la reserva completa (P95 ≤ 300 ms, P99 ≤ 600 ms).
+- **Qué falló o quedó ambiguo:**
+  - **N. El modelo etiquetó una regla que ningún escenario ejercita.** En la primera redacción, RF-DON-04 llevaba RN-06 («no se confirma recepción sin recolección previa»). Al revisar la cobertura etiqueta por etiqueta, ningún escenario de DON ejercitaba RN-06: esa regla la cumple RES. Se quitó la regla de RF-DON-04. Habría salido como aviso `REGLA_SIN_ESCENARIO` en `rtm-auditor`.
+  - **O. RN-13 no se puede etiquetar.** La declaración de aptitud (RN-13 candidata, PL-DON-01) no está en `propuesta.md` §7, así que `rtm-auditor` la marcaría como regla inexistente. Se dejó en el texto de RF-DON-01 sin etiqueta. → `[PENDIENTE: equipo]` agregar RN-13 a `propuesta.md` §7.
+  - **P. Los NFR de RES y CUM usan entornos distintos.** RES usa 2 vCPU con 2 GiB por servicio y 10 min de prueba; CUM usa una máquina de 4 vCPU con 8 GB y 15 min. DON siguió a RES. → `[PENDIENTE: equipo]` acordar un entorno común.
+  - **Q. Cifras de los NFR propuestas por el modelo:** 2 000 lotes, 50 RPS en el catálogo, P95/P99 de 300/800 ms, contención del 20 % sobre 10 lotes, reintentos del correo a los 1, 5 y 15 min, y alertas con máximo 2 h de retraso. Salen del alcance del piloto y de los NFR de RES, no de una medición. → `[PENDIENTE: Kelly revisa]`.
+  - **R. La prioridad MVP de RF-DON-08 (retiro de un lote) es propuesta del modelo.** El plan inicial lo marcaba como `Posterior` opcional. → `[PENDIENTE: Kelly]`.
+  - **S. El prompt tenía una contradicción.** Exigía escenarios para los 7 casos borde y a la vez prohibía escenarios de lo pendiente, pero el caso 6 (retiro con reservas activas) es parte de P-DON-05. Se resolvió dándole prioridad a la prohibición: el caso 6 quedó en la tabla de pendientes.
+- **Refinamiento** (directo sobre el resultado, sin volver a ejecutar el prompt):
+  - *Q (Kelly):* «siento que los SLOs que estás planteando están muy altos, ¿por qué poner P99? ¿cómo validamos que eso sí se cumpla?». Respuesta del modelo:
+    - el P99 lo exige el enunciado;
+    - lo que más se pasaba era la **carga**. Con 60 receptoras consultando a la vez cada 5 s salen unas 12 RPS, y se habían puesto 50 (cuatro veces más);
+    - en E1 los NFR son objetivos. Se validan en E2 y E3 con Locust, cronometrando el tramo del compromiso y simulando caídas de contenedores. La disponibilidad mensual no podrá medirse completa antes del 19-dic.
+  - *Decisión de Kelly:* aprueba la propuesta. El catálogo queda en **15 RPS, P95 ≤ 500 ms y P99 ≤ 1 000 ms**. El compromiso conserva P95 ≤ 100 ms y P99 ≤ 250 ms, y su carga de 20 RPS queda por acordar con Jose (P-DON-05, punto 7), porque bajarla solo en DON rompería la coherencia con NFR-RES-01.
+  - *Lección:* el modelo había fijado la carga copiando un NFR de otro contexto en vez de estimarla desde el tamaño del piloto.
+  - *R (Kelly):* el retiro de un lote (RF-DON-08, T7) queda **`Posterior`**. Se ajustaron `requirements.md` y la transición T7 de `domain.md`.
+  - *Método de validación de los NFR (Kelly):* el modelo ofreció agregarlo al NFR (Locust, cronometraje del compromiso, caídas simuladas y la limitación de la disponibilidad mensual). Kelly decidió **no agregarlo por ahora y analizarlo después**. `[PENDIENTE: Kelly, para E2]`
+- **Estado:** cerrada el 29-nov. Siguen abiertos O (RN-13 en `propuesta.md`), P (entorno común de los NFR), P-DON-05 punto 7 (carga con Jose) y el método de validación de los NFR.
+- **Resultado válido y cómo se verificó:**
+  - Una comprobación automática con un script de Python de un solo uso dio:
+    - 40 escenarios, sin IDs duplicados ni huecos;
+    - los 11 requisitos tienen al menos un escenario;
+    - ningún escenario apunta a un requisito inexistente;
+    - las reglas `@RN-` de cada requisito coinciden con su tabla resumen.
+  - Cada criterio de aceptación apunta a escenarios que existen (ESC-DON-01 a 40, sin huecos ni repetidos).
+  - Las fechas de los escenarios de alertas se comprobaron a mano contra el umbral de 5 días y el de 24 horas.
+  - _(falta la auditoría con `rtm-auditor` cuando exista `traceability.csv`, en PL-DON-05)_
+- **Artefactos afectados:** `docs/specs/donations-inventory/requirements.md` (nuevo) y `scenarios.feature` (nuevo)
 
 ## PL-DON-05 — Diagramas Mermaid y RTM del módulo (K-05)
 
