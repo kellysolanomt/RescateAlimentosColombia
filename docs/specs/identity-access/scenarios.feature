@@ -170,7 +170,7 @@ Característica: Identidad y acceso de organizaciones
     Cuando se ofrecen 1200 inicios de sesión a 2 solicitudes por segundo durante 600 segundos
     Entonces el P95 es como máximo 500 ms y el P99 como máximo 1000 ms
     Y al menos 1194 solicitudes obtienen la respuesta esperada
-    Y el reporte identifica el hash de credenciales y sus parámetros sin revelar secretos
+    Y el reporte identifica el algoritmo de hash y sus parámetros sin revelar contraseñas ni hashes de credenciales
 
   @NFR-IAM-02 @RN-01 @ESC-IAM-25
   Escenario: Calcular disponibilidad con sondas ausentes

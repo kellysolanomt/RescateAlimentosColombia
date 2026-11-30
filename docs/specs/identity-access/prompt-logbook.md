@@ -57,3 +57,16 @@
 - **Verificación:** sitios oficiales DANE, copia institucional MinSalud del DNP, EatCloud, Cheaf, ABACO, Olio y texto oficial de Ley 2536 en MinTIC. Contraste de dato/año/unidad y evidencia por alternativa; sin probar portales autenticados.
 - **Límites:** no prueba inexistencia de equivalentes, necesidad comercial ni resultados del piloto. No valida todas las normas ni criterios documentales IAM. Los planes generales conservan el diferencial anterior hasta revisión del equipo; se señala la inconsistencia sin reformular esos acuerdos unilateralmente.
 - **Impacto:** RN-01, requisitos y escenarios IAM sin cambios. La originalidad y el argumento del informe requieren revisión del equipo a partir del hallazgo.
+
+## PL-IAM-05 — Cierre ejecutado y revisión de integración
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-30 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Objetivo / técnica:** rol de responsable IAM con contraste de ramas, ejecución de validadores y revisión por casos reproducibles.
+- **Prompt aplicado:** [texto refinado literal](./prompts/PL-IAM-05.md).
+- **Resultado:** [validación ejecutada](./validacion-e1.md) y [hallazgos de integración/CUM](./revision-integracion.md). main no cambió; PRs de los otros contextos abiertos. Copia temporal examinada sin fusionarlos.
+- **Fallo y corrección reales:** Python 3.14 bloqueado no era el único intérprete; Python 3.12.10 instalado sí funcionó. La creación del venv necesitó ejecución elevada. La instalación de paquetes por herramienta falló y se completó con pip en el venv temporal. quick_validate.py inicialmente falló por cp1252; pasó con -X utf8. No se cambió código de validadores.
+- **Mermaid:** se corrigió el procedimiento de carga del editor, no las fuentes: evitar concatenar diagramas y enviar la configuración serializada. Los dos diagramas generaron SVG y sus etiquetas se comprobaron; revisión de legibilidad para el PDF todavía pendiente.
+- **Comprobaciones:** auditor en IAM 0 errores/20 avisos; copia de cuatro contextos 0 errores/35 avisos, todos por RTM global vacía. Parser aceptó los cuatro archivos; IAM tiene 32 escenarios declarados. Skill válida. Detalles y hashes en validacion-e1.md.
+- **Defecto propio corregido:** ESC-IAM-24 podía interpretarse como registrar hashes de credenciales. Se aclara algoritmo y parámetros sin hashes ni secretos; ID y requisito se conservan.
+- **Revisión CUM:** contrato de fechas desalineado con DON, conteo de soportes confundido con lotes únicos y ambigüedad de publicación exactamente una vez. Se documentan ejemplos y propuestas sin alterar specs de David ni publicar una aprobación.
+- **Límites:** cero errores estructurales no cierra políticas documentales, membresías, suspensión concurrente, snapshots ni decisiones de originalidad. No se midió rendimiento de producto. PR preparado como borrador para revisión, sin merge ni tag.

@@ -150,7 +150,7 @@ No incluir contraseñas, tokens ni documentos completos. Estado y hecho auditabl
 3. Suspensión con reservas, recogidas o recepciones en curso: IAM bloquea nuevas publicaciones/reservas, no ordena cancelaciones ni impide cierres unilateralmente.
 4. Serialización de autorización y operación frente a suspensión; contratos de snapshot con CUM.
 5. Perfil único MVP, gestión de membresías y separación de funciones: propuestas pendientes de revisión del equipo.
-6. Requisitos cuantitativos, BDD y RTM redactados para revisión. Fuentes de [dominio](./domain.mmd) y [proceso](./process.mmd) disponibles; renderizado visual pendiente. Este modelo todavía no tiene cobertura ejecutada de aplicación. La aplicación de domain-modeler al caso común conserva I-IAM-04 y amplía su cobertura negativa mediante ESC-IAM-31/32; ver [evidencia](../../../.opencode/skills/domain-modeler/evidence/caso-1.md).
+6. Requisitos cuantitativos, BDD y RTM redactados para revisión. Fuentes de [dominio](./domain.mmd) y [proceso](./process.mmd) renderizadas en Mermaid Live; [validación de cierre](./validacion-e1.md). Este modelo todavía no tiene cobertura ejecutada de aplicación. La aplicación de domain-modeler al caso común conserva I-IAM-04 y amplía su cobertura negativa mediante ESC-IAM-31/32; ver [evidencia](../../../.opencode/skills/domain-modeler/evidence/caso-1.md).
 
 ## 9. Referencias y alcance de la revisión
 
