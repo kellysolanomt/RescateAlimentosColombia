@@ -4,18 +4,83 @@ Responsable: **Kelly** · Revisor: **Jose** · Estado: borrador para revisión (
 
 Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de `docs/plan/plan-entrega-1.md` (K-01 a K-06). El **objetivo**, la **técnica** y el **prompt inicial** quedan fijados de antemano; los campos **Respuesta obtenida**, **Qué falló o quedó ambiguo**, **Prompt refinado**, **Resultado válido y cómo se verificó** y **Artefactos afectados** se completan al ejecutar cada prompt, en el momento en que se trabaja (no reconstruidos después). Si una entrada necesita más de una vuelta de refinamiento, repite los últimos tres campos tantas veces como iteraciones reales haya.
 
+## Pendientes con otros contextos
+
+| ID | Para | Pendiente | Origen |
+|---|---|---|---|
+| P-DON-01 | **Yeiner (IAM)** | `[PENDIENTE: IAM]` **RN-01 es inconsistente.** `propuesta.md` §7 dice «solo organizaciones verificadas pueden **publicar** o reservar», pero solo define criterios de verificación para receptoras (ESAL, Ley 1990 art. 8 num. 2). `normativa.md` §2 la precisa como «solo **reservan y reciben**». Falta decidir si el **donante** debe estar verificado para publicar y, en ese caso, con qué criterio. DON necesita la respuesta para RF-DON-01 (publicar un lote). | PL-DON-01 |
+| P-DON-02 | Equipo | `[PENDIENTE: equipo]` Si un lote cuya fecha de **duración mínima** («consumir preferentemente antes de», Res. 5109/2005 art. 3) ya pasó puede publicarse (`Posterior`). En el MVP se bloquea igual que el vencimiento (RN-03). | PL-DON-01, `docs/research/fechas-consumo.md` §4 |
+| P-DON-03 | **David (CUM)** | `normativa.md` marca el rotulado como `[POR VERIFICAR]`. DON verificó la **Res. 5109 de 2005** (rotulado, tipos de fecha y productos exentos) en `docs/research/fechas-consumo.md` §3. Sirve para actualizar `normativa.md` y el corpus RAG de la prevalidación, por ejemplo para comparar la leyenda del rótulo con el tipo de fecha declarado. | PL-DON-01 |
+
 ## PL-DON-01 — Reglas de donaciones (K-01)
 
-- **Fecha / autor / herramienta y modelo:** _(completar)_
+- **Fecha / autor / herramienta y modelo:** 29-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
 - **Objetivo:** identificar qué reglas de negocio (`RN-NN`) de `docs/plan/propuesta.md` §7 y `docs/research/normativa.md` aplican a la publicación, vencimiento y categorías de un lote en DON.
 - **Técnica aplicada y por qué:** rol con restricciones + *Chain-of-Thought* corto, con fuentes cerradas. El riesgo principal es alucinar normativa colombiana; forzar "cita primero, razona después" sobre fuentes ya verificadas por el equipo permite auditar cada regla antes de aceptarla, en vez de confiar en el conocimiento general del modelo.
 - **Prompt inicial:**
   > Actúas como analista de reglas de negocio del contexto DON (Donaciones e inventario) de RescateAlimentos Colombia. Usa únicamente estas fuentes: `docs/research/normativa.md` y `docs/plan/propuesta.md` §7. No uses otro conocimiento externo sobre normativa colombiana. Para cada regla que afecte la publicación, el vencimiento o las categorías admitidas de un lote: (1) cita la fuente exacta (norma, artículo o archivo); (2) razona en un paso qué obligación o restricción impone sobre DON; (3) si la regla ya existe (RN-01, RN-03, RN-10), no la reformules, indica solo cómo aplica a DON; (4) si no encuentras fuente para una regla que propones, márcala `[POR VERIFICAR]` en vez de inventarla.
-- **Respuesta obtenida:** _(pegar extracto relevante)_
-- **Qué falló o quedó ambiguo:** _(completar)_
-- **Prompt refinado:** _(completar si hubo una segunda vuelta)_
-- **Resultado válido y cómo se verificó:** _(contra qué se comparó: normativa.md, propuesta.md §7, revisión cruzada)_
-- **Artefactos afectados:** `domain.md` (invariantes), `requirements.md` (reglas enlazadas)
+- **Respuesta obtenida (extracto):**
+  - *Reglas existentes que aplican a DON:*
+    - RN-03: invariante duro al publicar (vencido o categoría no admitida → rechazo). Es decisión de producto, no prohibición legal.
+    - RN-10: alerta preferente que no bloquea la publicación (Ley 1990 art. 8 num. 2).
+    - RN-04: al expirar una reserva se vuelve a evaluar la elegibilidad del lote.
+    - RN-05: los plazos y condiciones son datos del lote.
+    - RN-12: las condiciones de conservación son declaradas por el donante, no certificadas.
+    - RN-09: la publicación no depende de la prevalidación con IA.
+    - RN-02, RN-07 y RN-08: aplican al inventario.
+  - *Candidatas:*
+    - RN-13: el donante declara que el alimento es apto para consumo humano (Ley 1990 art. 8 num. 2).
+    - Datos de rotulado obligatorios: `[POR VERIFICAR]` (Res. 2674/2013).
+    - Categorías aceptadas por cada receptora: `[POR VERIFICAR]` (Ley 2380 art. 5).
+  - *Ambigüedades:* las cuatro de la lista siguiente.
+- **Qué falló o quedó ambiguo:**
+  1. **RN-01 es inconsistente entre fuentes.** Una fuente dice «publicar o reservar»; la otra, «reservar y recibir». No se sabe si el donante debe estar verificado para publicar. → *Decisión de Kelly:* se marca para Yeiner (IAM) como **P-DON-01** (ver «Pendientes con otros contextos»). DON no lo resuelve por su cuenta.
+  2. **RN-10 admite dos lecturas.** La regla dice «al menos 5 días antes del vencimiento», pero el plan de ejecución inicial decía «menos de 5 días → prioritario», que es la lectura contraria. El plan interpretó mal la regla. Además, no estaba definido a quién se alerta. → *Decisión de Kelly:* la alerta va a los **administradores y a los donantes**.
+  3. **«Vencimiento» y «plazo de aprovechamiento» no se distinguen** en el lenguaje ubicuo. → *Hipótesis de Kelly:* depende del tipo de producto y del destino. En alimentos para consumo humano el vencimiento es fijo; si el excedente sirve para compostaje o abono, el plazo es otro. Se pidió una consulta de 10 fuentes académicas con cita verificable → `docs/research/fechas-consumo.md`. Resultado: son datos distintos. Se modela una **fecha límite** con tipo `vencimiento` (inocuidad) o `consumoPreferente` (calidad), y aparte el **plazo de aprovechamiento** (ventana operativa, siempre ≤ fecha límite). El destino compostaje queda fuera del MVP (`Posterior`). Lo de publicar con consumo preferente vencido queda como **P-DON-02**.
+  4. **La lista de categorías admitidas no estaba en las fuentes permitidas.** Solo aparece en `propuesta.md` §5, que el prompt excluía. → *Decisión de Kelly:* se agrega `propuesta.md` §5 a las fuentes. Ojo: §5 **no trae una lista**, solo dice «categorías previamente definidas» y excluye la cadena de frío. La lista concreta debe definirse en `domain.md` de DON.
+- **Prompt refinado (segunda vuelta, mostrado a Kelly y ejecutado el 29-nov):**
+  > Actúas como analista de reglas de negocio del contexto DON (Donaciones e inventario) de RescateAlimentos Colombia. Usa únicamente estas fuentes: `docs/research/normativa.md`, `docs/research/fechas-consumo.md`, `docs/plan/propuesta.md` §5 (alcance y categorías admitidas) y §7 (reglas de negocio). No uses otro conocimiento externo sobre normativa colombiana. Ten en cuenta estas decisiones ya tomadas y no las reabras: (a) la inconsistencia de RN-01 sobre quién publica la resuelve IAM (P-DON-01), así que no la uses para DON; (b) la alerta de RN-10 se dirige a administradores y donantes; (c) el lote tiene una fecha límite con tipo `vencimiento` o `consumoPreferente` y, aparte, un plazo de aprovechamiento menor o igual a esa fecha. Para cada regla que afecte la publicación, el vencimiento o las categorías admitidas de un lote: (1) cita la fuente exacta; (2) razona en un paso qué impone sobre DON; (3) si la regla ya existe, no la reformules, solo indica cómo aplica; (4) si no hay fuente, márcala `[POR VERIFICAR]`. Al final, propone una lista inicial de categorías admitidas para el piloto que respete la exclusión de cadena de frío de §5, y marca cada categoría como propuesta del equipo, no como norma.
+- **Resultado válido y cómo se verificó:**
+  - Primera vuelta: se comparó contra `normativa.md` §1–2 y `propuesta.md` §7. Las citas de ley coinciden con el texto de `normativa.md`.
+  - Fuentes académicas: los metadatos de las 10 se verificaron en la API de Crossref, y el contenido se tomó del resumen o del texto (ver la columna «Verificado» de `fechas-consumo.md`).
+  - Segunda vuelta: se verificó contra el texto oficial de la Res. 5109 de 2005 (ver la tercera iteración).
+- **Respuesta obtenida (segunda vuelta, extracto):**
+  - *Reglas confirmadas:* RN-03, RN-10, RN-04, RN-05, RN-12 y RN-09, con el mismo alcance que en la primera vuelta. Se agrega el invariante «plazo de aprovechamiento ≤ fecha límite» (decisión c).
+  - *Candidatas:*
+    - RN-13: el donante declara que el alimento es apto para consumo humano.
+    - En el MVP el destino es solo el consumo humano (Ley 1990 art. 3).
+    - Datos de rotulado: `[POR VERIFICAR]`.
+    - Categorías aceptadas por cada receptora: `[POR VERIFICAR]`.
+  - *Categorías propuestas:*
+    - CAT-01 Panadería seca
+    - CAT-02 Granos, cereales, harinas y pastas secas
+    - CAT-03 Enlatados y conservas cerradas
+    - CAT-04 Frutas y hortalizas frescas a temperatura ambiente
+    - CAT-05 Snacks y confitería empacados
+    - CAT-06 Bebidas y lácteos UHT cerrados
+    - Excluidas: carnes, pescados, huevos, lácteos refrigerados, congelados, comidas preparadas y cualquier producto que exija refrigeración.
+- **Qué falló o quedó ambiguo (segunda vuelta):**
+  - **A. Las frutas y hortalizas frescas no tienen fecha rotulada**, así que no encajan en la decisión (c), que suponía una fecha límite en todo lote. → *Decisión de Kelly:* el donante declara una **fecha límite estimada**.
+  - **B. RN-10 no decía cómo tratar la fecha de consumo preferente.** La ley habla solo de «fecha de vencimiento». → *Decisión de Kelly:* **el tipo de fecha sí importa**.
+  - **C. Las categorías CAT-06 y los huevos dependen del rotulado colombiano**, que no estaba verificado. → *Decisión de Kelly:* seguir el rotulado de la ley colombiana y buscarlo en la web si no se conoce.
+  - *Error del modelo:* en la primera versión de `fechas-consumo.md` escribió que RN-10 usaba el plazo de aprovechamiento. RN-10 se calcula sobre la fecha límite. Se corrigió en §4.2.
+  - *Decisión de Kelly:* acepta la lista de categorías CAT-01 a CAT-06 y las exclusiones.
+- **Tercera iteración (investigación, no es un prompt nuevo):** búsqueda web del rotulado oficial. Se encontró la **Res. 5109 de 2005** (MinProtección) en el normograma del INVIMA → `fechas-consumo.md` §3. Resultado:
+  - Los nombres del lenguaje ubicuo se alinean con la norma: `consumoPreferente` pasa a llamarse **`duracionMinima`**. Se agrega el tipo **`estimada`** para los productos que el num. 5.6.3 g) exime de fecha (frutas y hortalizas sin pelar, panadería de 24 horas, panela, sal, azúcar, confitería de azúcares) y para los frescos a granel, que quedan fuera del art. 2.
+  - RN-10 por tipo:
+    - `vencimiento`: regla de 5 días, porque es el término de la ley.
+    - `duracionMinima`: regla de 5 días por analogía.
+    - `estimada`: no aplica.
+
+    Las dos últimas fueron propuestas del modelo. *Kelly las confirmó el 29-nov.*
+  - Esto confirma que CAT-01 (en parte), CAT-04 y CAT-05 (en parte) son de fecha `estimada`.
+  - Verificación: la URL oficial se consultó el 2026-11-29. Los extractos se obtuvieron con una herramienta de lectura web y **deben cotejarse con el texto oficial antes del PR**.
+- **Artefactos afectados:**
+  - `docs/research/fechas-consumo.md` (nuevo; §3 rotulado, §4 conclusión).
+  - Pendientes P-DON-01 (para IAM), P-DON-02 (equipo) y P-DON-03 (para CUM).
+  - `domain.md`: invariantes, VO de fecha límite con tipo `vencimiento | duracionMinima | estimada`, plazo de aprovechamiento y categorías CAT-01 a CAT-06.
+  - `requirements.md`: RF-DON-01 y RF-DON-04 (RN-10).
+- **Estado:** cerrada el 29-nov. Quedan abiertos P-DON-01 a P-DON-03 y el cotejo de los extractos de la Res. 5109 con el texto oficial.
 
 ## PL-DON-02 — Modelo de dominio: alimentos, lotes e inventario (K-02)
 
