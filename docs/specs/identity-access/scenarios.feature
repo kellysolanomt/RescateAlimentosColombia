@@ -1,0 +1,218 @@
+# language: es
+Característica: Identidad y acceso de organizaciones
+  Las decisiones de IAM separan identidad, pertenencia y habilitación.
+  Los expedientes son sintéticos; las políticas documentales pendientes no se dan por acordadas.
+
+  @RF-IAM-01 @RN-01 @ESC-IAM-01
+  Escenario: Solicitar organización sin aprobarla
+    Dado el usuario activo "U-01" autenticado y la identificación sintética "ORG-001" no registrada
+    Cuando solicita la organización "Panadería Funza" con perfil "Donante", municipio "Funza" y contacto "contacto@example.test"
+    Entonces se crea una organización "Pendiente"
+    Y no se concede habilitación para publicar ni rol "Administrador"
+
+  @RF-IAM-01  @ESC-IAM-02
+  Escenario: Impedir duplicados concurrentes de correo
+    Dado que no existe el correo "yeiner@example.test"
+    Cuando se procesan simultáneamente dos registros con "yeiner@example.test" y " YEINER@example.test "
+    Entonces existe exactamente un usuario con ese correo normalizado
+    Y una solicitud crea el usuario y la otra informa "CORREO_DUPLICADO" sin sobrescribirlo
+
+  @RF-IAM-01  @ESC-IAM-03
+  Escenario: Rechazar autoasignación administrativa
+    Dado un solicitante sin rol global
+    Cuando registra un usuario solicitando el rol "Administrador"
+    Entonces se rechaza la solicitud con "ROL_NO_ASIGNABLE"
+    Y no se crea una cuenta con ese rol
+
+  @RF-IAM-01  @ESC-IAM-04
+  Escenario: Impedir adhesión por conocer la identificación
+    Dado la organización "O-01" existente y el usuario "U-02" sin membresía
+    Cuando "U-02" intenta registrarse como miembro indicando la identificación de "O-01"
+    Entonces no se crea una membresía activa para "U-02"
+    Y no se crea una organización duplicada
+
+  @RF-IAM-02  @ESC-IAM-05
+  Escenario: Crear sesión con credenciales correctas
+    Dado el usuario "U-01" activo con credenciales válidas
+    Cuando inicia sesión a las "2026-11-30T15:00:00Z"
+    Entonces obtiene una sesión que expira a las "2026-11-30T15:30:00Z"
+    Y la respuesta no contiene contraseña ni hash de credencial
+
+  @RF-IAM-02  @ESC-IAM-06
+  Escenario: No revelar existencia de cuenta en errores
+    Dado una cuenta existente "yeiner@example.test" y un correo inexistente "nadie@example.test"
+    Cuando se intenta iniciar sesión con contraseña incorrecta para ambos correos
+    Entonces ambas respuestas tienen código 401 y mensaje "Credenciales inválidas"
+    Y no se crea ninguna sesión
+
+  @RF-IAM-02  @ESC-IAM-07
+  Escenario: Rechazar sesión en el límite de expiración
+    Dado una sesión que expira a las "2026-11-30T15:30:00Z"
+    Cuando se solicita una operación protegida a las "2026-11-30T15:30:00Z"
+    Entonces se responde 401 sin ejecutar la operación
+
+  @RF-IAM-02  @ESC-IAM-08
+  Escenario: Revocar sesión al cerrarla
+    Dado la sesión vigente "S-01" del usuario "U-01"
+    Cuando "U-01" cierra "S-01" y vuelve a usarla
+    Entonces la nueva operación protegida responde 401
+    Y no se ejecuta la operación protegida
+
+  @RF-IAM-02  @ESC-IAM-09
+  Escenario: Denegar sesión de usuario deshabilitado
+    Dado una sesión sin expirar del usuario "U-01"
+    Y "U-01" fue deshabilitado después de emitirla
+    Cuando usa la sesión para una operación protegida
+    Entonces se responde 401 sin ejecutar la operación
+
+  @RF-IAM-03  @ESC-IAM-10
+  Escenario: Aislar expedientes de organizaciones
+    Dado el usuario "U-01" miembro únicamente de "O-01" sin rol Administrador
+    Cuando consulta el expediente de "O-02"
+    Entonces se responde 403 sin revelar sus documentos
+
+  @RF-IAM-03 @RN-01 @ESC-IAM-11
+  Escenario: Habilitar publicación de donante verificado
+    Dado el usuario activo "U-01" con membresía Donante activa en "O-01"
+    Y "O-01" está "Verificada" con perfil "Donante"
+    Cuando DON consulta la habilitación "PUBLICAR" para "U-01" y "O-01"
+    Entonces IAM devuelve "PERMITIDO" para esa organización y acción
+    Y IAM no modifica ningún lote
+
+  @RF-IAM-03 @RN-01 @ESC-IAM-12
+  Escenario: Denegar publicación de donante pendiente
+    Dado el usuario activo "U-01" miembro Donante activo de "O-01"
+    Y "O-01" está "Pendiente"
+    Cuando DON consulta la habilitación "PUBLICAR"
+    Entonces IAM devuelve "DENEGADO" con motivo "ORGANIZACION_NO_VERIFICADA"
+
+  @RF-IAM-03 @RN-01 @ESC-IAM-13
+  Escenario: Habilitar reserva de receptora verificada
+    Dado el usuario activo "U-02" con membresía Receptora activa en "O-02"
+    Y "O-02" está "Verificada" con perfil "Receptora"
+    Cuando RES consulta la habilitación "RESERVAR"
+    Entonces IAM devuelve "PERMITIDO" con "O-02" e instante de evaluación
+    Y la consulta no compromete inventario
+
+  @RF-IAM-03 @RN-01 @ESC-IAM-14
+  Escenario: Denegar membresía inactiva
+    Dado "O-02" Receptora Verificada y "U-02" activo con membresía inactiva
+    Cuando RES consulta "RESERVAR" para "U-02" en "O-02"
+    Entonces IAM devuelve "DENEGADO" con motivo "SIN_MEMBRESIA"
+
+  @RF-IAM-03 @RN-01 @ESC-IAM-15
+  Escenario: Denegar perfil incompatible
+    Dado "O-01" Donante Verificada y "U-01" con membresía Donante activa
+    Cuando se consulta "RESERVAR" para "U-01" en "O-01"
+    Entonces IAM devuelve "DENEGADO" con motivo "PERFIL_INCOMPATIBLE"
+
+  @RF-IAM-04 @RN-01 @RN-08 @ESC-IAM-16
+  Escenario: Aprobar receptora con evidencias revisadas
+    Dado "O-02" Receptora Pendiente con evidencias sintéticas revisadas de ESAL, objeto social de distribución gratuita y logística certificada
+    Y el administrador "A-01" no es miembro de "O-02"
+    Cuando "A-01" aprueba "O-02" con motivo "Tres criterios revisados" a las "2026-11-30T16:00:00Z"
+    Entonces "O-02" queda "Verificada"
+    Y se conserva la decisión y un evento "OrganizacionVerificada" con actor, fecha UTC y estados anterior y nuevo en la misma transacción
+
+  @RF-IAM-04 @RN-01 @ESC-IAM-17
+  Escenario: Impedir aprobación sin logística certificada
+    Dado "O-02" Receptora Pendiente con ESAL y objeto social revisados pero sin evidencia de logística certificada
+    Cuando un administrador intenta aprobar "O-02"
+    Entonces se informa "EVIDENCIA_INCOMPLETA"
+    Y "O-02" permanece "Pendiente" sin evento "OrganizacionVerificada"
+
+  @RF-IAM-04 @RN-01 @ESC-IAM-18
+  Escenario: Impedir verificación por un miembro ordinario
+    Dado "U-02" miembro de "O-02" sin rol Administrador
+    Cuando "U-02" intenta verificar "O-02"
+    Entonces se responde 403 sin modificar su estado ni emitir "OrganizacionVerificada"
+
+  @RF-IAM-04 @RN-01 @ESC-IAM-19
+  Escenario: Separar revisión de pertenencia
+    Dado el administrador "A-01" también miembro de "O-02" Pendiente
+    Cuando "A-01" intenta aprobar "O-02"
+    Entonces se rechaza con "CONFLICTO_DE_INTERES"
+    Y la organización permanece "Pendiente"
+
+  @RF-IAM-05 @RN-01 @RN-08 @ESC-IAM-20
+  Escenario: Aplicar suspensión pese a sesión previa
+    Dado "U-02" con sesión vigente y membresía Receptora activa en "O-02" Verificada
+    Cuando un administrador confirma su suspensión con motivo "Revisión requerida"
+    Y después RES solicita una nueva habilitación "RESERVAR"
+    Entonces IAM devuelve "DENEGADO" con motivo "ORGANIZACION_NO_VERIFICADA"
+    Y se conserva "OrganizacionSuspendida" con actor, motivo y fecha UTC
+
+  @RF-IAM-05 @RN-01 @ESC-IAM-21
+  Escenario: No conceder permisos al fallar persistencia
+    Dado una sesión validada y PostgreSQL inaccesible al consultar la organización
+    Cuando se solicita habilitación "PUBLICAR"
+    Entonces se devuelve "NO_DISPONIBLE"
+    Y no se devuelve "PERMITIDO" ni se usa una aprobación guardada en la sesión
+
+  @RF-IAM-05 @RN-08 @ESC-IAM-22
+  Escenario: Revertir suspensión si no se registra su evento
+    Dado "O-02" Verificada y un fallo inyectado al persistir el hecho auditable
+    Cuando un administrador intenta suspender "O-02" con motivo "Revisión requerida"
+    Entonces la operación falla sin confirmar la suspensión
+    Y tras revertir la transacción "O-02" sigue "Verificada" sin decisión ni evento parciales
+
+  @NFR-IAM-01  @ESC-IAM-23
+  Escenario: Medir consultas de habilitación a veinte solicitudes por segundo
+    Dado el entorno y datos de NFR-IAM-01 con 60 segundos de calentamiento
+    Cuando se ofrecen 12000 consultas válidas de habilitación a 20 solicitudes por segundo durante 600 segundos
+    Entonces el P95 es como máximo 100 ms y el P99 como máximo 200 ms
+    Y al menos 11940 solicitudes obtienen la respuesta esperada
+    Y el reporte incluye percentiles, solicitudes ausentes, tardías y fallidas
+
+  @NFR-IAM-01  @ESC-IAM-24
+  Escenario: Medir inicio de sesión en prueba separada
+    Dado el entorno de NFR-IAM-01 con credenciales correctas y 60 segundos de calentamiento
+    Cuando se ofrecen 1200 inicios de sesión a 2 solicitudes por segundo durante 600 segundos
+    Entonces el P95 es como máximo 500 ms y el P99 como máximo 1000 ms
+    Y al menos 1194 solicitudes obtienen la respuesta esperada
+    Y el reporte identifica el hash de credenciales y sus parámetros sin revelar secretos
+
+  @NFR-IAM-02 @RN-01 @ESC-IAM-25
+  Escenario: Calcular disponibilidad con sondas ausentes
+    Dado un mes UTC de 30 días con 43200 sondas de habilitación programadas
+    Y 43000 sondas correctas en hasta 2 segundos y 200 fallidas o ausentes
+    Cuando se calcula disponibilidad sin excluir mantenimiento
+    Entonces la disponibilidad es "99,537037 %" redondeada a 6 decimales
+    Y se cumple el objetivo de al menos "99,5 %"
+
+  @NFR-IAM-02 @RN-01 @ESC-IAM-26
+  Escenario: Responder y recuperarse ante caída de PostgreSQL
+    Dado el entorno de NFR-IAM-02 y una cuenta de sonda correctamente autorizada
+    Cuando PostgreSQL deja de responder durante 30 segundos y después vuelve a aceptar consultas
+    Entonces durante la falla cada consulta devuelve 503 y "NO_DISPONIBLE" en hasta 2 segundos
+    Y la primera sonda correcta ocurre en hasta 60 segundos desde la restauración
+    Y se mantienen respuestas correctas durante los 60 segundos siguientes
+
+  @RF-IAM-04 @RN-01 @RN-08 @ESC-IAM-27
+  Escenario: Rechazar expediente dejando motivo auditable
+    Dado "O-02" Receptora Pendiente y "A-01" administrador ajeno a la organización
+    Cuando "A-01" rechaza el expediente con motivo "Falta evidencia de logística certificada"
+    Entonces "O-02" queda "Rechazada"
+    Y se conserva decisión y hecho auditable con motivo, actor e instante UTC en la misma transacción
+    Y no se emite "OrganizacionVerificada"
+
+  @RF-IAM-04 @RN-01 @ESC-IAM-28
+  Escenario: Reenviar expediente rechazado sin autoaprobarlo
+    Dado "O-02" Rechazada y "U-02" miembro activo autorizado a corregir su expediente
+    Cuando "U-02" corrige las evidencias y solicita nueva revisión
+    Entonces "O-02" vuelve a "Pendiente"
+    Y no obtiene habilitación para reservar
+
+  @RF-IAM-05 @RN-01 @ESC-IAM-29
+  Escenario: Denegar publicación tras suspensión confirmada
+    Dado "O-01" Donante cuya suspensión ya fue confirmada
+    Y "U-01" conserva una sesión y membresía Donante activas
+    Cuando DON solicita una nueva habilitación "PUBLICAR"
+    Entonces IAM devuelve "DENEGADO" con motivo "ORGANIZACION_NO_VERIFICADA"
+
+  @NFR-IAM-02 @RN-01 @ESC-IAM-30
+  Escenario: Detectar un mes que incumple disponibilidad
+    Dado un mes UTC de 30 días con 43200 sondas programadas y 217 fallas
+    Cuando se calcula disponibilidad incluyendo sondas ausentes y mantenimiento
+    Entonces el porcentaje es "99,497685 %" redondeado a 6 decimales
+    Y el objetivo de al menos "99,5 %" no se cumple

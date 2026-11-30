@@ -71,7 +71,17 @@ Rol global con asignación controlada, fuera del autorregistro y de las membres�
 | I-IAM-09 | Consulta fallida o estado desconocido nunca equivale a autorización concedida | Contrato RES y comportamiento conservador propuesto para DON |
 | I-IAM-10 | Un administrador no verifica una organización de la que es miembro; se requiere otro administrador | Separación de funciones propuesta, pendiente de revisión |
 
-Estas invariantes expresan reglas de producto o propuestas de diseño; no son afirmaciones de obligaciones jurídicas adicionales. Los RF, escenarios y filas de RTM aún no existen y deberán enlazar estas invariantes al redactarse, sin inventar IDs de cobertura realizada.
+Estas invariantes expresan reglas de producto o propuestas de diseño; no son afirmaciones de obligaciones jurídicas adicionales. La cobertura especificada se encuentra en [requirements.md](./requirements.md), [scenarios.feature](./scenarios.feature) y [traceability.csv](./traceability.csv). Escenarios escritos no equivalen a pruebas ejecutadas.
+
+| Invariantes | Requisitos relacionados |
+|---|---|
+| I-IAM-01, 07 | RF-IAM-01 |
+| I-IAM-02, 03 | RF-IAM-03 |
+| I-IAM-04, 05, 10 | RF-IAM-04 |
+| I-IAM-06 | RF-IAM-04, RF-IAM-05 |
+| I-IAM-08, 09 | RF-IAM-05, NFR-IAM-02 |
+
+La política de sesión propuesta se precisa en RF-IAM-02: expiración absoluta de 30 minutos y revocación al cerrar. Los límites son objetivos de producto sujetos a revisión.
 
 ## 5. Estados de organización
 
@@ -140,7 +150,7 @@ No incluir contraseñas, tokens ni documentos completos. Estado y hecho auditabl
 3. Suspensión con reservas, recogidas o recepciones en curso: IAM bloquea nuevas publicaciones/reservas, no ordena cancelaciones ni impide cierres unilateralmente.
 4. Serialización de autorización y operación frente a suspensión; contratos de snapshot con CUM.
 5. Perfil único MVP, gestión de membresías y separación de funciones: propuestas pendientes de revisión del equipo.
-6. Elaborar requisitos cuantitativos, BDD, RTM y diagramas de IAM; este modelo todavía no tiene cobertura ejecutada.
+6. Requisitos cuantitativos, BDD y RTM ya redactados para revisión; diagramas pendientes. Este modelo todavía no tiene cobertura ejecutada de aplicación.
 
 ## 9. Referencias y alcance de la revisión
 

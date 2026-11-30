@@ -13,3 +13,19 @@
 - **Resultado y verificación:** contraste documental con AGENTS.md, planes y contratos de las tres ramas remotas. El modelo no autoriza autorregistro administrativo, no convierte la IA en certificador y no aplica ESAL al donante. Revisión documental, sin pruebas de aplicación ni validación normativa externa.
 - **Artefactos afectados:** domain.md y este registro; reglas RN-01/RN-08. RF/NFR/BDD/RTM todavía pendientes; no se atribuye cobertura inexistente.
 - **Limitaciones:** requiere revisión de Kelly y acuerdos de integración. No satisface aún la meta de 2–3 iteraciones reales de la entrega.
+
+## PL-IAM-02 — Requisitos, BDD y trazabilidad con revisión incremental
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-30 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Objetivo:** redactar conjuntamente RF/NFR, escenarios y RTM sin convertir propuestas en acuerdos ni metas en mediciones.
+- **Técnica aplicada y motivo:** rol con restricciones, contexto versionado y ejemplo contrastado de etiquetas para distinguir RN-01 de políticas técnicas sin regla global.
+- **Prompt inicial:** [texto literal refinado aplicado](./prompts/PL-IAM-02.md); incluye la solicitud original del usuario y su procedencia.
+- **Respuesta obtenida:** primera salida con 5 RF, 2 NFR, 26 escenarios y 7 filas de RTM. Extracto: «Los ejemplos usan expedientes sintéticos con resultados documentales conocidos; no resuelven esas políticas».
+- **Qué falló o quedó ambiguo:** RF-IAM-04 mencionaba rechazo/reenvío sin escenarios específicos; disponibilidad solo tenía ejemplo que cumple; “tardía” no tenía plazo; el dominio aún decía que RF/BDD/RTM no existían.
+- **Prompt refinado:** [revisión literal aplicada](./prompts/PL-IAM-02-revision.md). Mantener IDs y agregar cobertura faltante; actualizar dominio y delimitar la validación.
+- **Resultado corregido:** ESC-IAM-27 a 30 agregados, referencias actualizadas en requirements.md y traceability.csv, plazo de respuesta esperado de 2 s y dominio enlazado. Los primeros 26 IDs se conservaron. Las propuestas administrativas siguen sujetas a revisión de Kelly.
+- **Validación real:** control estático en PowerShell: 7 requisitos, 30 escenarios, 7 filas RTM, 0 errores. Comprueba unicidad de ESC, requisitos existentes, pasos Dado/Cuando/Entonces, correspondencia bidireccional escenario/RTM, referencias de criterios, reglas de RTM frente a requisitos, reglas globales existentes, tipos/contexto, rutas y enlaces Markdown locales. El editor no informó problemas; git diff --check sin errores de espacios.
+- **Limitación del control:** no es parser Gherkin completo, prueba BDD ejecutada ni auditoría semántica exhaustiva. No se ejecutaron cargas, recuperación ni mediciones de disponibilidad de la aplicación.
+- **Intento del auditor del equipo:** se leyó y extrajo a archivo temporal el script de origin/feature/compliance-traceability, sin incorporarlo ni modificar archivos de David. El intérprete configurado Python 3.14.7 fue bloqueado por una directiva de Control de aplicaciones tanto en ejecución normal como elevada; por ello no hay resultado del auditor. Esta versión es del entorno de herramientas, no cambia Python 3.12 del stack del producto. Reejecutar el auditor en un entorno permitido antes del PR; no usar --write sobre la RTM consolidada, propiedad de Jose.
+- **Artefactos afectados:** [requisitos](./requirements.md), [escenarios](./scenarios.feature), [RTM](./traceability.csv), [dominio](./domain.md) y prompts. IDs RF-IAM-01 a 05, NFR-IAM-01 a 02 y ESC-IAM-01 a 30; reglas RN-01/RN-08.
+- **Pendientes:** política documental y verificación de donantes, membresías, carrera de suspensión y datos históricos para CUM; diagramas, investigación y Skill aún por completar. Esta entrada documenta una revisión real, no una iteración reconstruida.
