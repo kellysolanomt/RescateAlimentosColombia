@@ -219,16 +219,42 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 
 ## PL-DON-05 — Diagramas Mermaid y RTM del módulo (K-05)
 
-- **Fecha / autor / herramienta y modelo:** _(completar)_
-- **Objetivo:** generar el diagrama de dominio y el de proceso de DON, y `traceability.csv`, sin desviarse del `domain.md` ya validado.
-- **Técnica aplicada y por qué:** rol con restricciones, pidiendo el diagrama como *transformación* del `domain.md` ya acordado (no como generación libre). Esto evita que el diagrama contradiga el modelo ya validado por inventar entidades o relaciones nuevas.
-- **Prompt inicial:**
-  > A partir únicamente de mi `domain.md` ya validado de DON (pégalo), genera el diagrama Mermaid de dominio (agregados y relaciones) y el de proceso (publicar → comprometer/consumir/liberar inventario). No agregues entidades, atributos o transiciones que no estén en el `domain.md`; si crees que falta algo, dilo en vez de inventarlo. Luego genera `traceability.csv` con las mismas columnas de `docs/specs/rtm.csv`, con todos los `RF-DON-NN`/`NFR-DON-NN` de `requirements.md` enlazados a sus escenarios `ESC-DON-NN`.
-- **Respuesta obtenida:** _(pegar extracto relevante)_
-- **Qué falló o quedó ambiguo:** _(completar)_
-- **Prompt refinado:** _(completar)_
-- **Resultado válido y cómo se verificó:** _(completar)_
-- **Artefactos afectados:** `*.mmd`, `traceability.csv`
+- **Fecha / autor / herramienta y modelo:** 30-nov-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** generar los diagramas de DON y `traceability.csv` sin desviarse del `domain.md` ni del `requirements.md` ya validados, y verificar el resultado con `rtm-auditor`.
+- **Técnica aplicada y por qué:** rol con restricciones, pidiendo los diagramas como *transformación* de los archivos ya acordados, no como generación libre, para no contradecir el modelo inventando entidades o relaciones. El resultado se verifica con una herramienta determinista, el script de la Skill `rtm-auditor` de David, en vez de confiar en la revisión del propio modelo.
+- **Prompt inicial:** el borrador preparado al inicio se ajustó **antes de ejecutarlo**:
+  - se agregó un tercer diagrama, el de estados del lote, porque con 12 transiciones la máquina de estados se entiende mejor dibujada;
+  - se fijaron los nombres de los archivos siguiendo la convención de CUM;
+  - se pidió ejecutar `rtm-auditor` y reportar su salida **sin corregir**, para dejar la evidencia «esperado vs. observado».
+
+  Kelly lo revisó y aprobó el 30-nov. Texto ejecutado:
+  > A partir únicamente de `docs/specs/donations-inventory/domain.md` y `requirements.md`, genera en esa misma carpeta: (1) `domain-model.mmd`: diagrama de clases Mermaid (`classDiagram`) con los agregados `Lote` y `Donacion`, la entidad `Asignacion`, los Value Objects y los datos de referencia `Categoria`, con sus relaciones y cardinalidades; (2) `lote-estados.mmd`: diagrama de estados Mermaid (`stateDiagram-v2`) del lote con las transiciones T1 a T12 de §3.4, marcando las que son `Posterior`; (3) `process-inventario.mmd`: diagrama de secuencia Mermaid (`sequenceDiagram`) del flujo publicar → comprometer → consumir o liberar, con los participantes Donante, DON, IAM, CUM (prevalidación consultiva y auditoría) y RES, y el `Notificador` para las alertas. Usa los nombres del lenguaje ubicuo tal cual. No agregues entidades, atributos, estados, transiciones ni mensajes que no estén en esas dos fuentes; si crees que falta algo, dilo en vez de inventarlo. (4) `traceability.csv` con las mismas columnas de `docs/specs/rtm.csv` (`id,tipo,descripcion,bounded_context,reglas_negocio,escenarios_bdd,archivo_feature,responsable,estado`). Una fila por cada RF y NFR de `requirements.md`, con reglas y escenarios separados por `;`, responsable Kelly y estado `borrador`; a los `Posterior` agrégales «(Posterior)» en la descripción, como en la matriz de CUM. Al terminar, ejecuta el script de la Skill `rtm-auditor` (`.opencode/skills/rtm-auditor/scripts/audit_rtm.py`, rama `feature/compliance-traceability`) sobre el contexto DON y reporta sus errores y avisos tal como salen, **sin corregirlos todavía**.
+- **Respuesta obtenida (extracto):**
+  - `domain-model.mmd`: 2 agregados, 1 entidad, 6 Value Objects, `Categoria` y 3 enumeraciones, con una nota de I-LOT-3 e I-LOT-5.
+  - `lote-estados.mmd`: T1 a T12, con T7, T9 y T10 marcadas `Posterior`.
+  - `process-inventario.mmd`: publicación (con la prevalidación consultiva en un bloque `opt`), compromiso dentro de la misma transacción, y consumo o liberación, con una nota de P-DON-05.
+  - `traceability.csv`: 11 filas.
+  - **Salida de `rtm-auditor`** (script tomado de `origin/feature/compliance-traceability` y ejecutado desde la raíz del repo, código de salida 1). **1 error y 17 avisos:**
+    - `ERROR RTM_REGLAS_DIFIEREN`: RF-DON-01: RTM ['RN-03', 'RN-05', 'RN-09', 'RN-12'] vs requirements.md ['RN-03', 'RN-05', 'RN-09', 'RN-12', 'RN-13'].
+    - 3 × `AVISO CONTEXTO_SIN_SPECS`: CUM, IAM y RES no tienen specs en `main`.
+    - 3 × `AVISO REGLA_NO_CUBIERTA`: RN-01, RN-06 y RN-11.
+    - 11 × `AVISO CONSOLIDADA_DESACTUALIZADA`: las filas de DON no están en `docs/specs/rtm.csv`.
+- **Qué falló o quedó ambiguo:**
+  - **T. El auditor encontró un error que la revisión del modelo no vio.** En PL-DON-04 el modelo decidió no etiquetar RN-13 (hallazgo O), pero la mencionó dentro de la línea `**Reglas:**` de RF-DON-01. El script lee como reglas todos los `RN-NN` de esa línea, así que concluyó que el requisito declara RN-13 y que la matriz la omite. La comprobación automática de PL-DON-04 no lo detectó porque comparaba contra la tabla resumen y no contra esa línea. → Corrección propuesta: sacar la mención de RN-13 de la línea `**Reglas:**` y llevarla a la justificación. `[PENDIENTE: autorización de Kelly para corregir]`
+  - **U. Los 17 avisos son esperados y no requieren cambios en DON:**
+    - `CONTEXTO_SIN_SPECS`: el trabajo de Jose y David está en sus ramas, sin merge a `main`.
+    - `REGLA_NO_CUBIERTA`: RN-01, RN-06 y RN-11 las cubren IAM, RES y CUM.
+    - `CONSOLIDADA_DESACTUALIZADA`: la matriz consolidada la regenera Jose con `--write` en la ventana de integración (`plan-entrega-1.md`).
+  - **V. Los diagramas no se renderizaron.** Su sintaxis Mermaid no se validó con una herramienta. → Revisarlos en el editor de Mermaid o en la vista previa de GitHub antes del PR.
+  - **W. Kelly encontró un error de sintaxis que el modelo no vio** (30-nov, al revisar los diagramas). En `process-inventario.mmd`, una nota (`Note over RES,DON`) usaba `;` dentro del texto. En los diagramas de secuencia de Mermaid el `;` separa instrucciones, así que la nota se partía en tres y las dos últimas partes no eran válidas.
+    - *Corrección:* se cambiaron los `;` por una frase con comas, también en el comentario de la primera línea.
+    - *Revisión preventiva del resto:* en `domain-model.mmd`, los estereotipos con espacios o tildes (`<<Agregado raíz>>`, `<<Value Object>>`, `<<Dato de referencia>>`) quedaron en una sola palabra: `<<AgregadoRaiz>>`, `<<ValueObject>>` y `<<DatoDeReferencia>>`.
+    - *Lección:* el modelo generó Mermaid sin validarlo y no conocía esa regla del `;`. Validar con una herramienta antes de dar el diagrama por bueno.
+    - *Validación:* el modelo intentó renderizar los tres diagramas con `@mermaid-js/mermaid-cli`, pero la política de permisos del entorno bloqueó la descarga y ejecución del paquete. *Kelly confirmó el 30-nov que los tres diagramas se renderizan correctamente* después de la corrección.
+- **Refinamiento** (directo, autorizado por Kelly el 30-nov): en RF-DON-01 la mención de RN-13 pasó de la línea `**Reglas:**` a la justificación. No se tocó ningún ID.
+- **Resultado válido y cómo se verificó:** `rtm-auditor` pasó de **1 error y 17 avisos** a **0 errores y 17 avisos** (código de salida 0). Los 17 avisos son los esperados del punto U.
+- **Estado:** cerrada el 30-nov. Los diagramas se renderizan (hallazgos V y W resueltos).
+- **Artefactos afectados:** `domain-model.mmd`, `lote-estados.mmd`, `process-inventario.mmd` y `traceability.csv` (nuevos); `requirements.md` (RF-DON-01)
 
 ## PL-DON-06 — Skill `spec-writer` y evidencia (K-06)
 

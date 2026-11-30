@@ -32,8 +32,8 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
   - el donante aceptó la declaración de aptitud para consumo humano (I-LOT-11).
 
   Si alguna falla, el lote sigue en `Borrador` con el motivo del rechazo. La publicación no depende de la prevalidación de CUM (I-LOT-12).
-- **Justificación:** RN-03 es la invariante de producto que impide donar alimentos vencidos o de categorías no admitidas. Lo que declara el donante no es una certificación (RN-12, Ley 1990 art. 18).
-- **Reglas:** RN-03, RN-05, RN-09, RN-12. La regla de la declaración de aptitud es RN-13, todavía candidata (PL-DON-01), y no se etiqueta hasta que el equipo la agregue a `propuesta.md` §7.
+- **Justificación:** RN-03 es la invariante de producto que impide donar alimentos vencidos o de categorías no admitidas. Lo que declara el donante no es una certificación (RN-12, Ley 1990 art. 18). La exigencia de la declaración de aptitud se apoya en una regla candidata (RN-13, PL-DON-01) que no se etiqueta hasta que el equipo la agregue a `propuesta.md` §7.
+- **Reglas:** RN-03, RN-05, RN-09, RN-12.
 - **Prioridad:** MVP.
 - **Criterios de aceptación:** ESC-DON-01 a ESC-DON-07.
 

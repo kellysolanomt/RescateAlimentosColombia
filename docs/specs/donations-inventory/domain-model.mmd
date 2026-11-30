@@ -1,0 +1,124 @@
+%% Modelo de dominio — DON (Donaciones e inventario). Fuente: domain.md §3. Generado con PL-DON-05.
+classDiagram
+  direction LR
+
+  class Donacion {
+    <<AgregadoRaiz>>
+    +id
+    +donante : OrganizacionRef
+    +puntoRecogida : PuntoRecogida
+    +lotes : lista de id de Lote
+    +publicadaEn
+  }
+
+  class Lote {
+    <<AgregadoRaiz>>
+    +id
+    +donacionId
+    +alimento
+    +categoria : CategoriaRef
+    +cantidadTotal : Cantidad
+    +pesoUnitarioKg
+    +fechaLimite : FechaLimite
+    +plazoAprovechamiento
+    +ventanaRecogida : VentanaRecogida
+    +conservacion : CondicionConservacion
+    +declaracion : DeclaracionDonante
+    +cantidadNoAprovechada : Cantidad
+    +estado : EstadoLote
+    +alertado
+    +recordado
+  }
+
+  class Asignacion {
+    <<Entidad>>
+    +id
+    +reservaId
+    +claveIdempotencia
+    +cantidad : Cantidad
+    +cantidadConsumida : Cantidad
+    +estado : EstadoAsignacion
+  }
+
+  class Categoria {
+    <<DatoDeReferencia>>
+    +codigo CAT-NN
+    +nombre
+    +tipoFechaUsual
+  }
+
+  class Cantidad {
+    <<ValueObject>>
+    +valor
+    +unidad
+  }
+
+  class FechaLimite {
+    <<ValueObject>>
+    +fecha
+    +tipo : TipoFechaLimite
+  }
+
+  class VentanaRecogida {
+    <<ValueObject>>
+    +inicio
+    +fin
+  }
+
+  class CondicionConservacion {
+    <<ValueObject>>
+    +texto declarado por el donante
+  }
+
+  class DeclaracionDonante {
+    <<ValueObject>>
+    +aptitudAceptada
+    +por
+    +cuando
+  }
+
+  class PuntoRecogida {
+    <<ValueObject>>
+    +direccion
+    +municipio
+  }
+
+  class TipoFechaLimite {
+    <<enumeration>>
+    vencimiento
+    duracionMinima
+    estimada
+  }
+
+  class EstadoLote {
+    <<enumeration>>
+    Borrador
+    Publicado
+    Agotado
+    Cerrado
+    Vencido
+    Retirado
+  }
+
+  class EstadoAsignacion {
+    <<enumeration>>
+    Comprometida
+    Liberada
+    Consumida
+  }
+
+  Donacion "1" ..> "1..*" Lote : agrupa (referencia por id)
+  Lote "1" *-- "0..*" Asignacion : contiene
+  Lote "0..*" ..> "1" Categoria : categoria admitida
+  Lote *-- Cantidad
+  Lote *-- FechaLimite
+  Lote *-- VentanaRecogida
+  Lote *-- CondicionConservacion
+  Lote *-- DeclaracionDonante
+  Donacion *-- PuntoRecogida
+  Asignacion *-- Cantidad
+  FechaLimite --> TipoFechaLimite
+  Lote --> EstadoLote
+  Asignacion --> EstadoAsignacion
+
+  note for Lote "I-LOT-3: plazoAprovechamiento ≤ fechaLimite\nI-LOT-5: disponible = total − comprometidas − consumidas − no aprovechada ≥ 0"
