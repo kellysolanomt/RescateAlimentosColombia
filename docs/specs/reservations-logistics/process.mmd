@@ -1,0 +1,9 @@
+stateDiagram-v2
+  [*] --> Activa: Verificar receptora y asignar inventario
+  Activa --> Cancelada: Cancelar y liberar asignación
+  Activa --> Expirada: Vencer y liberar asignación
+  Activa --> Recogida: Validar ventana y consumir código
+  Recogida --> Cerrada: Confirmar cantidad y novedad
+  Cancelada --> [*]
+  Expirada --> [*]
+  Cerrada --> [*]
