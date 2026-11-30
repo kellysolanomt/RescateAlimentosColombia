@@ -24,6 +24,7 @@ Responsable: David. Plantilla: `../prompt-logbook.md`.
 - **Qué falló o quedó ambiguo:** la propuesta inicial suponía que la diferenciación era "donación + reservas + trazabilidad". EatCloud ya cubre gran parte de eso, así que el argumento original no se sostenía.
 - **Prompt refinado:** "EatCloud Colombia cómo funciona modelo de negocio costo empresas donantes fundaciones plataforma"
 - **Resultado válido y cómo se verificó:** EatCloud es comercial (licencia por punto de donación y cobro por analítica, según Forbes y El Colombiano). La diferenciación se reformuló: libre acceso + cumplimiento normativo incorporado + donantes pequeños + reservas parciales. Quedan ítems `[POR VERIFICAR]` en el sitio oficial de EatCloud.
+- **Corrección posterior (30-nov, PL-IAM-04):** la conclusión «EatCloud es comercial» era errónea. Salía de notas de prensa, no de la fuente oficial: la página de precios de EatCloud publica un plan Free de $0 (3 donaciones al mes) y una convocatoria abierta a tiendas y hogares. Lo encontró Yeiner al verificar contra la fuente primaria. **Lección:** en PL-CUM-01 se exigió fuente primaria para la normativa, pero no para el competidor; el mismo control debió aplicarse a los dos. La diferenciación se replantea como no equivalencia documentada (`docs/research/originalidad.md`).
 - **Artefactos afectados:** `docs/research/originalidad.md`; `docs/plan/propuesta.md` §10.
 
 ### PL-CUM-03 — Especificación del contexto CUM y auditoría con rtm-auditor
@@ -37,7 +38,7 @@ Responsable: David. Plantilla: `../prompt-logbook.md`.
   1. La auditoría encontró dos requisitos que declaraban una regla sin escenario que la verificara: RF-CUM-05/RN-10 y RF-CUM-07/RN-11 (`.opencode/skills/rtm-auditor/evidence/caso-1.md`). En RF-CUM-05 el escenario usaba un lote a 8 días del vencimiento, así que no podía comprobar RN-10.
   2. ESC-CUM-03 afirmaba que una consulta rechazada queda auditada, pero RF-CUM-02 no lo pedía: el escenario exigía más que el requisito.
 - **Prompt refinado:** no hubo un segundo prompt. El reporte del script sirvió de retroalimentación y el asistente corrigió los escenarios; el defecto 2 lo encontró en la revisión del borrador.
-- **Resultado válido y cómo se verificó:** ESC-CUM-11 usa un vencimiento a 2 días y verifica R-PRE-3/RN-10; ESC-CUM-14 lleva `@RN-11`; RF-CUM-02 incluye el registro de consultas rechazadas. Nueva ejecución de `audit_rtm.py`: 0 errores, sin avisos de cobertura en CUM. **Falta la revisión cruzada de Yeiner.**
+- **Resultado válido y cómo se verificó:** ESC-CUM-11 usa un vencimiento a 2 días y verifica R-PRE-3/RN-10; ESC-CUM-14 lleva `@RN-11`; RF-CUM-02 incluye el registro de consultas rechazadas. Nueva ejecución de `audit_rtm.py`: 0 errores, sin avisos de cobertura en CUM. La revisión cruzada de Yeiner encontró después tres defectos de significado que el script no detecta (PL-CUM-06).
 - **Artefactos afectados:** `docs/specs/compliance-traceability/{domain.md, requirements.md, scenarios.feature, domain-model.mmd, process-prevalidation.mmd, traceability.csv}`; ESC-CUM-11, ESC-CUM-14, RF-CUM-02.
 
 ### PL-CUM-04 — Escenarios de datos inválidos en el soporte (Few-Shot)
