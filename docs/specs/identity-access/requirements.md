@@ -3,7 +3,7 @@
 Responsable: Yeiner · Revisor: Kelly · Fecha: 2026-11-30 · Estado: propuesta para revisión.
 Base: [dominio](./domain.md), [reglas del proyecto](../../plan/propuesta.md) y [plan E1](../../plan/plan-entrega-1.md).
 
-Los criterios siguientes son especificaciones, no pruebas ejecutadas. Documentos aceptados, autoridad certificadora, vigencia y verificación de donantes siguen pendientes según el dominio. Los ejemplos usan expedientes sintéticos con resultados documentales conocidos; no resuelven esas políticas. Los criterios administrativos nuevos son propuestas de IAM sujetas a revisión.
+Los criterios siguientes son especificaciones, no pruebas ejecutadas. Documentos aceptados, autoridad certificadora y vigencia siguen por verificar según el dominio. Para donantes se concreta el mínimo MVP de identidad y representación revisadas por administrador, propuesto por Kelly. Los ejemplos usan expedientes sintéticos con resultados documentales conocidos; no resuelven esas políticas. Los criterios administrativos nuevos son propuestas de IAM sujetas a revisión.
 
 ## RF-IAM-01 — Registrar usuarios y solicitar una organización
 
@@ -21,7 +21,7 @@ Correo: eliminar espacios exteriores y comparar sin distinción de mayúsculas c
 **Reglas:** no aplica.
 **Prioridad:** MVP.
 **Criterios:** ESC-IAM-05 (inicio), ESC-IAM-06 (error uniforme), ESC-IAM-07 (límite exacto), ESC-IAM-08 (revocación), ESC-IAM-09 (usuario deshabilitado).
-Instantes UTC: sesión válida solo si ahora < expiraEn. No usar contraseñas legibles en persistencia, eventos, logs ni respuestas; almacenamiento mediante hash no reversible con sal y biblioteca mantenida, parámetros a definir y medir en E2. Recuperación de contraseña y autenticación multifactor quedan fuera de esta especificación MVP.
+Instantes UTC: sesión válida solo si ahora < expiraEn. No usar contraseñas legibles en persistencia, eventos, logs ni respuestas; almacenamiento mediante hash no reversible con sal y biblioteca mantenida, parámetros a definir y medir en E2. Recuperación de contraseña y autenticación multifactor quedan fuera de esta especificación MVP. La sesión no se renueva automáticamente: al cumplirse 30 minutos, incluso llenando un formulario, se requiere nueva autenticación. Esta es una decisión consciente del MVP; no se garantiza recuperar el formulario. Control de intentos de acceso: RF-IAM-06, Posterior.
 
 ## RF-IAM-03 — Autorizar acciones por usuario y organización
 
@@ -34,12 +34,12 @@ Decisiones de los puertos: PERMITIDO o DENEGADO con códigos del dominio; NO_DIS
 
 ## RF-IAM-04 — Revisar la verificación de organizaciones
 
-**Enunciado:** solo Administrador revisa una organización Pendiente y registra aprobación o rechazo con motivo no vacío, referencias de evidencia, actor e instante. Para Receptora deben constar revisados los tres criterios de RN-01: ESAL constituida, objeto social de distribución gratuita y logística certificada. La falta de alguno impide aprobar. Para Donante se revisan identidad y representación según política por acordar con Kelly; no se exige condición ESAL por analogía.
+**Enunciado:** solo Administrador revisa una organización Pendiente y registra aprobación o rechazo con motivo no vacío, referencias de evidencia, actor e instante. Para Receptora deben constar revisados los tres criterios de RN-01: ESAL constituida, objeto social de distribución gratuita y logística certificada. La falta de alguno impide aprobar. Para Donante, el mínimo MVP es evidencia de identidad del establecimiento y evidencia de representación del usuario, ambas aceptadas por un administrador ajeno. La decisión referencia las dos evidencias con tipo, emisor, fecha y usuario representado; si falta o no se acepta cualquiera, la aprobación devuelve EVIDENCIA_INCOMPLETA y no cambia estado. Documentos específicos admitidos siguen por acordar. No se exige condición ESAL por analogía.
 **Justificación:** revisión humana y separación por perfil (I-IAM-04, 05, 06, 10).
 **Reglas:** RN-01; RN-08.
 **Prioridad:** MVP.
-**Criterios:** ESC-IAM-16 (receptora aprobada), ESC-IAM-17 (logística faltante), ESC-IAM-18 (no administrador), ESC-IAM-19 (conflicto de interés), ESC-IAM-27 (rechazo), ESC-IAM-28 (corrección y reenvío), ESC-IAM-31 (ESAL faltante), ESC-IAM-32 (objeto social faltante).
-Un administrador miembro de la organización no aprueba su propia organización (propuesta de separación de funciones). Rechazar decisión no autorizada no cambia estado ni crea evento de verificación. Aprobación/rechazo se conserva con el hecho auditable en la misma transacción. No hay aprobación automática por IA ni por subir archivos. Rechazada admite corrección y reenvío a Pendiente, sin habilitación automática.
+**Criterios:** ESC-IAM-16 (receptora aprobada), ESC-IAM-17 (logística faltante), ESC-IAM-18 (no administrador), ESC-IAM-19 (conflicto de interés), ESC-IAM-27 (rechazo), ESC-IAM-28 (corrección y reenvío), ESC-IAM-31 (ESAL faltante), ESC-IAM-32 (objeto social faltante), ESC-IAM-33 (donante aprobado), ESC-IAM-34 (identidad de donante faltante), ESC-IAM-35 (representación de donante faltante).
+Un administrador miembro de la organización no aprueba su propia organización (propuesta de separación de funciones). Rechazar decisión no autorizada no cambia estado ni crea evento de verificación. Aprobación/rechazo se conserva con el hecho auditable en la misma transacción; aprobación emite OrganizacionVerificada y rechazo emite OrganizacionRechazada, con el esquema de §7 del dominio. No hay aprobación automática por IA ni por subir archivos. Rechazada admite corrección y reenvío a Pendiente, sin habilitación automática.
 
 ## RF-IAM-05 — Suspender y exponer la habilitación vigente
 
@@ -48,7 +48,16 @@ Un administrador miembro de la organización no aprueba su propia organización 
 **Reglas:** RN-01; RN-08.
 **Prioridad:** MVP.
 **Criterios:** ESC-IAM-20 (suspensión), ESC-IAM-21 (consulta sin persistencia), ESC-IAM-22 (fallo al registrar evento), ESC-IAM-29 (publicación tras suspensión).
-OrganizacionVerificada y OrganizacionSuspendida llevan los campos propuestos en el dominio; ningún secreto ni documento completo. Estado y registro durable del evento cambian juntos; si falla uno, se revierte todo. La entrega a CUM puede reintentarse conservando el idEvento. No afirmar entrega exactamente una vez. No se especifica cancelación de reservas activas ni bloqueo de su recepción: política pendiente con RES. La carrera entre evaluación permitida y operación protegida también queda pendiente; los escenarios validan una suspensión ya confirmada, no afirman resolver esa carrera.
+OrganizacionVerificada, OrganizacionRechazada y OrganizacionSuspendida llevan los campos propuestos en el dominio; ningún secreto ni documento completo. Estado y registro durable del evento cambian juntos; si falla uno, se revierte todo. La entrega a CUM puede reintentarse conservando el idEvento. No afirmar entrega exactamente una vez. No se especifica cancelación de reservas activas ni bloqueo de su recepción: política pendiente con RES. La carrera entre evaluación permitida y operación protegida también queda pendiente; los escenarios validan una suspensión ya confirmada, no afirman resolver esa carrera.
+
+## RF-IAM-06 — Limitar intentos fallidos de autenticación
+
+**Enunciado:** como objetivo Posterior, por pareja (identificador normalizado, dirección de origen), cinco fallos en una ventana móvil de 15 minutos activan un bloqueo temporal de 15 minutos desde el quinto fallo. El quinto intento devuelve el error genérico de credenciales; los siguientes, hasta terminar el bloqueo, devuelven 429 y no crean sesión, incluso con contraseña correcta. Los intentos durante el bloqueo no prolongan su duración. Se aplica también a identificadores inexistentes, sin revelar su existencia.
+**Justificación:** registrar el riesgo de fuerza bruta identificado por David sin afirmar una protección aún implementada. No constituye defensa integral contra ataques distribuidos.
+**Reglas:** no aplica.
+**Prioridad:** Posterior.
+**Criterios:** ESC-IAM-36 (bloqueo), ESC-IAM-37 (fin exacto).
+Este control técnico utiliza marcas temporales y una clave de conteo, sin registrar contraseñas. Tras expirar el bloqueo se descarta ese episodio de fallos y se permite reevaluar credenciales. Una autenticación correcta anterior al quinto fallo reinicia el conteo de esa pareja. Renovación de sesión no está incluida en este requisito.
 
 ## NFR-IAM-01 — Rendimiento de acceso y autorización
 
@@ -66,7 +75,7 @@ Entorno propuesto alineado con DON/RES: Docker Compose, API FastAPI limitada a 2
 **Reglas:** RN-01.
 **Prioridad:** MVP.
 **Criterios:** ESC-IAM-25 (mes de sondas), ESC-IAM-26 (caída y recuperación), ESC-IAM-30 (mes por debajo del objetivo).
-Entorno de recuperación: el mismo de NFR-IAM-01, fallos inyectados con cuentas sintéticas; la verificación de recuperación no debe mutar inventario ni expedientes. En operación: sonda de usuario activo, membresía activa y organización verificada que renueva su sesión antes de expirar; PERMITIDO correcto y ≤ 2 s cuenta como éxito. Sondas ausentes, 5xx, decisión incorrecta o duración > 2 s cuentan como falla; sin excluir mantenimiento. Denominador: todas las sondas programadas del mes UTC. Un mes de 30 días contiene 43200 sondas y permite como máximo 216 fallas. Error de sesión también cuenta como falla. Tras restaurar BD, sondear cada segundo hasta primera respuesta correcta dentro del plazo y verificar continuidad durante 60 s. Las transacciones interrumpidas no dejan estado/evento parcialmente persistidos (RF-IAM-05).
+Entorno de recuperación: el mismo de NFR-IAM-01, fallos inyectados con cuentas sintéticas; la verificación de recuperación no debe mutar inventario ni expedientes. En operación: sonda de usuario activo, membresía activa y organización verificada que obtiene una nueva sesión mediante autenticación antes de expirar; PERMITIDO correcto y ≤ 2 s cuenta como éxito. Sondas ausentes, 5xx, decisión incorrecta o duración > 2 s cuentan como falla; sin excluir mantenimiento. Denominador: todas las sondas programadas del mes UTC. Un mes de 30 días contiene 43200 sondas y permite como máximo 216 fallas. Error de sesión también cuenta como falla. Tras restaurar BD, sondear cada segundo hasta primera respuesta correcta dentro del plazo y verificar continuidad durante 60 s. Las transacciones interrumpidas no dejan estado/evento parcialmente persistidos (RF-IAM-05).
 
 ## Límites y seguimiento
 

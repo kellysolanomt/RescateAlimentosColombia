@@ -10,4 +10,4 @@ Actúa como responsable IAM de Yeiner. Relee AGENTS.md, consulta origin y el est
 
 ## Salidas
 
-[Validación](../validacion-e1.md) y [revisión de integración](../revision-integracion.md). El cierre corrige el estado histórico de los bloqueos sin borrar entradas anteriores.
+[Validación](../validacion-e1.md) y [revisión de integración](https://github.com/kellysolanomt/RescateAlimentosColombia/pull/1#pullrequestreview-6122187731). El cierre corrige el estado histórico de los bloqueos sin borrar entradas anteriores.

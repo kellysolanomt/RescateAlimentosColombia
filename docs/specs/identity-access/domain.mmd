@@ -26,12 +26,17 @@ classDiagram
     }
     class EvidenciaVerificacion {
         evidenciaId
+        tipo
+        emisor
+        fechaEmision
         referenciaDocumento
         resultadoRevision
     }
     class DecisionVerificacion {
         decisionId
         actorId
+        referenciasEvidencia
+        usuarioRepresentadoId
         motivo
         instanteUTC
     }

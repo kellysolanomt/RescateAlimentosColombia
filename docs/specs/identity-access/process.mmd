@@ -3,10 +3,10 @@ flowchart TD
     Pendiente --> Revision["Administrador ajeno revisa expediente - RF-IAM-04"]
     Revision --> Perfil{"Perfil de organizacion"}
     Perfil -->|Receptora| ESAL["Revisar ESAL, objeto social y logistica certificada - RN-01"]
-    Perfil -->|Donante| Donante["Revisar identidad y representacion - politica P-DON-01 pendiente"]
+    Perfil -->|Donante| Donante["Revisar identidad y representacion por administrador - P-DON-01 MVP"]
     ESAL --> Decision{"Decision humana con evidencia y motivo"}
     Donante --> Decision
-    Decision -->|Rechazo registrado| Rechazada["Rechazada y hecho auditable - RN-08"]
+    Decision -->|Rechazo registrado| Rechazada["Rechazada y OrganizacionRechazada - RN-08"]
     Rechazada -->|Correccion y reenvio| Pendiente
     Decision -->|Aprobacion registrada| Verificada["Verificada y OrganizacionVerificada - RN-08"]
     Verificada --> Consulta["Nueva consulta PUBLICAR o RESERVAR - RF-IAM-03"]

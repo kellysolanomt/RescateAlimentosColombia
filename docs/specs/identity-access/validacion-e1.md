@@ -47,7 +47,20 @@ Las fuentes [domain.mmd](./domain.mmd) y [process.mmd](./process.mmd) se cargaro
 ## Pendientes reales
 
 - RTM global y cadena completa de Skills: consolidación coordinada por sus propietarios; cero errores locales no implica entrega global terminada.
-- [Revisión de integración y CUM](./revision-integracion.md): diferencias semánticas que el auditor no detecta.
+- [Revisión de integración y CUM](https://github.com/kellysolanomt/RescateAlimentosColombia/pull/1#pullrequestreview-6122187731): diferencias semánticas que el auditor no detecta.
 - Políticas documentales, membresías y carreras de suspensión siguen abiertas en el dominio. No afirmar que la implementación puede derivarse sin resolverlas.
 - Revisión cruzada de Kelly, revisión del argumento de originalidad y aportes al PDF del Grupo 2.
 - No hay pruebas de aplicación ejecutadas, latencias medidas ni impacto social medido.
+
+## Actualización tras comentarios de Kelly y David
+
+Base de revisión IAM: 52ee3d0; candidata: cambios de PL-IAM-06 en el mismo PR. DON actualizado a 9c701bc, CUM a f34b619, RES conserva d7d64d3. Resultados anteriores se conservan como históricos.
+
+- IAM: 6 RF (5 MVP y 1 Posterior), 2 NFR, 37 escenarios y 8 filas RTM; 32 IDs previos conservados y 5 nuevos.
+- Copia temporal de integración: CUM 10/31/10, DON 11/43/11, IAM 8/37/8 y RES 7/18/7. Total: 36 requisitos, 129 escenarios declarados y 36 filas.
+- Auditor ejecutado: 0 errores / 36 avisos, todos CONSOLIDADA_DESACTUALIZADA. No se modificó la RTM global.
+- Parser Gherkin acepta las cuatro versiones; cuenta escenarios y esquemas excluyendo Antecedentes. La primera salida de inspección contaba hijos del feature e incluía los antecedentes de CUM/DON; el conteo aquí corregido no los incluye.
+- quick_validate.py acepta domain-modeler. Ver [cadena del caso común](../../../.opencode/skills/domain-modeler/evidence/cadena-rn01.md) para revalidación de antes/después y alcance.
+- CUM corrigió los tres hallazgos publicados; no se mantiene el informe local desactualizado como especificación de IAM.
+
+Continúan pendientes documentos admitidos y autoridad/vigencia de receptoras, gestión ampliada de membresías, carrera con suspensión, instante de snapshot y decisión del equipo sobre la suficiencia del argumento de originalidad. El mínimo del donante ya está concretado en MVP; no se marca Posterior.

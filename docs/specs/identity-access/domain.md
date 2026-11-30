@@ -70,6 +70,7 @@ Rol global con asignación controlada, fuera del autorregistro y de las membres�
 | I-IAM-08 | Una organización Suspendida no obtiene autorización para nuevas publicaciones o reservas, aunque la sesión se haya iniciado antes | RN-01 y consulta vigente |
 | I-IAM-09 | Consulta fallida o estado desconocido nunca equivale a autorización concedida | Contrato RES y comportamiento conservador propuesto para DON |
 | I-IAM-10 | Un administrador no verifica una organización de la que es miembro; se requiere otro administrador | Separación de funciones propuesta, pendiente de revisión |
+| I-IAM-11 | La aprobación de un Donante requiere identidad del establecimiento y representación del usuario revisadas y aceptadas por administrador, con referencia a ambas evidencias | Mínimo MVP incorporado tras propuesta de Kelly, P-DON-01 |
 
 Estas invariantes expresan reglas de producto o propuestas de diseño; no son afirmaciones de obligaciones jurídicas adicionales. La cobertura especificada se encuentra en [requirements.md](./requirements.md), [scenarios.feature](./scenarios.feature) y [traceability.csv](./traceability.csv). Escenarios escritos no equivalen a pruebas ejecutadas.
 
@@ -78,6 +79,7 @@ Estas invariantes expresan reglas de producto o propuestas de diseño; no son af
 | I-IAM-01, 07 | RF-IAM-01 |
 | I-IAM-02, 03 | RF-IAM-03 |
 | I-IAM-04, 05, 10 | RF-IAM-04 |
+| I-IAM-11 | RF-IAM-04 / ESC-IAM-33, 34 y 35 |
 | I-IAM-06 | RF-IAM-04, RF-IAM-05 |
 | I-IAM-08, 09 | RF-IAM-05, NFR-IAM-02 |
 
@@ -98,9 +100,9 @@ No hay transición de Suspendida a Verificada sin nueva revisión. Modificación
 
 ### Verificación según perfil
 
-**Receptora:** el plan adopta ESAL legalmente constituida, objeto social de distribución gratuita y logística certificada. IAM registra evidencia y decisión humana; no valida la inocuidad de cada alimento. Documentos aceptados, autoridad competente y criterio de vigencia: `[PENDIENTE: acordar con David y el equipo]`.
+**Receptora:** el plan adopta ESAL legalmente constituida, objeto social de distribución gratuita y logística certificada. IAM registra evidencia y decisión humana; no valida la inocuidad de cada alimento. Cada evidencia conserva tipo, emisor, fecha de emisión y referencia documental, con vigencia cuando corresponda. Documentos aceptados, autoridad competente y criterio de vigencia: `[POR VERIFICAR]`, conforme a la revisión de David; no se presupone qué entidad expide la certificación ni se aprueba sin evidencia revisada.
 
-**Donante:** RN-01 ya exige verificación para publicar. Se propone comprobar identidad del establecimiento y representación del usuario mediante evidencias revisadas por administrador. Lista de documentos, tipos de identificación y mecanismo de comprobación: `[PENDIENTE: P-DON-01, acordar con Kelly]`. No afirmar que requiere condición ESAL ni certificación logística de receptora. No autorizar automáticamente por completar un formulario.
+**Donante — P-DON-01:** se incorpora en MVP el mínimo propuesto por Kelly en la revisión del PR #4: identidad del establecimiento y representación del usuario, ambas revisadas y aceptadas por un Administrador ajeno a la organización. La decisión referencia dos evidencias (una por criterio), su tipo/emisor/fecha y el usuario representado; si falta cualquiera, no puede pasar de Pendiente a Verificada. No se exige ESAL ni certificación logística de receptora al donante. El registro no autoriza publicación automáticamente. La lista concreta de documentos admitidos y tipos de identificación sigue por acordar; cerrar el criterio mínimo no equivale a fijar documentos jurídicos universales. Cobertura: RF-IAM-04 / ESC-IAM-33 a 35.
 
 ## 6. Matriz de permisos MVP propuesta
 
@@ -119,7 +121,7 @@ No hay transición de Suspendida a Verificada sin nueva revisión. Modificación
 
 ### HabilitacionDonante — consumido por DON
 
-Entrada: `usuarioId`, `organizacionId`, `accion=PUBLICAR` y referencia de operación. Respuesta: decisión, código de motivo, identificadores evaluados, estado de organización, versión de autorización e instante de evaluación UTC. Los criterios finales dependen de P-DON-01. No consulta ni modifica lotes.
+Entrada: `usuarioId`, `organizacionId`, `accion=PUBLICAR` y referencia de operación. Respuesta: decisión, código de motivo, identificadores evaluados, estado de organización, versión de autorización e instante de evaluación UTC. El mínimo P-DON-01 se define en §5: identidad y representación revisadas por administrador. DENEGADO significa condición evaluada no cumplida; NO_DISPONIBLE indica imposibilidad técnica de evaluar, sin conceder permiso. No consulta ni modifica lotes.
 
 ### AutorizacionReserva — consumido por RES
 
@@ -135,17 +137,21 @@ La comprobación y la operación protegida deben coordinarse frente a una suspen
 
 ### DatosOrganizacionParaSoporte — consumido por CUM
 
-Propuesta de consulta autorizada de nombre, identificación/NIT cuando aplique y municipio. CUM necesita conservar la foto de la organización al ocurrir la operación: una consulta posterior que solo devuelve datos actuales no garantiza esa propiedad. `[PENDIENTE: acordar snapshot en evento de RES o consulta versionada de IAM]`. No prometer histórico sin definir su persistencia.
+Propuesta de consulta autorizada de nombre, identificación/NIT cuando aplique, municipio, `versionOrganizacion` e instante UTC de consulta. CUM conserva datos y versión juntos. Si se consulta solo la versión actual al emitir, la foto corresponde a emisión, no necesariamente a recepción. Agregar el número de versión no reconstruye un estado pasado. `[PENDIENTE: acordar con CUM/RES si la referencia histórica viaja en RecepcionConfirmada o si IAM permite consultar una versión histórica concreta]`. No declarar resuelta la foto al momento de entrega hasta definir ese contrato y su persistencia.
 
 ### Eventos hacia CUM
 
-Los nombres `OrganizacionVerificada` y `OrganizacionSuspendida` ya aparecen como propuesta en CUM. Carga IAM propuesta: `idEvento`, `versionEsquema`, `organizacionId`, `perfil`, `estadoAnterior`, `estadoNuevo`, `versionOrganizacion`, `actorId`, `ocurridoEnUTC`, `decisionId` y código de motivo. CUM deduplica por `idEvento`.
+Eventos de verificación acordados como contrato propuesto entre IAM y CUM tras la revisión de David: `OrganizacionVerificada`, `OrganizacionSuspendida` y `OrganizacionRechazada`. Este último se registra al rechazar un expediente Pendiente (RF-IAM-04 / ESC-IAM-27), con el mismo esquema que la aprobación. Carga IAM propuesta: `idEvento`, `versionEsquema`, `organizacionId`, `perfil`, `estadoAnterior`, `estadoNuevo`, `versionOrganizacion`, `actorId`, `ocurridoEnUTC`, `decisionId` y código de motivo. CUM deduplica por `idEvento`.
 
-No incluir contraseñas, tokens ni documentos completos. Estado y hecho auditable se conservan en la misma transacción; mecanismo de entrega/outbox y eventos para rechazo, registro y cambios de membresía por acordar con CUM. Reintentar entrega conserva el ID del evento original.
+No incluir contraseñas, tokens ni documentos completos. Estado y hecho auditable se conservan en la misma transacción; mecanismo de entrega/outbox y nombres de eventos adicionales de registro/reenvío por acordar con CUM. Todo cambio de estado conserva su hecho auditable local; cambios de membresía y su flujo de gestión ampliado quedan Posterior, sin omitir control de membresía activa en el MVP. Reintentar entrega conserva el ID del evento original.
+
+### Control de intentos y experiencia de sesión
+
+`Intento de acceso` es una autenticación fallida para una pareja de identificador normalizado y dirección de origen. RF-IAM-06 especifica su control técnico como Posterior; no se presenta como protección implementada del MVP. No es una nueva regla RN global. La sesión MVP tiene 30 minutos absolutos, sin renovación automática: un formulario largo puede requerir autenticarse de nuevo. Guardado de borradores y renovación segura requieren diseño posterior; no se promete conservar formularios por cerrar sesión.
 
 ## 8. Decisiones pendientes y siguientes artefactos
 
-1. P-DON-01: criterios verificables del donante y respuesta contractual con Kelly.
+1. P-DON-01: mínimo MVP incorporado tras propuesta de Kelly; faltan documentos aceptados/tipos de identificación, no la exigencia de verificar identidad y representación.
 2. Documentos admitidos, autoridad y vigencia para receptoras, con David; no completar con supuestos legales.
 3. Suspensión con reservas, recogidas o recepciones en curso: IAM bloquea nuevas publicaciones/reservas, no ordena cancelaciones ni impide cierres unilateralmente.
 4. Serialización de autorización y operación frente a suspensión; contratos de snapshot con CUM.
@@ -157,4 +163,4 @@ No incluir contraseñas, tokens ni documentos completos. Estado y hecho auditabl
 - [Propuesta y RN-01/RN-08](../../plan/propuesta.md), [ajustes](../../plan/ajustes-2026-11-29.md) y [plan E1](../../plan/plan-entrega-1.md).
 - [Base normativa del equipo](../../research/normativa.md): referencia interna, sin nueva verificación jurídica en esta iteración.
 - Contratos leídos en `origin/feature/donations-inventory`, `origin/feature/reservations-logistics` y `origin/feature/compliance-traceability`, no integrados aún en el main local de partida. Sus carpetas no se modificaron.
-- No hay implementación, pruebas de ejecución, métricas medidas ni acuerdos nuevos publicados al equipo.
+- No hay implementación, pruebas de aplicación ni métricas medidas. La presente revisión incorpora propuestas de Kelly/David en IAM; la aprobación formal del PR y los pendientes de integración siguen separados.
