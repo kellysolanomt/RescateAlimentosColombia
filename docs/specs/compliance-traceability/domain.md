@@ -155,7 +155,9 @@ No es un agregado: es una proyección de los soportes `Emitido`.
 
 | Contexto | Evento | Uso en CUM |
 |---|---|---|
-| DON | `LotePublicado`, `LoteModificado`, `LoteRetirado` | Auditoría |
+| DON | `LotePublicado`, `LoteRetirado`, `LoteCerrado`, `LoteVencido`, `InventarioComprometido`, `InventarioLiberado` | Auditoría |
+| DON | `InventarioConsumido` (con la cantidad entregada y la faltante) | Auditoría + indicadores: el faltante no cuenta como alimento no aprovechado |
+| DON | `LoteModificado`, `PlazoExtendido` (`Posterior`) | Auditoría |
 | RES | `ReservaCreada`, `ReservaCancelada`, `ReservaExpirada`, `RecogidaRegistrada` | Auditoría |
 | RES | `RecepcionConfirmada` (con cantidades, novedades, costo de transporte declarado y aceptación del aviso) | Auditoría + emisión del soporte |
 | IAM | `OrganizacionVerificada`, `OrganizacionSuspendida` | Auditoría |
@@ -201,7 +203,7 @@ No es un agregado: es una proyección de los soportes `Emitido`.
 ## 8. Pendientes
 
 - `[PENDIENTE: Kelly]` El lote debe registrar el peso por unidad en kg para calcular `kgRescatados`.
-- `[PENDIENTE: Jose]` Dónde se captura el costo de transporte declarado y la aceptación del aviso de RN-12: propuesta, en la confirmación de recepción (RES), que los envía en `RecepcionConfirmada`.
+- Resuelto con Jose (RF-RES-05): la receptora declara el costo de transporte y acepta el aviso de RN-12 al confirmar la recepción, y RES los envía en `RecepcionConfirmada`.
 - `[PENDIENTE: equipo]` ¿El consecutivo de soportes debe ser sin huecos? ¿El año `AAAA` sale de la fecha de recepción o de la de emisión? (PL-CUM-05)
 - `[PENDIENTE: Kelly]` Lista de categorías admitidas del piloto (R-PRE-2).
 - `[POR VERIFICAR]` Resolución 2674 de 2013: si añade comprobaciones de rotulado a R-PRE (ver `docs/research/normativa.md`).
