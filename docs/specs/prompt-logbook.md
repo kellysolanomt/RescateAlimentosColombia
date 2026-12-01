@@ -23,12 +23,14 @@ cambio ──► domain-modeler ──► spec-writer ──► bdd-validator �
 
 | Skill | Responsable | Entrada | Salida | Evidencia | Estado |
 |---|---|---|---|---|---|
-| `domain-modeler` | Yeiner | Cambio + `domain.md` de los contextos | Delta del modelo y tabla de impacto (RF, ESC, fila RTM) para spec-writer | `evidence/caso-1.md` (RN-01, ESAL), `caso-2.md`, `correcciones.md` | Validada |
+| `domain-modeler` | Yeiner | Cambio + `domain.md` de los contextos | Delta del modelo y tabla de impacto (RF, ESC, fila RTM) para spec-writer | `evidence/caso-1.md` (RN-01, ESAL), `caso-2.md`, `correcciones.md` y `cadena-rn01.md` (caso común por las cuatro Skills) | Validada |
 | `spec-writer` | Kelly | Informe de impacto + `requirements.md` y `.feature` | RF/NFR y escenarios actualizados con IDs conservados | `evidence/caso-1.md` (con copia candidata), `caso-2.md`, `correcciones.md` (C-1 a C-6) | Validada, v2 |
 | `bdd-validator` | Jose | `.feature` y requisitos antes y después | Hallazgos por severidad: etiquetas huérfanas, requisitos sin escenario, cobertura perdida | `evidence/caso-rn-01.md`, `correcciones.md` | Validada |
 | `rtm-auditor` | David | `traceability.csv`, `rtm.csv`, requisitos y `.feature` | Reporte de errores y avisos; RTM actualizada | `scripts/audit_rtm.py` (determinista, solo biblioteca estándar), `evidence/caso-1.md`, `caso-2.md` (5 defectos sembrados), `correcciones.md` | Validada |
 
-Verificación del repositorio integrado (los cuatro contextos, 30-nov): `audit_rtm.py` da **0 errores** sobre 36 requisitos y 129 escenarios. El parser `gherkin-official` acepta los cuatro `.feature`.
+Verificación del repositorio integrado (los cuatro contextos, 30-nov): `audit_rtm.py` da **0 errores y 36 avisos** sobre 36 requisitos y 129 escenarios. Los 36 avisos son `CONSOLIDADA_DESACTUALIZADA`: la RTM global `docs/specs/rtm.csv` aún no refleja los requisitos de los contextos. Cero errores no significa consolidación terminada. El parser `gherkin-official` acepta los cuatro `.feature`.
+
+**Caso común de la cadena.** La precisión de RN-01 (receptoras ESAL con objeto social y logística certificada) se recorrió por las cuatro Skills en `.opencode/skills/domain-modeler/evidence/cadena-rn01.md`, con la entrada, lo esperado y lo observado en cada una. Límite: es una revalidación documental de un cambio ya realizado, hecha por el mismo asistente, no una nueva generación ni una revisión independiente. Queda para la E2 una ejecución prospectiva e independiente de la cadena con un cambio nuevo.
 
 ## 3. Técnicas aplicadas
 

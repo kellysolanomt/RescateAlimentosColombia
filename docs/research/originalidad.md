@@ -7,7 +7,7 @@ Revisión de la base de David del 29-nov; no modifica por sí sola las decisione
 
 Comparación de páginas oficiales accesibles sin iniciar sesión: donación o venta, acceso, actores y evidencia del flujo. Consultas: “EatCloud precios”, “EatCloud donar”, “ABACO donar alimentos”, “Cheaf Colombia”, “Ruta de Donación de Alimentos” y “Olio”. No se probaron aplicaciones ni portales autenticados, ni se entrevistó a sus operadores. Una función no documentada se clasifica como desconocida, no como ausente.
 
-El [enunciado](../../entregas/e1/enunciado/entregable-1-enunciado.md) exige justificar originalidad; esta búsqueda no demuestra inexistencia universal de una solución equivalente. La comparación reduce incertidumbre y permite proponer una delimitación defendible.
+El enunciado del curso exige justificar originalidad; esta búsqueda no demuestra inexistencia universal de una solución equivalente. La comparación reduce incertidumbre y permite proponer una delimitación defendible.
 
 ## 2. Correcciones a la base inicial
 

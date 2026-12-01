@@ -9,7 +9,7 @@ Proyecto final de *Fundamentos de Ingeniería de Software asistida por IA* (UNAL
 - Contexto y alcance: `docs/plan/propuesta.md`
 - Plan general y por entrega: `docs/plan/plan-general.md`, `docs/plan/plan-entrega-1.md`
 - Responsables: `docs/plan/responsabilidades.md`
-- Enunciado vigente: `entregas/e1/enunciado/entregable-1-enunciado.md` (prevalece el PDF de la misma carpeta)
+- El enunciado y el informe de cada entrega son material del curso y no se versionan aquí: este repositorio contiene solo la solución.
 
 **Fase actual: Entrega 1 (especificación).** No hay código de aplicación todavía. El trabajo es DDD, SDD, BDD, RTM, bitácora de prompts y Skills. No generes código de producto salvo que se pida explícitamente.
 
@@ -18,9 +18,6 @@ Proyecto final de *Fundamentos de Ingeniería de Software asistida por IA* (UNAL
 ```text
 AGENTS.md                      # este archivo
 README.md
-entregas/e1/
-  enunciado/                   # PDF oficial + transcripción .md
-  informe/                     # grupo-2-e1.md (fuente) y grupo-2-e1.pdf (compilado)
 docs/
   plan/                        # propuesta, planes y responsabilidades
   research/                    # problema en Colombia, competidores, normativa (con fuentes)
@@ -37,7 +34,7 @@ docs/
 
 Cada carpeta de contexto contiene `domain.md`, `requirements.md`, `scenarios.feature`, diagramas `*.mmd`, `traceability.csv` y `prompt-logbook.md` (ver el README de cada carpeta).
 
-**Propiedad:** cada integrante es dueño de su carpeta de contexto. No edites la carpeta de otro contexto sin que su dueño lo pida; si un cambio te obliga a tocarla, propónlo como nota o PR aparte. Los archivos consolidados (`rtm.csv`, `prompt-logbook.md`, informe) se editan solo por quien los consolida según `docs/plan/plan-entrega-1.md`.
+**Propiedad:** cada integrante es dueño de su carpeta de contexto. No edites la carpeta de otro contexto sin que su dueño lo pida; si un cambio te obliga a tocarla, propónlo como nota o PR aparte. Los archivos consolidados (`rtm.csv`, `prompt-logbook.md`) se editan solo por quien los consolida según `docs/plan/plan-entrega-1.md`.
 
 ## 3. Lenguaje ubicuo base
 
