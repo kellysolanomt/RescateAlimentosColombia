@@ -1,0 +1,25 @@
+%% Proceso — prevalidación de un lote (RF-CUM-04, RF-CUM-05) y soporte de la entrega (RF-CUM-03)
+flowchart TD
+    A([Donante prepara el lote en borrador - DON]) --> B[DON solicita prevalidación a CUM<br/>puerto PrevalidadorDonaciones]
+    B --> C[Reglas deterministas R-PRE-1..4<br/>siempre, I-PRE-2]
+    C --> D{¿IA habilitada y<br/>cortocircuito cerrado?}
+    D -- No --> R[Estado Degradada, modo Reglas<br/>motivo registrado - RN-09]
+    D -- Sí --> E[Agente LangGraph en el servidor]
+    E --> F[GenAI: extraer datos de la etiqueta<br/>si hay imagen]
+    F --> G[MCP solo lectura:<br/>consultar_categorias_admitidas<br/>consultar_lote_borrador]
+    G --> H[RAG: buscar_requisitos_normativos<br/>pgvector, corpus vigente]
+    H --> I[Proponer hallazgos con cita]
+    I --> J{¿Salida válida según el esquema<br/>y en menos de 20 s?}
+    J -- No --> R
+    J -- Sí --> K[Descartar hallazgos sin cita del corpus<br/>y contarlos en la traza - I-PRE-3]
+    K --> L[Estado Completada, modo IA]
+    L --> M[Resultado al donante:<br/>hallazgos + datos extraídos por confirmar<br/>sin aprobado ni rechazado - I-PRE-1]
+    R --> M
+    M --> N{¿El donante confirma o<br/>corrige los datos?}
+    N --> O[DON aplica sus invariantes - RN-03<br/>y publica o rechaza]
+    O --> P[RES: reserva, recogida directa<br/>y confirmación de recepción]
+    P --> Q[CUM recibe RecepcionConfirmada]
+    Q --> S{¿Ya hay soporte Emitido<br/>para la entrega?}
+    S -- Sí --> T[No se emite otro - RN-07]
+    S -- No --> U[Emitir SoporteDonacion<br/>con costo de transporte y aviso RN-12]
+    U --> V[(Auditoría encadenada<br/>e indicadores)]
