@@ -1,1 +1,37 @@
 id,tipo,descripcion,bounded_context,reglas_negocio,escenarios_bdd,archivo_feature,responsable,estado
+RF-CUM-01,RF,Registrar en auditoría las operaciones de los demás contextos,CUM,RN-07;RN-08,ESC-CUM-01;ESC-CUM-02,docs/specs/compliance-traceability/scenarios.feature,David,borrador
+RF-CUM-02,RF,Consultar el historial auditable y verificar su integridad,CUM,RN-08,ESC-CUM-03;ESC-CUM-04,docs/specs/compliance-traceability/scenarios.feature,David,borrador
+RF-CUM-03,RF,Emitir el soporte de donación de cada entrega cerrada,CUM,RN-06;RN-07;RN-11;RN-12,ESC-CUM-05;ESC-CUM-06;ESC-CUM-07;ESC-CUM-19;ESC-CUM-20;ESC-CUM-21;ESC-CUM-22;ESC-CUM-23;ESC-CUM-24;ESC-CUM-25;ESC-CUM-26;ESC-CUM-27;ESC-CUM-28;ESC-CUM-29;ESC-CUM-31,docs/specs/compliance-traceability/scenarios.feature,David,borrador
+RF-CUM-04,RF,Prevalidar un lote con IA (GenAI + agente + RAG + MCP),CUM,RN-03;RN-10;RN-12,ESC-CUM-08;ESC-CUM-09;ESC-CUM-10,docs/specs/compliance-traceability/scenarios.feature,David,borrador
+RF-CUM-05,RF,Prevalidar con reglas deterministas cuando la IA no está disponible,CUM,RN-03;RN-09;RN-10,ESC-CUM-11;ESC-CUM-12;ESC-CUM-30,docs/specs/compliance-traceability/scenarios.feature,David,borrador
+RF-CUM-06,RF,Calcular indicadores simples de impacto,CUM,RN-11,ESC-CUM-13,docs/specs/compliance-traceability/scenarios.feature,David,borrador
+RF-CUM-07,RF,Anular y reemitir un soporte de donación (Posterior),CUM,RN-08;RN-11,ESC-CUM-14,docs/specs/compliance-traceability/scenarios.feature,David,borrador
+NFR-CUM-01,NFR,Desempeño y disponibilidad de la prevalidación,CUM,RN-09,ESC-CUM-15;ESC-CUM-16,docs/specs/compliance-traceability/scenarios.feature,David,borrador
+NFR-CUM-02,NFR,"Desempeño, durabilidad y recuperación de la auditoría",CUM,RN-08,ESC-CUM-17,docs/specs/compliance-traceability/scenarios.feature,David,borrador
+NFR-CUM-03,NFR,Calidad verificable de la IA,CUM,RN-12,ESC-CUM-18,docs/specs/compliance-traceability/scenarios.feature,David,borrador
+RF-DON-01,RF,Publicar un lote,DON,RN-03;RN-05;RN-09;RN-12,ESC-DON-01;ESC-DON-02;ESC-DON-03;ESC-DON-04;ESC-DON-05;ESC-DON-06;ESC-DON-07,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
+RF-DON-02,RF,Comprometer inventario para una reserva,DON,RN-02;RN-05;RN-07;RN-08,ESC-DON-08;ESC-DON-09;ESC-DON-10;ESC-DON-11;ESC-DON-12;ESC-DON-13,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
+RF-DON-03,RF,Liberar inventario de una reserva cancelada o expirada,DON,RN-04;RN-07;RN-08,ESC-DON-14;ESC-DON-15;ESC-DON-16;ESC-DON-17,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
+RF-DON-04,RF,Consumir inventario al registrar una recogida,DON,RN-07;RN-08,ESC-DON-18;ESC-DON-19;ESC-DON-20;ESC-DON-41;ESC-DON-42,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
+RF-DON-05,RF,Consultar el catálogo con filtros y prioridad por fecha límite,DON,RN-05;RN-10,ESC-DON-21;ESC-DON-22,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
+RF-DON-06,RF,Alertar y avisar sobre lotes próximos a vencer o cerrados,DON,RN-07;RN-08;RN-10,ESC-DON-23;ESC-DON-24;ESC-DON-25;ESC-DON-26;ESC-DON-27;ESC-DON-28;ESC-DON-29,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
+RF-DON-07,RF,Cerrar y vencer lotes,DON,RN-03;RN-05;RN-08,ESC-DON-30;ESC-DON-31;ESC-DON-32,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
+RF-DON-08,RF,Retirar un lote (Posterior),DON,RN-08,ESC-DON-33;ESC-DON-43,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
+RF-DON-09,RF,Extender el plazo de aprovechamiento (Posterior),DON,RN-03;RN-05,ESC-DON-34;ESC-DON-35,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
+NFR-DON-01,NFR,Desempeño del catálogo y del compromiso de inventario,DON,RN-02,ESC-DON-36;ESC-DON-37,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
+NFR-DON-02,NFR,Disponibilidad y tolerancia a fallos del inventario y las notificaciones,DON,RN-02;RN-07;RN-08,ESC-DON-38;ESC-DON-39;ESC-DON-40,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
+RF-IAM-01,RF,Registrar usuarios y solicitar organización,IAM,RN-01,ESC-IAM-01;ESC-IAM-02;ESC-IAM-03;ESC-IAM-04,docs/specs/identity-access/scenarios.feature,Yeiner,Especificado
+RF-IAM-02,RF,Autenticar y revocar sesiones,IAM,,ESC-IAM-05;ESC-IAM-06;ESC-IAM-07;ESC-IAM-08;ESC-IAM-09,docs/specs/identity-access/scenarios.feature,Yeiner,Especificado
+RF-IAM-03,RF,Autorizar por usuario y organización,IAM,RN-01,ESC-IAM-10;ESC-IAM-11;ESC-IAM-12;ESC-IAM-13;ESC-IAM-14;ESC-IAM-15,docs/specs/identity-access/scenarios.feature,Yeiner,Especificado
+RF-IAM-04,RF,Revisar verificación por perfil,IAM,RN-01;RN-08,ESC-IAM-16;ESC-IAM-17;ESC-IAM-18;ESC-IAM-19;ESC-IAM-27;ESC-IAM-28;ESC-IAM-31;ESC-IAM-32;ESC-IAM-33;ESC-IAM-34;ESC-IAM-35,docs/specs/identity-access/scenarios.feature,Yeiner,Especificado
+RF-IAM-05,RF,Suspender y consultar habilitación vigente,IAM,RN-01;RN-08,ESC-IAM-20;ESC-IAM-21;ESC-IAM-22;ESC-IAM-29,docs/specs/identity-access/scenarios.feature,Yeiner,Especificado
+RF-IAM-06,RF,Limitar intentos fallidos de autenticación,IAM,,ESC-IAM-36;ESC-IAM-37,docs/specs/identity-access/scenarios.feature,Yeiner,Especificado
+NFR-IAM-01,NFR,Rendimiento de acceso y autorización,IAM,,ESC-IAM-23;ESC-IAM-24,docs/specs/identity-access/scenarios.feature,Yeiner,Especificado
+NFR-IAM-02,NFR,Disponibilidad y recuperación,IAM,RN-01,ESC-IAM-25;ESC-IAM-26;ESC-IAM-30,docs/specs/identity-access/scenarios.feature,Yeiner,Especificado
+RF-RES-01,RF,Reserva parcial por receptora verificada,RES,RN-01;RN-02;RN-05;RN-08,ESC-RES-01;ESC-RES-02,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
+RF-RES-02,RF,Concurrencia y reintentos,RES,RN-02;RN-07;RN-08,ESC-RES-03;ESC-RES-04;ESC-RES-05,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
+RF-RES-03,RF,Cancelación y expiración,RES,RN-04;RN-05;RN-08,ESC-RES-06;ESC-RES-07;ESC-RES-08,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
+RF-RES-04,RF,Recogida directa,RES,RN-05;RN-07;RN-08,ESC-RES-09;ESC-RES-10;ESC-RES-11,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
+RF-RES-05,RF,Confirmación de recepción,RES,RN-06;RN-07;RN-08;RN-11;RN-12,ESC-RES-12;ESC-RES-13;ESC-RES-14;ESC-RES-18,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
+NFR-RES-01,NFR,Rendimiento de reservas,RES,RN-02,ESC-RES-15,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
+NFR-RES-02,NFR,Disponibilidad y recuperación,RES,RN-02;RN-07;RN-08,ESC-RES-16;ESC-RES-17,docs/specs/reservations-logistics/scenarios.feature,Jose,Especificado
