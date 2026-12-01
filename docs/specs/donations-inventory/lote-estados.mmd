@@ -1,0 +1,27 @@
+%% Estados y transiciones del Lote — DON. Fuente: domain.md §3.4 (T1 a T12). Generado con PL-DON-05.
+stateDiagram-v2
+  [*] --> Borrador
+  Borrador --> Publicado : T1 publicar
+  Publicado --> Publicado : T3 comprometer (queda disponible)
+  Publicado --> Agotado : T2 comprometer (disponible = 0)
+  Agotado --> Publicado : T4 liberar (lote elegible)
+  Publicado --> Cerrado : T5 se cumple el plazo
+  Agotado --> Cerrado : T5 se cumple el plazo (quedan unidades sin consumir)
+  Agotado --> [*] : T6 se cumple el plazo (todo consumido)
+  Publicado --> Retirado : T7 retirar (Posterior)
+  Cerrado --> Cerrado : T8 liberar (vuelve al disponible sin ofrecerse)
+  Cerrado --> Publicado : T9 extender plazo (Posterior)
+  Publicado --> Publicado : T10 extender plazo (Posterior)
+  Agotado --> Agotado : T10 extender plazo (Posterior)
+  Cerrado --> Vencido : T11 pasa la fecha límite
+  Publicado --> Vencido : T11 pasa la fecha límite (plazo = fecha límite)
+  Agotado --> Vencido : T11 pasa la fecha límite (plazo = fecha límite)
+  Vencido --> Vencido : T12 liberar (a no aprovechada)
+  Retirado --> Retirado : T12 liberar (a no aprovechada)
+  Vencido --> [*]
+  Retirado --> [*]
+
+  note right of Cerrado
+    No es final: pasa a Vencido con la fecha límite
+    (y a Publicado con la extensión, Posterior)
+  end note

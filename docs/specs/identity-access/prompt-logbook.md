@@ -1,0 +1,86 @@
+# Bitácora de IAM — Yeiner
+
+## PL-IAM-01 — Modelado inicial y habilitación por perfil
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-30 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Objetivo:** producir el primer modelo IAM respetando responsabilidades y contratos de DON, RES y CUM.
+- **Técnica aplicada y por qué:** rol con restricciones y contexto del repositorio; separar reglas adoptadas de decisiones pendientes evita convertir supuestos en acuerdos.
+- **Prompt inicial:** reformulación preparada por el asistente, conservada literalmente y aplicada en [prompts/PL-IAM-01.md](./prompts/PL-IAM-01.md). La autorización original del usuario también se conserva allí.
+- **Respuesta obtenida:** [domain.md](./domain.md), salida completa. Extracto: «La autenticación identifica al usuario; la autorización combina usuario activo, membresía, rol, organización titular y verificación vigente».
+- **Ambigüedades encontradas en las entradas:** RN-01 exige verificación al publicar, pero DON deja P-DON-01 abierto; los criterios de receptora no definen los del donante. RES exige estado vigente, pero no resuelve la carrera con una suspensión. CUM necesita datos históricos, no solo una consulta de datos actuales.
+- **Tratamiento aplicado:** conservar la exigencia de RN-01 y marcar los criterios del donante como pendientes; separar perfiles; documentar concurrencia y foto histórica como contratos por acordar. No se modificaron specs ajenas.
+- **Prompt refinado posterior:** no hubo segunda ejecución en esta entrada. No se simula una iteración ni un defecto de salida inexistente. La siguiente revisión, cuando ocurra, conservará su prompt y resultado real.
+- **Resultado y verificación:** contraste documental con AGENTS.md, planes y contratos de las tres ramas remotas. El modelo no autoriza autorregistro administrativo, no convierte la IA en certificador y no aplica ESAL al donante. Revisión documental, sin pruebas de aplicación ni validación normativa externa.
+- **Artefactos afectados:** domain.md y este registro; reglas RN-01/RN-08. RF/NFR/BDD/RTM todavía pendientes; no se atribuye cobertura inexistente.
+- **Limitaciones:** requiere revisión de Kelly y acuerdos de integración. No satisface aún la meta de 2–3 iteraciones reales de la entrega.
+
+## PL-IAM-02 — Requisitos, BDD y trazabilidad con revisión incremental
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-30 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Objetivo:** redactar conjuntamente RF/NFR, escenarios y RTM sin convertir propuestas en acuerdos ni metas en mediciones.
+- **Técnica aplicada y motivo:** rol con restricciones, contexto versionado y ejemplo contrastado de etiquetas para distinguir RN-01 de políticas técnicas sin regla global.
+- **Prompt inicial:** [texto literal refinado aplicado](./prompts/PL-IAM-02.md); incluye la solicitud original del usuario y su procedencia.
+- **Respuesta obtenida:** primera salida con 5 RF, 2 NFR, 26 escenarios y 7 filas de RTM. Extracto: «Los ejemplos usan expedientes sintéticos con resultados documentales conocidos; no resuelven esas políticas».
+- **Qué falló o quedó ambiguo:** RF-IAM-04 mencionaba rechazo/reenvío sin escenarios específicos; disponibilidad solo tenía ejemplo que cumple; “tardía” no tenía plazo; el dominio aún decía que RF/BDD/RTM no existían.
+- **Prompt refinado:** [revisión literal aplicada](./prompts/PL-IAM-02-revision.md). Mantener IDs y agregar cobertura faltante; actualizar dominio y delimitar la validación.
+- **Resultado corregido:** ESC-IAM-27 a 30 agregados, referencias actualizadas en requirements.md y traceability.csv, plazo de respuesta esperado de 2 s y dominio enlazado. Los primeros 26 IDs se conservaron. Las propuestas administrativas siguen sujetas a revisión de Kelly.
+- **Validación real:** control estático en PowerShell: 7 requisitos, 30 escenarios, 7 filas RTM, 0 errores. Comprueba unicidad de ESC, requisitos existentes, pasos Dado/Cuando/Entonces, correspondencia bidireccional escenario/RTM, referencias de criterios, reglas de RTM frente a requisitos, reglas globales existentes, tipos/contexto, rutas y enlaces Markdown locales. El editor no informó problemas; git diff --check sin errores de espacios.
+- **Limitación del control:** no es parser Gherkin completo, prueba BDD ejecutada ni auditoría semántica exhaustiva. No se ejecutaron cargas, recuperación ni mediciones de disponibilidad de la aplicación.
+- **Intento del auditor del equipo:** se leyó y extrajo a archivo temporal el script de origin/feature/compliance-traceability, sin incorporarlo ni modificar archivos de David. El intérprete configurado Python 3.14.7 fue bloqueado por una directiva de Control de aplicaciones tanto en ejecución normal como elevada; por ello no hay resultado del auditor. Esta versión es del entorno de herramientas, no cambia Python 3.12 del stack del producto. Reejecutar el auditor en un entorno permitido antes del PR; no usar --write sobre la RTM consolidada, propiedad de Jose.
+- **Artefactos afectados:** [requisitos](./requirements.md), [escenarios](./scenarios.feature), [RTM](./traceability.csv), [dominio](./domain.md) y prompts. IDs RF-IAM-01 a 05, NFR-IAM-01 a 02 y ESC-IAM-01 a 30; reglas RN-01/RN-08.
+- **Pendientes:** política documental y verificación de donantes, membresías, carrera de suspensión y datos históricos para CUM; diagramas, investigación y Skill aún por completar. Esta entrada documenta una revisión real, no una iteración reconstruida.
+
+## PL-IAM-03 — Diagramas y aplicación de domain-modeler
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-30 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Objetivo y técnica:** rol DDD con restricciones de propiedad y comparación sobre base versionada para analizar cambios incrementales.
+- **Prompt aplicado:** [texto literal refinado](./prompts/PL-IAM-03.md), con procedencia de la solicitud del usuario.
+- **Respuesta obtenida:** fuentes [domain.mmd](./domain.mmd), [process.mmd](./process.mmd) y [domain-modeler](../../../.opencode/skills/domain-modeler/SKILL.md).
+- **Aplicaciones reales de la Skill:** [caso común](../../../.opencode/skills/domain-modeler/evidence/caso-1.md) y [entrada ambigua sintética](../../../.opencode/skills/domain-modeler/evidence/caso-2.md). Ambas realizadas por el mismo asistente, no por evaluador independiente. Sus entradas y salidas se conservan en esos archivos.
+- **Defecto observado:** el dominio y RF-IAM-04 ya incorporaban los tres criterios de receptoras; faltaban negativos independientes para ausencia de ESAL y de objeto social. No se generó otro RF ni se alteró la regla.
+- **Refinamiento aplicado:** conservar modelo e IDs, incorporar ESC-IAM-31/32 y referencias en RF-IAM-04/RTM. La entrada del caso común y la aplicación del delta están documentadas en caso-1. No hubo segunda versión corregida de la Skill; el hallazgo fue de cobertura de las specs.
+- **Comprobación:** 7 requisitos, 32 escenarios y 7 filas RTM; 0 errores en control estático de unicidad y referencias escenario/requisito/RTM/criterio. Frontmatter y enlaces de la Skill comprobados. Editor sin errores; diff sin errores de espacios. Los dos nuevos escenarios mantienen RF-IAM-04 y RN-01.
+- **Mermaid:** revisión de composición de Organización, referencia de Membresía a Usuario, estados y decisiones por perfil. Los puntos de integración abiertos se muestran como pendientes. No se detectaron node/npm/mmdc en PATH; no se ejecutó motor Mermaid ni revisión visual renderizada.
+- **Límites:** quick_validate.py y auditor Python no ejecutados en este bloque por la restricción ya observada del intérprete. No se ejecutó la cadena completa de Skills ni pruebas de producto. La evidencia no equivale a métricas medidas o aprobación del equipo.
+- **Artefactos afectados:** dominio, dos diagramas, RF-IAM-04, ESC-IAM-31/32, fila RF-IAM-04 de RTM, Skill/evidence y este registro. Contextos ajenos y archivos consolidados sin cambios.
+
+## PL-IAM-04 — Problema colombiano y diferenciación contrastada
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-30 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Objetivo / técnica:** investigación guiada por fuentes primarias, rol con restricciones y contraste de supuestos del documento inicial.
+- **Prompt aplicado:** [literal refinado y procedencia](./prompts/PL-IAM-04.md).
+- **Entrada revisada:** base de originalidad de David del 29-nov y responsabilidades Y-01/Y-02. Se releyó la guía de Skills; este bloque investiga, no ejecuta otra fase de la cadena.
+- **Respuesta obtenida:** [problema colombiano](../../research/problema-colombia.md) y [comparación revisada](../../research/originalidad.md), con enlaces y consulta 2026-11-30.
+- **Hallazgos reales:** EatCloud publica opción gratuita limitada y registro para pequeños actores; la descripción anterior de acceso exclusivamente pago y grandes empresas no se sostiene. DANE ofrece información PDA posterior a 2016, con alcance distinto. ABACO tiene canal de donación de productos; no se inspeccionaron sus sistemas internos.
+- **Corrección aplicada:** retirar exclusividades no demostradas en la comparación, conservar datos DNP como históricos e incorporar FIES 2025 con unidad hogares. Olio se incluye como referente internacional sin confirmar operación local. La Ruta queda con estado operativo por verificar.
+- **Refinamiento posterior:** no hubo otro prompt ni otra ejecución en esta entrada; la corrección provino del contraste de la base con las fuentes.
+- **Verificación:** sitios oficiales DANE, copia institucional MinSalud del DNP, EatCloud, Cheaf, ABACO, Olio y texto oficial de Ley 2536 en MinTIC. Contraste de dato/año/unidad y evidencia por alternativa; sin probar portales autenticados.
+- **Límites:** no prueba inexistencia de equivalentes, necesidad comercial ni resultados del piloto. No valida todas las normas ni criterios documentales IAM. Los planes generales conservan el diferencial anterior hasta revisión del equipo; se señala la inconsistencia sin reformular esos acuerdos unilateralmente.
+- **Impacto:** RN-01, requisitos y escenarios IAM sin cambios. La originalidad y el argumento del informe requieren revisión del equipo a partir del hallazgo.
+
+## PL-IAM-05 — Cierre ejecutado y revisión de integración
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-30 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Objetivo / técnica:** rol de responsable IAM con contraste de ramas, ejecución de validadores y revisión por casos reproducibles.
+- **Prompt aplicado:** [texto refinado literal](./prompts/PL-IAM-05.md).
+- **Resultado:** [validación ejecutada](./validacion-e1.md) y [hallazgos de integración/CUM](https://github.com/kellysolanomt/RescateAlimentosColombia/pull/1#pullrequestreview-6122187731). main no cambió; PRs de los otros contextos abiertos. Copia temporal examinada sin fusionarlos.
+- **Fallo y corrección reales:** Python 3.14 bloqueado no era el único intérprete; Python 3.12.10 instalado sí funcionó. La creación del venv necesitó ejecución elevada. La instalación de paquetes por herramienta falló y se completó con pip en el venv temporal. quick_validate.py inicialmente falló por cp1252; pasó con -X utf8. No se cambió código de validadores.
+- **Mermaid:** se corrigió el procedimiento de carga del editor, no las fuentes: evitar concatenar diagramas y enviar la configuración serializada. Los dos diagramas generaron SVG y sus etiquetas se comprobaron; revisión de legibilidad para el PDF todavía pendiente.
+- **Comprobaciones:** auditor en IAM 0 errores/20 avisos; copia de cuatro contextos 0 errores/35 avisos, todos por RTM global vacía. Parser aceptó los cuatro archivos; IAM tiene 32 escenarios declarados. Skill válida. Detalles y hashes en validacion-e1.md.
+- **Defecto propio corregido:** ESC-IAM-24 podía interpretarse como registrar hashes de credenciales. Se aclara algoritmo y parámetros sin hashes ni secretos; ID y requisito se conservan.
+- **Revisión CUM:** contrato de fechas desalineado con DON, conteo de soportes confundido con lotes únicos y ambigüedad de publicación exactamente una vez. Se documentan ejemplos y propuestas sin alterar specs de David ni publicar una aprobación.
+- **Límites:** cero errores estructurales no cierra políticas documentales, membresías, suspensión concurrente, snapshots ni decisiones de originalidad. No se midió rendimiento de producto. PR preparado como borrador para revisión, sin merge ni tag.
+
+## PL-IAM-06 — Respuesta a Kelly y David
+
+- **Fecha / autor / herramienta y modelo:** 2026-11-30 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt y técnica:** [solicitud original y reformulación aplicada](./prompts/PL-IAM-06.md); rol con restricciones, revisión por evidencia y propagación incremental conservando IDs.
+- **Entradas:** comentario de Kelly y revisión de David en PR #4; respuesta y commit f34b619 de CUM. La aprobación formal de Kelly no se presume a partir de un comentario.
+- **Defectos y ambigüedades observados:** faltaba positivo de aprobación del donante; rechazo auditable sin evento con nombre; riesgo de fuerza bruta no registrado; informe de revisión ajena dentro de specs; argumento de originalidad sin comparación normativa detallada.
+- **Resultado aplicado:** mínimo de identidad + representación revisadas por administrador en RF-IAM-04/I-IAM-11 y ESC-IAM-33/34/35; OrganizacionRechazada en contrato y ESC-IAM-27; RF-IAM-06 Posterior y ESC-IAM-36/37 para intentos fallidos. Se aclara sesión absoluta sin renovación, se normalizan espacios y se usa Especificado como estado documental local, sin equivaler a aprobado.
+- **Investigación:** se recupera matriz de comportamiento normativo, reservas y soporte de Ley 2380. La fuente pública de EatCloud también exige ESAL/documentos, por lo que esa condición no puede presentarse como exclusiva. No se elimina la limitación de equivalencia no comprobada.
+- **Foto histórica:** respuesta propuesta incluye versionOrganizacion e instante de consulta. Se mantiene pendiente si se necesita la foto en recepción: consultar datos actuales al emitir, aunque tengan versión, no reconstruye el pasado. Documentos/autoridad de receptoras se marcan POR VERIFICAR.
+- **Revisión de CUM:** se comprobó corrección de fechas tipadas, conteo de loteId distintos y evento lógico/outbox con reentrega; nuevos ESC-CUM-30/31. El informe local se retira de la especificación; la [revisión publicada](https://github.com/kellysolanomt/RescateAlimentosColombia/pull/1#pullrequestreview-6122187731) conserva la discusión y [respuesta de David](https://github.com/kellysolanomt/RescateAlimentosColombia/pull/1#issuecomment-7294955118).
+- **Validación ejecutada:** 8 requisitos / 37 escenarios / 8 filas IAM; auditor de copia con cuatro contextos: 0 errores y 36 avisos exclusivamente de RTM consolidada pendiente. Parser acepta CUM 31, DON 43, IAM 37 y RES 18 escenarios. Se conserva el conjunto de 32 IDs IAM anteriores y se agregan 5. Skill válida.
+- **Cadena de Skills:** instrucciones leídas/aplicadas para revalidar el mismo cambio histórico de RN-01, 41aa593 → 0773b6a; evidencia en [cadena-rn01.md](../../../.opencode/skills/domain-modeler/evidence/cadena-rn01.md). No se presenta como nueva generación ni evaluación independiente.
+- **Límites:** no hay pruebas de producto ni métricas medidas. Pendientes compartidos no se convierten en acuerdos; cambios quedan sujetos a nueva revisión del PR.

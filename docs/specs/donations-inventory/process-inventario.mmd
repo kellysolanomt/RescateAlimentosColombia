@@ -1,0 +1,47 @@
+%% Proceso de publicación e inventario — DON. Fuentes: domain.md §3.4, §4, §5 y §5.1, y requirements.md RF-DON-01 a 06. Generado con PL-DON-05.
+sequenceDiagram
+  autonumber
+  actor Donante
+  participant DON
+  participant IAM
+  participant CUM
+  participant RES
+  participant Notificador
+
+  Donante->>DON: publicar lote en Borrador (RF-DON-01)
+  DON->>IAM: HabilitacionDonante (criterio pendiente, P-DON-01)
+  IAM-->>DON: donante habilitado
+  opt Prevalidación consultiva (RN-09: no bloquea)
+    DON->>CUM: prevalidar(loteDeclarado)
+    CUM-->>DON: hallazgos
+  end
+  DON->>DON: validar I-LOT-1 a I-LOT-4 e I-LOT-11
+  alt se cumplen las invariantes
+    DON-->>Donante: lote Publicado
+    DON-)CUM: LotePublicado
+    opt faltan menos de 5 días (RN-10, tipos vencimiento y duracionMinima)
+      DON-)Notificador: alerta de vencimiento al donante y a los administradores
+    end
+  else alguna invariante falla
+    DON-->>Donante: rechazo con motivo (sigue en Borrador)
+  end
+
+  RES->>DON: comprometer(loteId, reservaId, cantidad, claveIdempotencia) (RF-DON-02)
+  Note over RES,DON: Misma transacción PostgreSQL, con bloqueo de la fila del lote y elegibilidad según la hora del momento
+  alt lote elegible y cantidad ≤ disponible
+    DON-->>RES: Asignacion Comprometida (referencia estable)
+    DON-)CUM: InventarioComprometido
+  else no elegible o cantidad insuficiente
+    DON-->>RES: rechazo, sin cambios en el lote
+  end
+
+  alt recogida registrada (RF-DON-04)
+    RES->>DON: consumir(asignacionId, cantidadEntregada)
+    DON-->>RES: Asignacion Consumida
+    DON-)CUM: InventarioConsumido
+    Note over RES,DON: Diferencia en una recogida parcial: pendiente con Jose (P-DON-05)
+  else reserva cancelada o expirada (RF-DON-03)
+    RES->>DON: liberar(asignacionId)
+    DON-->>RES: Asignacion Liberada
+    DON-)CUM: InventarioLiberado (indica si volvió al disponible)
+  end

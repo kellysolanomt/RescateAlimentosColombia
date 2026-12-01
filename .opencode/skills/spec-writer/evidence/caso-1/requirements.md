@@ -1,0 +1,163 @@
+# Requisitos — Donaciones e inventario (`DON`)
+
+Responsable: **Kelly** · Revisor: **Jose** · Estado: borrador para revisión (29-nov-2026)
+
+> **COPIA CANDIDATA — evidencia del caso 1 de `spec-writer`.** Aplica la opción A de P-DON-05, que está pendiente de decisión con Jose. No es la especificación vigente: la vigente está en `docs/specs/donations-inventory/`.
+
+Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `domain.md`, que es la única fuente de contenido. Escenarios: `scenarios.feature`; cada uno lleva la etiqueta de su requisito y un ID estable `@ESC-DON-NN`. Trazabilidad: `traceability.csv`.
+
+## Resumen
+
+| ID | Requisito | Prioridad | Reglas | Escenarios |
+|---|---|---|---|---|
+| RF-DON-01 | Publicar un lote | MVP | RN-03, RN-05, RN-09, RN-12 | ESC-DON-01 a 07 |
+| RF-DON-02 | Comprometer inventario para una reserva | MVP | RN-02, RN-05, RN-07, RN-08 | ESC-DON-08 a 13 |
+| RF-DON-03 | Liberar inventario de una reserva cancelada o expirada | MVP | RN-04, RN-07, RN-08 | ESC-DON-14 a 17 |
+| RF-DON-04 | Consumir inventario al registrar una recogida | MVP | RN-05, RN-07, RN-08 | ESC-DON-18 a 20, 41 |
+| RF-DON-05 | Consultar el catálogo con filtros y prioridad por fecha límite | MVP | RN-05, RN-10 | ESC-DON-21, 22 |
+| RF-DON-06 | Alertar y avisar sobre lotes próximos a vencer o cerrados | MVP | RN-07, RN-08, RN-10 | ESC-DON-23 a 29 |
+| RF-DON-07 | Cerrar y vencer lotes | MVP | RN-03, RN-05, RN-08 | ESC-DON-30 a 32 |
+| RF-DON-08 | Retirar un lote | Posterior | RN-08 | ESC-DON-33 |
+| RF-DON-09 | Extender el plazo de aprovechamiento | Posterior | RN-03, RN-05 | ESC-DON-34, 35 |
+| NFR-DON-01 | Desempeño del catálogo y del compromiso de inventario | MVP | RN-02 | ESC-DON-36, 37 |
+| NFR-DON-02 | Disponibilidad y tolerancia a fallos del inventario y las notificaciones | MVP | RN-02, RN-07, RN-08 | ESC-DON-38, 39, 40 |
+
+## Requisitos funcionales
+
+### RF-DON-01 — Publicar un lote
+
+- **Enunciado:** el donante debe poder publicar un lote en `Borrador` (T1). El sistema lo pasa a `Publicado` solo si se cumplen todas estas condiciones:
+  - la fecha límite no ha pasado, sea cual sea su tipo (I-LOT-1);
+  - la categoría es una de las admitidas, CAT-01 a CAT-06 (I-LOT-2);
+  - el plazo de aprovechamiento no supera la fecha límite (I-LOT-3);
+  - la ventana de recogida es válida (I-LOT-4);
+  - el donante aceptó la declaración de aptitud para consumo humano (I-LOT-11).
+
+  Si alguna falla, el lote sigue en `Borrador` con el motivo del rechazo. La publicación no depende de la prevalidación de CUM (I-LOT-12).
+- **Justificación:** RN-03 es la invariante de producto que impide donar alimentos vencidos o de categorías no admitidas. Lo que declara el donante no es una certificación (RN-12, Ley 1990 art. 18). La exigencia de la declaración de aptitud se apoya en una regla candidata (RN-13, PL-DON-01) que no se etiqueta hasta que el equipo la agregue a `propuesta.md` §7.
+- **Reglas:** RN-03, RN-05, RN-09, RN-12.
+- **Prioridad:** MVP.
+- **Criterios de aceptación:** ESC-DON-01 a ESC-DON-07.
+
+### RF-DON-02 — Comprometer inventario para una reserva
+
+- **Enunciado:** por el puerto `GestionInventario`, RES debe poder comprometer una cantidad de un lote para una reserva (T2, T3). La operación se ejecuta dentro de la transacción de RES y bloquea la fila del lote. Solo se acepta si:
+  - el lote es elegible según la hora del momento, sin confiar en el estado guardado (§3.4);
+  - la cantidad pedida no supera la disponible (I-LOT-5).
+
+  Devuelve una asignación con referencia estable, cantidad y unidad. Si deja el disponible en 0, el lote pasa a `Agotado`. La misma clave de idempotencia con el mismo contenido devuelve la misma asignación; con otro contenido se rechaza (I-LOT-7).
+- **Justificación:** RN-02 exige que ninguna reserva supere el inventario, ni siquiera con solicitudes concurrentes (caso borde 1).
+- **Reglas:** RN-02, RN-05, RN-07, RN-08.
+- **Prioridad:** MVP.
+- **Criterios de aceptación:** ESC-DON-08 a ESC-DON-13.
+
+### RF-DON-03 — Liberar inventario de una reserva cancelada o expirada
+
+- **Enunciado:** RES debe poder liberar una asignación `Comprometida`. La cantidad va a un lugar distinto según el estado del lote (I-LOT-8):
+  - **elegible:** vuelve al disponible, y si el lote estaba `Agotado` pasa a `Publicado` (T4);
+  - **`Cerrado`:** vuelve al disponible, pero no se ofrece (T8);
+  - **`Vencido` o `Retirado`:** pasa a `cantidadNoAprovechada` (T12).
+
+  Liberar de nuevo con la misma clave no devuelve la cantidad dos veces.
+- **Justificación:** RN-04 pide que una reserva expirada libere inventario solo si el lote sigue siendo elegible.
+- **Reglas:** RN-04, RN-07, RN-08.
+- **Prioridad:** MVP.
+- **Criterios de aceptación:** ESC-DON-14 a ESC-DON-17.
+
+### RF-DON-04 — Consumir inventario al registrar una recogida
+
+- **Enunciado:** RES debe poder consumir una asignación `Comprometida` indicando la cantidad entregada, que no puede superar la comprometida (I-LOT-9). La asignación pasa a `Consumida`. Consumir una asignación ya liberada, o liberar una ya consumida, se rechaza como conflicto: solo una de las dos transiciones es efectiva (caso borde 5). Si la entrega es parcial, la cantidad no entregada (comprometida menos entregada) vuelve al disponible del lote, y si el lote estaba `Agotado` pasa a `Publicado`. Al consumir, el lote siempre está elegible: RES solo registra una recogida con la reserva vigente (RF-RES-04), y la reserva vence a más tardar con el plazo de aprovechamiento. Los casos `Cerrado`, `Vencido` y `Retirado` del cambio de entrada no pueden ocurrir en una recogida y no se especifican.
+- **Justificación:** el inventario debe reflejar lo que efectivamente salió del lote. Una transición repetida o contradictoria no debe mover el inventario dos veces (RN-07). Lo que no se entregó sigue el mismo criterio de elegibilidad por plazo que el compromiso (RN-05).
+- **Reglas:** RN-05, RN-07, RN-08.
+- **Prioridad:** MVP.
+- **Criterios de aceptación:** ESC-DON-18 a ESC-DON-20 y ESC-DON-41.
+- **Riesgo conocido:** si el faltante fue porque el donante no tenía las unidades, esta regla las devuelve al catálogo aunque no existan (`domain.md` §3.4). La mitigación propuesta, registrar el motivo del faltante, no forma parte de este cambio. `[PENDIENTE: Jose]`
+
+### RF-DON-05 — Consultar el catálogo con filtros y prioridad por fecha límite
+
+- **Enunciado:** las receptoras y los administradores deben poder consultar los lotes elegibles con cantidad disponible mayor que 0, filtrando por municipio del punto de recogida, por categoría y por disponibilidad. El resultado se ordena por la fecha límite más próxima, sin importar su tipo (I-LOT-10, «priorizar»). No se muestran lotes `Agotado`, `Cerrado`, `Vencido`, `Retirado` ni `Borrador`.
+- **Justificación:** el catálogo es el punto de entrada de la reserva (`propuesta.md` §5), y priorizar por fecha límite ayuda a rescatar primero lo que vence antes (RN-10).
+- **Reglas:** RN-05, RN-10.
+- **Prioridad:** MVP.
+- **Criterios de aceptación:** ESC-DON-21, ESC-DON-22.
+
+### RF-DON-06 — Alertar y avisar sobre lotes próximos a vencer o cerrados
+
+- **Enunciado:** el sistema debe enviar, según la política de `domain.md` §5.1:
+  - **la alerta de RN-10**, una vez por lote, al donante y a los administradores, cuando a un lote de tipo `vencimiento` o `duracionMinima` le faltan menos de 5 días para su fecha límite y sigue con cantidad disponible. Se envía al publicarlo o cuando un proceso que corre cada hora detecta que cruzó el umbral. No aplica al tipo `estimada`;
+  - **el recordatorio final**, una vez por lote, 24 horas antes de la fecha límite;
+  - **el aviso de cierre**, una vez por cierre y para cualquier tipo de fecha, cuando el lote pasa a `Cerrado` con unidades sin entregar;
+  - **el resumen diario** a los administradores, a las 07:00 hora de Colombia.
+
+  Los canales del MVP son la notificación en la plataforma y el correo. Si el correo falla, se reintenta hasta 3 veces y la notificación en la plataforma queda igual. Ninguna falla de notificación bloquea la publicación ni las reservas.
+- **Justificación:** la Ley 1990 art. 8 num. 2 prefiere entregar cinco días antes del vencimiento (RN-10). Kelly decidió los destinatarios, los canales y la frecuencia (PL-DON-02).
+- **Reglas:** RN-10, RN-07 (sin avisos duplicados), RN-08 (evento `AlertaVencimientoEmitida`).
+- **Prioridad:** MVP.
+- **Criterios de aceptación:** ESC-DON-23 a ESC-DON-29.
+
+### RF-DON-07 — Cerrar y vencer lotes
+
+- **Enunciado:** cuando se cumple el plazo de aprovechamiento de un lote `Publicado` o `Agotado` que aún tiene unidades sin consumir, el sistema lo pasa a `Cerrado` (T5). Cuando pasa la fecha límite, lo pasa a `Vencido` y la cantidad disponible restante va a `cantidadNoAprovechada` (T11, I-LOT-14). Un lote `Agotado` con todas sus unidades consumidas se queda en `Agotado` (T6). Cada cambio emite `LoteCerrado` o `LoteVencido`.
+- **Justificación:** RN-03 impide comprometer alimentos vencidos, y RN-05 exige respetar los plazos definidos por el donante.
+- **Reglas:** RN-03, RN-05, RN-08.
+- **Prioridad:** MVP.
+- **Criterios de aceptación:** ESC-DON-30 a ESC-DON-32.
+
+### RF-DON-08 — Retirar un lote
+
+- **Enunciado:** el donante titular debe poder retirar un lote `Publicado` que no tenga asignaciones `Comprometida` (T7). El lote pasa a `Retirado` y su cantidad disponible va a `cantidadNoAprovechada` (I-LOT-14).
+- **Justificación:** el donante puede dejar de tener el excedente; la operación queda auditada (RN-08).
+- **Reglas:** RN-08.
+- **Prioridad:** Posterior (decisión de Kelly, 29-nov). En el MVP ningún lote llega a `Retirado`. Si al donante ya no le queda el excedente, el lote se cierra al cumplirse su plazo.
+- **Criterios de aceptación:** ESC-DON-33.
+- **Pendiente:** el retiro de un lote con reservas activas está por decidir con Jose (P-DON-05, punto 5). Por eso no hay escenario de ese caso.
+
+### RF-DON-09 — Extender el plazo de aprovechamiento
+
+- **Enunciado:** el donante titular debe poder extender el plazo de un lote `Publicado`, `Agotado` o `Cerrado` (T9, T10). El plazo nuevo debe ser posterior a la hora actual y no superar la fecha límite, y debe venir con una ventana de recogida nueva. Un lote `Cerrado` vuelve a `Publicado`. Las reservas ya expiradas no se reactivan.
+- **Justificación:** el donante puede aceptar recogidas después del plazo original (decisión de Kelly, PL-DON-03).
+- **Reglas:** RN-03, RN-05.
+- **Prioridad:** Posterior (decisión de Kelly).
+- **Criterios de aceptación:** ESC-DON-34, ESC-DON-35.
+
+## Requisitos no funcionales
+
+**Supuestos de carga y entorno** (objetivos, no mediciones):
+
+- **Entorno:** el mismo de `NFR-RES-01`, porque el compromiso de inventario corre dentro de la transacción de la reserva. Docker Compose con FastAPI y PostgreSQL; API con 2 vCPU y 2 GiB, base de datos con 2 vCPU y 2 GiB.
+- **Medición:** desde el cliente por HTTP, tras 60 s de calentamiento, durante 10 min.
+- **Datos del piloto:** 2 000 lotes publicados en 3 municipios.
+- `[PENDIENTE: equipo]` RES y CUM usan entornos distintos (CUM: una máquina de 4 vCPU y 8 GB, 15 min de prueba). El equipo debe acordar un entorno común para todos los NFR.
+
+### NFR-DON-01 — Desempeño del catálogo y del compromiso de inventario
+
+| Métrica | Objetivo |
+|---|---|
+| Consulta del catálogo con filtros (página de 20 lotes) | P95 ≤ 500 ms · P99 ≤ 1 000 ms con 15 RPS sostenidos. Se estima que las 60 receptoras del piloto, consultando a la vez cada 5 s, generan unas 12 RPS; se deja un margen pequeño |
+| `comprometer` dentro de la transacción de RES, medido como tramo instrumentado | P95 ≤ 100 ms · P99 ≤ 250 ms, para que quepa dentro del objetivo de la reserva completa (P95 ≤ 300 ms, P99 ≤ 600 ms; NFR-RES-01). Carga: 20 RPS, igual que NFR-RES-01. `[PENDIENTE: acordar con Jose; la carga del piloto es mucho menor y debería bajarse en RES y DON a la vez]` (P-DON-05) |
+| Contención | 20 % de los compromisos sobre los mismos 10 lotes, sin compromisos que superen el disponible |
+| Errores | < 0,5 % de respuestas inesperadas |
+
+- **Reglas:** RN-02. **Prioridad:** MVP. **Criterios:** ESC-DON-36, ESC-DON-37.
+
+### NFR-DON-02 — Disponibilidad y tolerancia a fallos del inventario y las notificaciones
+
+| Métrica | Objetivo |
+|---|---|
+| Disponibilidad del catálogo | ≥ 99,5 % mensual, medida con una sonda HTTP por minuto. Se cuentan como fallidas las sondas ausentes o con respuesta inesperada |
+| Caída de PostgreSQL | Responder 503 en ≤ 2 s durante la caída y recuperar el servicio en ≤ 60 s desde que vuelve la base, sin compromisos duplicados (igual que NFR-RES-02) |
+| Caída del servidor de correo | La publicación, las reservas y la notificación en la plataforma siguen funcionando. Se hacen 3 reintentos a los 1, 5 y 15 min |
+| Falla del proceso de alertas | La siguiente ejecución, como máximo 60 min después, envía las alertas pendientes sin duplicar ninguna. Ninguna alerta llega más de 2 h tarde respecto al cruce del umbral |
+
+- **Reglas:** RN-02, RN-07, RN-08. **Prioridad:** MVP. **Criterios:** ESC-DON-38 a ESC-DON-40.
+
+## Escenarios pendientes de decisión
+
+No se escribieron escenarios para estos casos porque el comportamiento aún no está decidido:
+
+| Caso | Pendiente |
+|---|---|
+| Publicación de un donante no habilitado por IAM | P-DON-01 (Yeiner) |
+| Ventana de recogida que termina después del plazo (I-LOT-4) | P-DON-05, punto 2 (Jose) |
+| Retiro de un lote con reservas activas (caso borde 6) | P-DON-05, punto 5 (Jose) |
+| Rótulo con solo mes y año; hora de corte de la fecha límite; unidades admitidas | Supuestos F de PL-DON-02 (equipo) |

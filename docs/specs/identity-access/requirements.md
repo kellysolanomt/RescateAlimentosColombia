@@ -1,0 +1,84 @@
+# Requisitos de Identidad y acceso — IAM
+
+Responsable: Yeiner · Revisor: Kelly · Fecha: 2026-11-30 · Estado: propuesta para revisión.
+Base: [dominio](./domain.md), [reglas del proyecto](../../plan/propuesta.md) y [plan E1](../../plan/plan-entrega-1.md).
+
+Los criterios siguientes son especificaciones, no pruebas ejecutadas. Documentos aceptados, autoridad certificadora y vigencia siguen por verificar según el dominio. Para donantes se concreta el mínimo MVP de identidad y representación revisadas por administrador, propuesto por Kelly. Los ejemplos usan expedientes sintéticos con resultados documentales conocidos; no resuelven esas políticas. Los criterios administrativos nuevos son propuestas de IAM sujetas a revisión.
+
+## RF-IAM-01 — Registrar usuarios y solicitar una organización
+
+**Enunciado:** registrar usuario con correo, nombre y credencial; usuario autenticado solicita organización con nombre, identificación, municipio, contacto y perfil Donante o Receptora. El registro crea estado Pendiente; no verifica ni otorga rol Administrador. Un ID ajeno nunca permite crear una membresía por autorregistro. En el MVP las membresías que habilitan representación se asignan por procedimiento administrativo controlado pendiente de acuerdo, no por declarar conocer la identificación.
+**Justificación:** evitar suplantación y separar identidad de habilitación (I-IAM-01, 02, 07).
+**Reglas:** RN-01.
+**Prioridad:** MVP.
+**Criterios:** ESC-IAM-01 (alta pendiente), ESC-IAM-02 (correo duplicado concurrente), ESC-IAM-03 (escalamiento), ESC-IAM-04 (organización ajena).
+Correo: eliminar espacios exteriores y comparar sin distinción de mayúsculas como política de producto propuesta; rechazar duplicado sin sobrescribir la cuenta. El correo normalizado es único incluso bajo concurrencia. Los tipos de identificación y su normalización quedan pendientes; una identificación ya registrada no crea otra organización ni concede acceso.
+
+## RF-IAM-02 — Autenticar, expirar y cerrar sesiones
+
+**Enunciado:** una credencial válida de usuario Activo crea sesión con expiración absoluta de 30 minutos desde su emisión; cierre de sesión revoca esa sesión inmediatamente. Cada operación protegida comprueba expiración, revocación y estado actual del usuario. Correo inexistente o contraseña incorrecta devuelve 401 y el mismo mensaje “Credenciales inválidas”, sin sesión.
+**Justificación:** limitar sesiones y no revelar existencia de cuentas en errores de acceso; especificación de seguridad propuesta, no norma legal.
+**Reglas:** no aplica.
+**Prioridad:** MVP.
+**Criterios:** ESC-IAM-05 (inicio), ESC-IAM-06 (error uniforme), ESC-IAM-07 (límite exacto), ESC-IAM-08 (revocación), ESC-IAM-09 (usuario deshabilitado).
+Instantes UTC: sesión válida solo si ahora < expiraEn. No usar contraseñas legibles en persistencia, eventos, logs ni respuestas; almacenamiento mediante hash no reversible con sal y biblioteca mantenida, parámetros a definir y medir en E2. Recuperación de contraseña y autenticación multifactor quedan fuera de esta especificación MVP. La sesión no se renueva automáticamente: al cumplirse 30 minutos, incluso llenando un formulario, se requiere nueva autenticación. Esta es una decisión consciente del MVP; no se garantiza recuperar el formulario. Control de intentos de acceso: RF-IAM-06, Posterior.
+
+## RF-IAM-03 — Autorizar acciones por usuario y organización
+
+**Enunciado:** las consultas de expediente y decisiones de publicación/reserva evalúan usuario, membresía activa, rol/perfil y organización titular. PUBLICAR exige Donante Verificada; RESERVAR exige Receptora Verificada. Una membresía de otra organización, inactiva o de perfil incompatible no habilita. Administrador de plataforma puede revisar expedientes según su rol global, sin fingir membresía.
+**Justificación:** aplicar RN-01 sin confundir autenticación con autorización (I-IAM-02, 03, 09).
+**Reglas:** RN-01.
+**Prioridad:** MVP.
+**Criterios:** ESC-IAM-10 (consulta cruzada), ESC-IAM-11 (publicación permitida), ESC-IAM-12 (donante pendiente), ESC-IAM-13 (reserva permitida), ESC-IAM-14 (membresía inactiva), ESC-IAM-15 (perfil incompatible).
+Decisiones de los puertos: PERMITIDO o DENEGADO con códigos del dominio; NO_DISPONIBLE ante evaluación imposible. Identidad y estado de usuario proceden de sesión validada, nunca de un usuarioId libre enviado por el cliente. El consumidor no modifica inventario por una consulta; las condiciones de lote siguen en DON/RES.
+
+## RF-IAM-04 — Revisar la verificación de organizaciones
+
+**Enunciado:** solo Administrador revisa una organización Pendiente y registra aprobación o rechazo con motivo no vacío, referencias de evidencia, actor e instante. Para Receptora deben constar revisados los tres criterios de RN-01: ESAL constituida, objeto social de distribución gratuita y logística certificada. La falta de alguno impide aprobar. Para Donante, el mínimo MVP es evidencia de identidad del establecimiento y evidencia de representación del usuario, ambas aceptadas por un administrador ajeno. La decisión referencia las dos evidencias con tipo, emisor, fecha y usuario representado; si falta o no se acepta cualquiera, la aprobación devuelve EVIDENCIA_INCOMPLETA y no cambia estado. Documentos específicos admitidos siguen por acordar. No se exige condición ESAL por analogía.
+**Justificación:** revisión humana y separación por perfil (I-IAM-04, 05, 06, 10).
+**Reglas:** RN-01; RN-08.
+**Prioridad:** MVP.
+**Criterios:** ESC-IAM-16 (receptora aprobada), ESC-IAM-17 (logística faltante), ESC-IAM-18 (no administrador), ESC-IAM-19 (conflicto de interés), ESC-IAM-27 (rechazo), ESC-IAM-28 (corrección y reenvío), ESC-IAM-31 (ESAL faltante), ESC-IAM-32 (objeto social faltante), ESC-IAM-33 (donante aprobado), ESC-IAM-34 (identidad de donante faltante), ESC-IAM-35 (representación de donante faltante).
+Un administrador miembro de la organización no aprueba su propia organización (propuesta de separación de funciones). Rechazar decisión no autorizada no cambia estado ni crea evento de verificación. Aprobación/rechazo se conserva con el hecho auditable en la misma transacción; aprobación emite OrganizacionVerificada y rechazo emite OrganizacionRechazada, con el esquema de §7 del dominio. No hay aprobación automática por IA ni por subir archivos. Rechazada admite corrección y reenvío a Pendiente, sin habilitación automática.
+
+## RF-IAM-05 — Suspender y exponer la habilitación vigente
+
+**Enunciado:** Administrador suspende organización Verificada con motivo no vacío. Tras confirmarse la suspensión, toda nueva evaluación PUBLICAR/RESERVAR devuelve DENEGADO por ORGANIZACION_NO_VERIFICADA aun con sesión anterior. Una consulta IAM fallida devuelve NO_DISPONIBLE, nunca PERMITIDO.
+**Justificación:** evitar usar permisos antiguos y conservar la auditoría (I-IAM-06, 08, 09).
+**Reglas:** RN-01; RN-08.
+**Prioridad:** MVP.
+**Criterios:** ESC-IAM-20 (suspensión), ESC-IAM-21 (consulta sin persistencia), ESC-IAM-22 (fallo al registrar evento), ESC-IAM-29 (publicación tras suspensión).
+OrganizacionVerificada, OrganizacionRechazada y OrganizacionSuspendida llevan los campos propuestos en el dominio; ningún secreto ni documento completo. Estado y registro durable del evento cambian juntos; si falla uno, se revierte todo. La entrega a CUM puede reintentarse conservando el idEvento. No afirmar entrega exactamente una vez. No se especifica cancelación de reservas activas ni bloqueo de su recepción: política pendiente con RES. La carrera entre evaluación permitida y operación protegida también queda pendiente; los escenarios validan una suspensión ya confirmada, no afirman resolver esa carrera.
+
+## RF-IAM-06 — Limitar intentos fallidos de autenticación
+
+**Enunciado:** como objetivo Posterior, por pareja (identificador normalizado, dirección de origen), cinco fallos en una ventana móvil de 15 minutos activan un bloqueo temporal de 15 minutos desde el quinto fallo. El quinto intento devuelve el error genérico de credenciales; los siguientes, hasta terminar el bloqueo, devuelven 429 y no crean sesión, incluso con contraseña correcta. Los intentos durante el bloqueo no prolongan su duración. Se aplica también a identificadores inexistentes, sin revelar su existencia.
+**Justificación:** registrar el riesgo de fuerza bruta identificado por David sin afirmar una protección aún implementada. No constituye defensa integral contra ataques distribuidos.
+**Reglas:** no aplica.
+**Prioridad:** Posterior.
+**Criterios:** ESC-IAM-36 (bloqueo), ESC-IAM-37 (fin exacto).
+Este control técnico utiliza marcas temporales y una clave de conteo, sin registrar contraseñas. Tras expirar el bloqueo se descarta ese episodio de fallos y se permite reevaluar credenciales. Una autenticación correcta anterior al quinto fallo reinicia el conteo de esa pareja. Renovación de sesión no está incluida en este requisito.
+
+## NFR-IAM-01 — Rendimiento de acceso y autorización
+
+**Enunciado:** objetivo de consultas autorizadas de habilitación a 20 solicitudes/s durante 10 min: P95 ≤ 100 ms, P99 ≤ 200 ms. Inicio de sesión, en prueba separada a 2 solicitudes/s durante 10 min: P95 ≤ 500 ms, P99 ≤ 1000 ms. En cada prueba completar ≥ 99,5 % de solicitudes con respuesta esperada en hasta 2 s; respuestas tardías (más de 2 s), ausentes o 5xx cuentan como fallo.
+**Justificación:** dar presupuesto a IAM dentro de la reserva completa de RES, sin confundir usuarios del piloto con RPS. Son metas propuestas sujetas a acuerdo de integración, no resultados medidos.
+**Reglas:** no aplica.
+**Prioridad:** MVP.
+**Criterios:** ESC-IAM-23 (habilitación), ESC-IAM-24 (inicio de sesión).
+Entorno propuesto alineado con DON/RES: Docker Compose, API FastAPI limitada a 2 vCPU/2 GiB y PostgreSQL a 2 vCPU/2 GiB, mismo host y sin cargas competidoras; cliente de carga externo a esas cuotas. Calentamiento 60 s; 1000 usuarios y 100 organizaciones sintéticas con membresías activas; sin proveedor externo. Registrar versiones, hardware anfitrión, latencia y tamaño de datos. Pruebas separadas, tasa de llegada constante y sin limitarse a concurrencia fija: 12000 consultas y 1200 inicios después del calentamiento. Consultas repartidas entre organizaciones verificadas; autenticación usa credenciales correctas. Medir desde cliente HTTP completo, sin incluir calentamiento. Calcular percentiles por rango más próximo sobre respuestas recibidas; informar además todas las ausencias y fallos para que no se oculten tras los percentiles. Esta meta no incluye registro ni revisión documental, y no es el presupuesto del flujo completo de reserva.
+
+## NFR-IAM-02 — Disponibilidad y recuperación de persistencia
+
+**Enunciado:** disponibilidad mensual de consulta de habilitación ≥ 99,5 %, con sonda autenticada cada minuto. Ante pérdida de PostgreSQL, retornar HTTP 503/NO_DISPONIBLE en ≤ 2 s, sin conceder permisos por defecto; restablecer respuestas correctas en ≤ 60 s desde que la BD vuelva a aceptar consultas.
+**Justificación:** una falla técnica no puede transformarse en autorización; distinguir disponibilidad de autorización denegada.
+**Reglas:** RN-01.
+**Prioridad:** MVP.
+**Criterios:** ESC-IAM-25 (mes de sondas), ESC-IAM-26 (caída y recuperación), ESC-IAM-30 (mes por debajo del objetivo).
+Entorno de recuperación: el mismo de NFR-IAM-01, fallos inyectados con cuentas sintéticas; la verificación de recuperación no debe mutar inventario ni expedientes. En operación: sonda de usuario activo, membresía activa y organización verificada que obtiene una nueva sesión mediante autenticación antes de expirar; PERMITIDO correcto y ≤ 2 s cuenta como éxito. Sondas ausentes, 5xx, decisión incorrecta o duración > 2 s cuentan como falla; sin excluir mantenimiento. Denominador: todas las sondas programadas del mes UTC. Un mes de 30 días contiene 43200 sondas y permite como máximo 216 fallas. Error de sesión también cuenta como falla. Tras restaurar BD, sondear cada segundo hasta primera respuesta correcta dentro del plazo y verificar continuidad durante 60 s. Las transacciones interrumpidas no dejan estado/evento parcialmente persistidos (RF-IAM-05).
+
+## Límites y seguimiento
+
+- Diseño completo de política documental, altas de membresía, cambios sensibles, snapshots y carreras de suspensión: [pendientes del dominio](./domain.md).
+- BDD en [scenarios.feature](./scenarios.feature), trazabilidad en [traceability.csv](./traceability.csv).
+- Las etiquetas RN se usan solo cuando la regla global aplica. NFR y autenticación no reciben una RN inventada para satisfacer un formato.
