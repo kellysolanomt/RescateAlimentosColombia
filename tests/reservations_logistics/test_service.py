@@ -217,3 +217,27 @@ def test_flujo_http_y_contrato(sistema):
     contrato = raiz / "docs/architecture/openapi/reservations-logistics.json"
     esperado = loads(contrato.read_text(encoding="utf-8"))
     assert checker["compare"](esperado, app.openapi(), "/reservas") == []
+
+
+def test_recogida_en_el_instante_de_expiracion_no_consume_inventario(sistema):
+    db, service = sistema
+    reserva = service.crear(RECEPTORA, "r", "lote", D(30))
+    db.ahora = reserva.vence
+    with pytest.raises(ErrorReserva, match="reserva_no_activa"):
+        service.recoger(DONANTE, "g", reserva.id, reserva.codigo, D(10), True)
+    assert db.saldo == 10 and db.faltante == 0
+    assert db.reservas[reserva.id] == reserva
+    assert [evento["tipo"] for evento in db.eventos] == ["ReservaCreada"]
+    assert service.expirar(reserva.id).estado == "expirada"
+    assert db.saldo == 40
+
+
+def test_codigo_de_otra_reserva_no_modifica_ninguna(sistema):
+    db, service = sistema
+    primera = service.crear(RECEPTORA, "r1", "lote", D(6))
+    segunda = service.crear(RECEPTORA, "r2", "lote", D(6))
+    with pytest.raises(ErrorReserva, match="recogida_invalida"):
+        service.recoger(DONANTE, "g", primera.id, segunda.codigo, D(6), True)
+    assert db.reservas == {primera.id: primera, segunda.id: segunda}
+    assert db.saldo == 28 and db.faltante == 0
+    assert [evento["tipo"] for evento in db.eventos] == ["ReservaCreada", "ReservaCreada"]

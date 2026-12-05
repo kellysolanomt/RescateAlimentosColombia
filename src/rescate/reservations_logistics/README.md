@@ -11,4 +11,4 @@ El módulo expone ServicioReservas y el router crear_router(servicio, obtener_ac
 
 ## Verificación local
 
-Desde la raíz, configurar PYTHONPATH=src y ejecutar python -m pytest -q tests/reservations_logistics. La unidad de trabajo de prueba simula exclusión mutua y reversión. Falta validar la base PostgreSQL compartida, el contrato HTTP exportado, la reentrega real y las metas de rendimiento y recuperación.
+Desde la raíz, configurar PYTHONPATH=src y ejecutar python -m pytest -q tests/reservations_logistics. La unidad de trabajo de prueba simula exclusión mutua y reversión. Con FastAPI y httpx disponibles, la prueba HTTP monta el router con identidad e inventario simulados y compara las rutas y los campos obligatorios de entrada del OpenAPI exportado. Falta verificar el contrato completo en la aplicación compartida, PostgreSQL, la reentrega real y las metas de rendimiento y recuperación.
