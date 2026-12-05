@@ -169,3 +169,51 @@ def test_fallo_al_registrar_evento_revierte_inventario(sistema):
     with pytest.raises(RuntimeError, match="outbox"):
         service.crear(RECEPTORA, "r", "lote", D(30))
     assert db.saldo == 40 and not db.reservas and not db.reintentos
+
+
+def test_flujo_http_y_contrato(sistema):
+    fastapi = pytest.importorskip("fastapi")
+    testclient = pytest.importorskip("fastapi.testclient")
+    from json import loads
+    from pathlib import Path
+    from runpy import run_path
+
+    from rescate.reservations_logistics.adapters.api import crear_router
+
+    _, servicio = sistema
+    app = fastapi.FastAPI()
+
+    def actor(organizacion: str = fastapi.Header()):
+        return {DONANTE.organizacion: DONANTE, RECEPTORA.organizacion: RECEPTORA}[organizacion]
+
+    app.include_router(crear_router(servicio, actor))
+    with testclient.TestClient(app) as client:
+        def post(ruta, clave, organizacion, datos):
+            return client.post(
+                ruta, headers={"Idempotency-Key": clave, "organizacion": organizacion},
+                json=datos,
+            )
+
+        datos = {"loteId": "lote", "cantidad": 30}
+        reserva = post("/reservas", "r", "receptora", datos)
+        assert reserva.status_code == 201, reserva.text
+        assert post("/reservas", "r", "receptora", datos).json() == reserva.json()
+
+        ruta = "/reservas/" + reserva.json()["reservaId"]
+        recogida = post(ruta + "/recogidas", "g", "donante", {
+            "codigo": "codigo-1", "cantidadEntregada": 10, "condicionesConfirmadas": True,
+        })
+        assert recogida.status_code == 200, recogida.text
+        assert recogida.json()["cantidadFaltante"] == 20
+
+        recepcion = post(ruta + "/confirmaciones", "c", "receptora", {
+            "cantidadRecibida": 10, "costoTransporte": 0, "versionAvisoAceptada": "v1",
+        })
+        assert recepcion.status_code == 200, recepcion.text
+        assert recepcion.json()["estado"] == "cerrada"
+
+    raiz = Path(__file__).resolve().parents[2]
+    checker = run_path(str(raiz / "skills/contract-checker/scripts/check_openapi.py"))
+    contrato = raiz / "docs/architecture/openapi/reservations-logistics.json"
+    esperado = loads(contrato.read_text(encoding="utf-8"))
+    assert checker["compare"](esperado, app.openapi(), "/reservas") == []
