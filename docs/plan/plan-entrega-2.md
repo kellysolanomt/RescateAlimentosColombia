@@ -14,7 +14,7 @@ Parte de lo ya decidido (`propuesta.md` §8): monolito modular hexagonal, Python
 
 | ADR | Decisión propuesta | NFR que justifica | Redacta |
 |---|---|---|---|
-| ADR-001 | Monolito modular hexagonal: un paquete por contexto (`domain`, `application`, `adapters`); ningún contexto importa el interior de otro | NFR-RES-01, NFR-DON-01 (sin saltos de red dentro de la reserva) | Kelly |
+| ADR-001 | Monolito modular hexagonal: un paquete por contexto (`domain`, `application`, `adapters`); ningún contexto importa el interior de otro. Se documenta con diagramas C4 en Mermaid: contexto, contenedores y componentes | NFR-RES-01, NFR-DON-01 (sin saltos de red dentro de la reserva) | Kelly |
 | ADR-002 | Un PostgreSQL con un esquema por contexto; sin joins ni FKs entre esquemas | NFR-DON-02, NFR-RES-02, NFR-IAM-02 | Kelly |
 | ADR-003 | Comunicación: puertos síncronos en proceso para lo transaccional (comprometer inventario dentro de la reserva) y eventos de dominio con *outbox* en PostgreSQL para lo demás (auditoría CUM, notificaciones) | NFR-RES-01, NFR-CUM-02 | Jose |
 | ADR-004 | Modelo de IA: Gemini (Flash) detrás de un puerto `PrevalidadorDonacion`, con *timeout* y *fallback* a reglas; RAG con pgvector y MCP quedan para E3 | NFR-CUM-01, NFR-CUM-03, RN-09 | David |
@@ -35,14 +35,14 @@ El mínimo oficial son 5 decisiones (modelo de IA, base de datos, comunicación,
 | K2-01 | Kelly | Contratos de DON: OpenAPI de publicación, catálogo y lotes; revisar el puerto atómico `comprometer` de la Fase 0 |
 | K2-02 | Kelly | Modelo de datos DON (esquema `don`) y diagrama ER consolidado de los cuatro esquemas |
 | K2-03 | Kelly | Implementar DON con IA, con pruebas BDD de los escenarios MVP |
-| K2-04 | Kelly | ADR-001, ADR-002 y Skill E2 `hexagonal-guard` con su evidencia |
+| K2-04 | Kelly | ADR-001, ADR-002, diagrama C4 nivel 3 (componentes y conectores: los 4 contextos con sus puertos, adaptadores y conectores entre ellos) y Skill E2 `hexagonal-guard` con su evidencia |
 | K2-05 | Kelly | Revisión humana y bitácora de DON |
 | J2-01 | Jose | Contratos de RES; revisar el catálogo de eventos de la Fase 0; diagrama de secuencia *reserva parcial con compromiso de inventario* |
 | J2-02 | Jose | Implementar RES con IA: reserva parcial atómica, idempotencia, cancelación, recogida con código; prueba de concurrencia |
 | J2-03 | Jose | ADR-003, ADR-005 y Skill E2 `contract-checker` con su evidencia |
 | J2-04 | Jose | **Liderar la integración (Fase 2)**: cambiar *fakes* por adaptadores reales en orden IAM → DON → RES → CUM y prueba de punta a punta |
 | J2-05 | Jose | Ramas (`develop`, `entregable-2`), README de instalación desde cero, consolidar `skills/revision-humana.md`, bitácora de RES |
-| D2-01 | David | **Fase 0, camino crítico (sábado):** esqueleto del repo generado con IA (paquetes por contexto, FastAPI, `docker-compose.yml`, `.env.example`, Ruff, pytest, migraciones por esquema) |
+| D2-01 | David | **Fase 0, camino crítico (sábado):** esqueleto del repo generado con IA (paquetes por contexto, FastAPI, `docker-compose.yml`, `.env.example`, Ruff, pytest, migraciones por esquema) y diagramas C4 nivel 1 (contexto) y nivel 2 (contenedores) |
 | D2-02 | David | **Fase 0:** núcleo `shared/`: logging con `request_id`, errores y 503, configuración, conexión a BD, unidad de trabajo (para `comprometer` dentro de la transacción de RES) y *outbox* |
 | D2-03 | David | **Fase 0:** contratos de frontera y sus *fakes* en memoria: puerto de autorización (IAM), puerto atómico `comprometer` (DON) y catálogo de eventos con esquema (CUM); los revisan sus dueños |
 | D2-04 | David | Contratos e implementación de CUM con IA: auditoría por eventos, expediente, adaptador Gemini con *timeout* + adaptador de reglas; diagrama de secuencia *publicación con prevalidación y fallback* |
@@ -80,7 +80,7 @@ Flujo de punta a punta para la sustentación: receptora verificada → donante p
 |---|---|---|
 | 1. Equipo y roles (parte técnica que lideró cada uno) | Jose | 1 |
 | 2. Resumen del sistema y prototipo, enlace a la rama `entregable-2` | Jose | 1 |
-| 3. Arquitectura: organización de dominios, diagramas (contexto y contenedores), 5+ ADR y tabla comparativa | Kelly (con ADR de todos) | 5 |
+| 3. Arquitectura: organización de dominios, diagramas C4 (contexto, contenedores y componentes), 5+ ADR y tabla comparativa | Kelly (con ADR de todos) | 5 |
 | 4. Diseño detallado: BD, contratos de API y eventos, 3+ diagramas de secuencia | Cada dueño su contexto; consolida Kelly | 5 |
 | 5. Construcción con IA y revisión humana: evidencia 100 % IA, Skills nuevas, errores corregidos | David | 4 |
 | 6. Limitaciones de la IA, hallazgos y lecciones | Yeiner (con aportes de todos) | 3 |
