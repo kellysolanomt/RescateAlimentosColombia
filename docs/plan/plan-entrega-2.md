@@ -133,9 +133,9 @@ Lo único que bloquea es lo que un contexto consume de otro; eso se resuelve pri
 | Dom. 6 dic., noche | Fase 2: PR a `develop` con revisión cruzada e integración en orden (lidera Jose) |
 | Lun. 7 dic., hasta 14:00 | Fase 3: prueba de punta a punta, `docker compose up` desde cero en una máquina limpia, README |
 | Lun. 7 dic., 14:00–20:00 | Informe `grupo-2-e2` y PDF (cierre interno 20:00) |
-| Lun. 7 dic., antes de 23:59 | Rama `entregable-2` desde `develop`, tag `v0.2.0`, repo público verificado y envío único |
+| Lun. 7 dic., antes de 23:59 | Rama `entregable-2` desde el commit validado de `develop`, tag `v0.2.0`, repo público verificado y envío único |
 
-Revisiones: Yeiner → Kelly → Jose → David → Yeiner. Ramas: `feature/*` → `develop` → `entregable-2` (y `main`) `[PENDIENTE: confirma Jose]`.
+Revisiones: Yeiner → Kelly → Jose → David → Yeiner. Ramas (decidido por Jose el 5-dic): `develop` se crea desde `main` tras integrar el plan; cada contexto trabaja en su `feature/*` e integra por PR a `develop`; `entregable-2` se crea desde el commit de `develop` que pase la prueba de punta a punta; `develop` → `main` después, si el equipo lo acuerda.
 
 ## Checklist final
 - [ ] Organización de módulos, fronteras, comunicación y qué usa reglas y qué usa IA.
