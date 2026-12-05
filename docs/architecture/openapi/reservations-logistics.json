@@ -1,0 +1,588 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Reservas y logística",
+    "version": "0.1.0-draft",
+    "description": "Propuesta de contrato HTTP para RES. Las rutas, el encabezado de idempotencia y el formato de errores se validarán con la Fase 0. La duración de la reserva y la emisión y distribución del código de recogida quedan pendientes de acuerdo."
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/reservas": {
+      "post": {
+        "operationId": "crearReserva",
+        "summary": "Crea una reserva parcial",
+        "description": "RF-RES-01/02. La receptora verificada reserva una cantidad positiva. El compromiso, la reserva y el evento se guardan en la misma transacción.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Resultado de la operación. Un reintento idéntico conserva la respuesta registrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reserva"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Identidad sin autenticar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Actor sin habilitación o titularidad.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado, el inventario o la clave de idempotencia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos para la operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependencia no disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearReserva"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservas/{reservaId}/cancelaciones": {
+      "post": {
+        "operationId": "cancelarReserva",
+        "summary": "Cancela una reserva activa",
+        "description": "RF-RES-03. La receptora titular cancela una reserva activa y libera una sola vez la asignación. La expiración se aplica a partir del vencimiento mediante un proceso interno y al comprobar vigencia.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/ReservaId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado de la operación. Un reintento idéntico conserva la respuesta registrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reserva"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Identidad sin autenticar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Actor sin habilitación o titularidad.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reserva no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado, el inventario o la clave de idempotencia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos para la operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependencia no disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservas/{reservaId}/recogidas": {
+      "post": {
+        "operationId": "registrarRecogida",
+        "summary": "Registra la recogida directa",
+        "description": "RF-RES-04. El donante titular presenta el código durante la ventana de recogida. La cantidad entregada no supera la reservada. La diferencia queda registrada como faltante fuera del catálogo.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/ReservaId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado de la operación. Un reintento idéntico conserva la respuesta registrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reserva"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Identidad sin autenticar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Actor sin habilitación o titularidad.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reserva no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado, el inventario o la clave de idempotencia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos para la operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependencia no disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrarRecogida"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservas/{reservaId}/confirmaciones": {
+      "post": {
+        "operationId": "confirmarRecepcion",
+        "summary": "Confirma la recepción",
+        "description": "RF-RES-05. La receptora titular confirma tras la recogida. La cantidad recibida no supera la recogida y una diferencia requiere novedad. La versión aceptada debe estar vigente. RES registra la identidad y la fecha de aceptación desde el contexto autenticado y el reloj del sistema.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/ReservaId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado de la operación. Un reintento idéntico conserva la respuesta registrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reserva"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Identidad sin autenticar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Actor sin habilitación o titularidad.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reserva no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado, el inventario o la clave de idempotencia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos para la operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependencia no disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmarRecepcion"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Acotada a la organización autenticada y al tipo de operación."
+      },
+      "ReservaId": {
+        "name": "reservaId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "schemas": {
+      "CrearReserva": {
+        "type": "object",
+        "required": [
+          "loteId",
+          "cantidad"
+        ],
+        "properties": {
+          "loteId": {
+            "type": "string",
+            "description": "Identificador de dominio.",
+            "minLength": 1
+          },
+          "cantidad": {
+            "type": "number",
+            "description": "Cantidad en la unidad del lote.",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          }
+        }
+      },
+      "RegistrarRecogida": {
+        "type": "object",
+        "required": [
+          "codigo",
+          "cantidadEntregada",
+          "condicionesConfirmadas"
+        ],
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "Código de uso único de la reserva.",
+            "minLength": 1,
+            "writeOnly": true
+          },
+          "cantidadEntregada": {
+            "type": "number",
+            "description": "Cantidad en la unidad del lote.",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "condicionesConfirmadas": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        }
+      },
+      "Novedad": {
+        "type": "object",
+        "required": [
+          "tipo",
+          "descripcion"
+        ],
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "description": "Identificador de dominio.",
+            "minLength": 1
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "ConfirmarRecepcion": {
+        "type": "object",
+        "required": [
+          "cantidadRecibida",
+          "costoTransporte",
+          "versionAvisoAceptada"
+        ],
+        "properties": {
+          "cantidadRecibida": {
+            "type": "number",
+            "description": "Cantidad en la unidad del lote.",
+            "minimum": 0
+          },
+          "costoTransporte": {
+            "type": "number",
+            "description": "Monto en pesos colombianos. Cero cuando no hubo costo.",
+            "minimum": 0
+          },
+          "versionAvisoAceptada": {
+            "type": "string",
+            "description": "Versión vigente del aviso que la receptora acepta al confirmar.",
+            "minLength": 1
+          },
+          "novedad": {
+            "$ref": "#/components/schemas/Novedad"
+          }
+        }
+      },
+      "Reserva": {
+        "type": "object",
+        "required": [
+          "reservaId",
+          "loteId",
+          "cantidadReservada",
+          "unidad",
+          "estado",
+          "venceEn"
+        ],
+        "properties": {
+          "reservaId": {
+            "type": "string",
+            "description": "Identificador de dominio.",
+            "minLength": 1
+          },
+          "loteId": {
+            "type": "string",
+            "description": "Identificador de dominio.",
+            "minLength": 1
+          },
+          "cantidadReservada": {
+            "type": "number",
+            "description": "Cantidad en la unidad del lote.",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "unidad": {
+            "type": "string",
+            "description": "Identificador de dominio.",
+            "minLength": 1
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "activa",
+              "cancelada",
+              "expirada",
+              "recogida",
+              "cerrada"
+            ]
+          },
+          "venceEn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cantidadEntregada": {
+            "type": "number",
+            "description": "Cantidad en la unidad del lote.",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "cantidadFaltante": {
+            "type": "number",
+            "description": "Cantidad en la unidad del lote.",
+            "minimum": 0
+          },
+          "cantidadRecibida": {
+            "type": "number",
+            "description": "Cantidad en la unidad del lote.",
+            "minimum": 0
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensaje"
+        ],
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "Identificador de dominio.",
+            "minLength": 1
+          },
+          "mensaje": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
