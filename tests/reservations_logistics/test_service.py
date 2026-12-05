@@ -1,0 +1,171 @@
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from threading import Barrier, Lock
+
+import pytest
+
+from rescate.reservations_logistics.application.service import (
+    Actor, Asignacion, ErrorReserva, ServicioReservas,
+)
+
+D = Decimal
+RECEPTORA = Actor("ana", "receptora")
+DONANTE = Actor("luis", "donante")
+
+
+class InventarioDePrueba:
+    def __init__(self):
+        self.saldo = D(40)
+        self.reservas = {}
+        self.reintentos = {}
+        self.eventos = []
+        self.faltante = D(0)
+        self.lock = Lock()
+        self.ahora = datetime(2026, 12, 5, 15, tzinfo=timezone.utc)
+        self.falla_evento = False
+
+    @contextmanager
+    def transaccion(self):
+        with self.lock:
+            campos = ("saldo", "reservas", "reintentos", "eventos", "faltante")
+            antes = {campo: deepcopy(getattr(self, campo)) for campo in campos}
+            try:
+                yield self
+            except Exception:
+                for campo, valor in antes.items():
+                    setattr(self, campo, valor)
+                raise
+
+    def leer_reserva(self, reserva_id):
+        return self.reservas[reserva_id]
+
+    def guardar(self, reserva):
+        self.reservas[reserva.id] = reserva
+
+    def leer_reintento(self, alcance):
+        return self.reintentos.get(alcance)
+
+    def guardar_reintento(self, alcance, solicitud, resultado):
+        self.reintentos[alcance] = solicitud, resultado
+
+    def comprometer(self, lote, reserva_id, cantidad, clave):
+        if cantidad > self.saldo:
+            raise ErrorReserva("saldo_insuficiente")
+        self.saldo -= cantidad
+        return Asignacion(reserva_id, "donante", "pan", self.ahora,
+                          self.ahora + timedelta(hours=1),
+                          self.ahora + timedelta(hours=2))
+
+    def liberar(self, asignacion_id):
+        self.saldo += self.reservas[asignacion_id].cantidad
+
+    def consumir(self, asignacion_id, entregada):
+        self.faltante += self.reservas[asignacion_id].cantidad - entregada
+
+    def emitir(self, evento):
+        if self.falla_evento:
+            raise RuntimeError("outbox caído")
+        self.eventos.append(evento)
+
+
+@pytest.fixture
+def sistema():
+    db = InventarioDePrueba()
+    secuencia = iter(("codigo-1", "codigo-2", "codigo-3"))
+    service = ServicioReservas(
+        db.transaccion, lambda actor, _: actor.organizacion != "sin-verificar",
+        lambda: db.ahora, lambda: next(secuencia), timedelta(minutes=30),
+        lambda: "v1",
+    )
+    return db, service
+
+
+def test_reserva_parcial_y_reintento(sistema):
+    db, service = sistema
+    reserva = service.crear(RECEPTORA, "r", "lote", D(30))
+    assert service.crear(RECEPTORA, "r", "lote", D(30)) == reserva
+    assert db.saldo == 10
+    assert [evento["tipo"] for evento in db.eventos] == ["ReservaCreada"]
+    with pytest.raises(ErrorReserva, match="conflicto_idempotencia"):
+        service.crear(RECEPTORA, "r", "lote", D(29))
+
+
+def test_autorizacion_precede_al_compromiso(sistema):
+    db, service = sistema
+    with pytest.raises(ErrorReserva, match="actor_no_habilitado"):
+        service.crear(Actor("x", "sin-verificar"), "r", "lote", D(30))
+    assert db.saldo == 40 and db.eventos == []
+
+
+def test_concurrencia_no_sobrevende(sistema):
+    db, service = sistema
+    db.saldo = D(10)
+    barrera = Barrier(2)
+
+    def reservar(n):
+        barrera.wait(timeout=5)
+        try:
+            service.crear(Actor(str(n), str(n)), "r", "lote", D(7))
+            return "confirmada"
+        except ErrorReserva as exc:
+            return str(exc)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(reservar, (1, 2))) == ["confirmada", "saldo_insuficiente"]
+    assert db.saldo == 3 and len(db.eventos) == 1
+
+
+@pytest.mark.parametrize("operacion", ["cancelar", "expirar"])
+def test_libera_una_sola_vez(sistema, operacion):
+    db, service = sistema
+    reserva = service.crear(RECEPTORA, "r", "lote", D(6))
+    if operacion == "expirar":
+        db.ahora = reserva.vence
+        aplicar = lambda: service.expirar(reserva.id)
+    else:
+        aplicar = lambda: service.cancelar(RECEPTORA, "c", reserva.id)
+    assert aplicar() == aplicar()
+    assert db.saldo == 40 and len(db.eventos) == 2
+
+
+def test_recogida_parcial_y_recepcion_idempotente(sistema):
+    db, service = sistema
+    reserva = service.crear(RECEPTORA, "r", "lote", D(30))
+    recogida = service.recoger(DONANTE, "g", reserva.id, reserva.codigo, D(10), True)
+    assert recogida.codigo is None
+    assert db.saldo == 10 and db.faltante == 20
+    assert db.eventos[-1]["cantidadFaltante"] == 20
+    assert "codigo" not in db.eventos[-1]
+    args = (RECEPTORA, "f", reserva.id, D(9), D(0), "v1", ("faltante", "Faltó uno"))
+    assert service.confirmar(*args) == service.confirmar(*args)
+    evento = db.eventos[-1]
+    assert len(db.eventos) == 3 and evento["tipo"] == "RecepcionConfirmada"
+    assert evento["costoTransporte"] == 0
+    assert evento["avisoResponsabilidad"]["actorId"] == "ana"
+
+
+def test_rechazos_en_recogida_y_recepcion(sistema):
+    db, service = sistema
+    reserva = service.crear(RECEPTORA, "r", "lote", D(6))
+    with pytest.raises(ErrorReserva, match="recogida_requerida"):
+        service.confirmar(RECEPTORA, "f", reserva.id, D(6), D(0), "v1")
+    with pytest.raises(ErrorReserva, match="recogida_invalida"):
+        service.recoger(DONANTE, "g", reserva.id, "incorrecto", D(6), True)
+    service.recoger(DONANTE, "g", reserva.id, reserva.codigo, D(6), True)
+    with pytest.raises(ErrorReserva, match="aviso_no_aceptado"):
+        service.confirmar(RECEPTORA, "f", reserva.id, D(6), D(0), "")
+    with pytest.raises(ErrorReserva, match="novedad_requerida"):
+        service.confirmar(RECEPTORA, "f", reserva.id, D(5), D(0), "v1")
+    assert db.reservas[reserva.id].estado == "recogida"
+    assert len(db.eventos) == 2
+
+
+def test_fallo_al_registrar_evento_revierte_inventario(sistema):
+    db, service = sistema
+    db.falla_evento = True
+    with pytest.raises(RuntimeError, match="outbox"):
+        service.crear(RECEPTORA, "r", "lote", D(30))
+    assert db.saldo == 40 and not db.reservas and not db.reintentos
