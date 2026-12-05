@@ -1,0 +1,42 @@
+erDiagram
+    RESERVA ||--o| RECOGIDA : registra
+    RESERVA ||--o| CONFIRMACION : registra
+    RESERVA ||--o{ RESULTADO_OPERACION : conserva
+    RESERVA {
+        uuid id PK
+        string lote_id
+        string asignacion_id UK
+        string donante_id
+        string receptora_id
+        decimal cantidad_reservada
+        string unidad
+        datetime ventana_inicio
+        datetime ventana_fin
+        datetime vence_en
+        string estado
+        string verificador_codigo
+    }
+    RECOGIDA {
+        uuid reserva_id PK, FK
+        decimal cantidad_entregada
+        string registrada_por
+        datetime registrada_en
+    }
+    CONFIRMACION {
+        uuid reserva_id PK, FK
+        decimal cantidad_recibida
+        decimal costo_transporte_cop
+        string version_aviso
+        string aceptado_por
+        datetime aceptado_en
+        string tipo_novedad
+        string descripcion_novedad
+    }
+    RESULTADO_OPERACION {
+        string organizacion_id PK
+        string operacion PK
+        string clave_idempotencia PK
+        uuid reserva_id FK
+        string huella_solicitud
+        json resultado
+    }
