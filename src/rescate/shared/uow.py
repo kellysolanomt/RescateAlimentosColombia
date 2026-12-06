@@ -9,46 +9,26 @@ Uso en un caso de uso (capa application):
     # al salir sin excepción: commit (cambios + eventos); con excepción: rollback de todo
 
 Los adaptadores de persistencia de cada contexto usan `uow.conexion` (SQLAlchemy
-Connection) para que todos escriban en la misma transacción.
+Connection) para que todos escriban en la misma transacción. El protocolo vive en
+`contratos/unidad_de_trabajo.py`, sin frameworks; aquí están las implementaciones.
 """
 
 import json
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from types import TracebackType
-from typing import Protocol, Self
+from typing import Self
 
 from sqlalchemy import Connection, Engine, text
 
 from rescate.shared.contratos.eventos import validar
+from rescate.shared.contratos.unidad_de_trabajo import (
+    FabricaUnidadDeTrabajo as FabricaUnidadDeTrabajo,  # se vuelve a exportar
+)
+from rescate.shared.contratos.unidad_de_trabajo import (
+    UnidadDeTrabajo as UnidadDeTrabajo,  # se vuelve a exportar
+)
 from rescate.shared.eventos import EventoDominio
-
-
-class UnidadDeTrabajo(Protocol):
-    def __enter__(self) -> Self: ...
-    def __exit__(
-        self,
-        tipo: type[BaseException] | None,
-        error: BaseException | None,
-        traza: TracebackType | None,
-    ) -> None: ...
-
-    @property
-    def conexion(self) -> Connection:
-        """Conexión transaccional; solo existe en la implementación SQL."""
-        ...
-
-    def registrar_evento(self, evento: EventoDominio) -> None: ...
-
-    def al_revertir(self, accion: Callable[[], None]) -> None:
-        """Acción que se ejecuta si la transacción se revierte. La usan los adaptadores en
-        memoria (p. ej. los fakes) para deshacer su estado; lo de PostgreSQL lo deshace el
-        rollback."""
-        ...
-
-
-FabricaUnidadDeTrabajo = Callable[[], UnidadDeTrabajo]
 
 
 def _compensar(acciones: list[Callable[[], None]]) -> None:

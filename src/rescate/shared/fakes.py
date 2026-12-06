@@ -34,9 +34,9 @@ from rescate.shared.contratos.inventario import (
     ResultadoConsumo,
     ResultadoLiberacion,
 )
+from rescate.shared.contratos.unidad_de_trabajo import UnidadDeTrabajo
 from rescate.shared.errores import DatosInvalidos, NoAutenticado
 from rescate.shared.eventos import EventoDominio
-from rescate.shared.uow import UnidadDeTrabajo
 
 Reloj = Callable[[], datetime]
 

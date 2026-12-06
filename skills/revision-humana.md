@@ -12,7 +12,7 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 ### RH-<CTX>-NN — <título corto>
 
 - **Fecha / autor:** AAAA-MM-DD · <integrante>
-- **Herramienta y modelo:** <p. ej. OpenCode + modelo>
+- **Herramienta y modelo:** <la herramienta de IA de quien registra y su modelo; cada integrante usa la suya>
 - **Qué se pidió:** <resumen del prompt o enlace a la sesión exportada>
 - **Qué generó mal:** <descripción concreta; cita el código o el archivo>
 - **Categoría:** <una de las de arriba>
@@ -35,6 +35,29 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió agregar `tcp_user_timeout` y keepalives (cortes de red) y una sonda con tiempo límite propio de 1,5 s en un hilo aparte (servidor colgado). Medición posterior: 503 en 1,50 s con la base congelada y 1,50 s con el contenedor detenido; recuperación inmediata.
 - **Evidencia:** PR de la Fase 0 (`shared/bd.py`).
 - **Lección / límite de la IA:** probar el manejo de fallos con excepciones simuladas da una falsa seguridad (prueba engañosa); solo la caída real lo mostró. **Queda un límite abierto:** una petición normal (no la sonda) contra un servidor colgado puede esperar más de 2 s. Mitigarlo exige un tiempo límite por petición, decisión que queda para ADR-005/ADR-007.
+
+### RH-RES-01 - Evento ReservaCreada sin vencimiento
+
+- **Fecha / responsable del contexto:** 2026-12-06, Jose David Anacona Pira. Pendiente de confirmacion humana.
+- **Herramienta:** ChatGPT en modo Work (Codex).
+- **Que se pidio:** integrar Reservas con los contratos de la Fase 0.
+- **Que genero mal:** la primera implementacion de RES omitio `venceEn` en `ReservaCreada`. El doble local aceptaba cualquier diccionario.
+- **Categoria:** contrato.
+- **Como se detecto:** al comparar la emision de la version inicial del PR #8 con el catalogo incorporado por el PR #9.
+- **Correccion:** incluir el vencimiento y registrar el evento con la unidad de trabajo compartida, que aplica la validacion del catalogo.
+- **Evidencia:** `test_flujo_con_contratos_compartidos` ejecuta la creacion contra esa unidad de trabajo y verifica la publicacion.
+- **Leccion:** el doble anterior permitia aprobar la creacion con un evento incompleto. La prueba de composicion utiliza el validador compartido.
+### RH-SHA-02 — Contrato de inventario que carga SQLAlchemy de forma indirecta
+
+- **Fecha / autor:** 2026-12-06 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** en la Fase 0, los contratos de frontera de `shared/contratos/` y la unidad de trabajo, respetando la arquitectura hexagonal (ADR-001).
+- **Qué generó mal:** definió el protocolo `UnidadDeTrabajo` en `shared/uow.py`, junto a la implementación que importa SQLAlchemy, y `shared/contratos/inventario.py` lo importaba desde ahí. Cualquier `application/` que usara el contrato de inventario cargaba SQLAlchemy de forma indirecta. Ninguna importación directa incumplía la regla, así que una revisión de imports archivo por archivo no lo veía.
+- **Categoría:** `regla-rota` (ADR-001)
+- **Cómo se detectó:** revisión humana de Kelly al redactar ADR-001 con la regla estricta: ni `domain/` ni `application/` importan frameworks.
+- **Corrección:** se pidió mover el protocolo a `shared/contratos/unidad_de_trabajo.py`, sin frameworks y con `Connection` solo bajo `TYPE_CHECKING`, y volver a exportarlo desde `shared/uow.py` para no romper importaciones. Se agregó `tests/shared/test_contratos_sin_frameworks.py`, que importa los contratos en un proceso aparte y falla si se carga algún framework. Se comprobó que la prueba falla al restaurar la importación anterior.
+- **Evidencia:** PR del ajuste (`feature/uow-sin-frameworks`).
+- **Lección / límite de la IA:** la IA cumple la letra de una regla de capas (sin imports directos) y pasa por alto las dependencias indirectas. Hace falta una verificación que cargue el módulo de verdad, no solo una lectura de los imports.
 
 ### RH-DON-01 — Rama creada con seguimiento a la rama de otro integrante
 
