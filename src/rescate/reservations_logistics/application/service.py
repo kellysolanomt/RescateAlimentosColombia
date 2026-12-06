@@ -140,8 +140,9 @@ class ServicioReservas:
         def cambio(tx, ahora):
             reserva_id = str(uuid4())
             asignacion = tx.comprometer(lote, reserva_id, cantidad, clave)
-            vence = min(ahora + self.duracion, asignacion.fin, asignacion.aprovechamiento)
-            if vence <= ahora:
+            inicio_vigencia = max(ahora, asignacion.inicio)
+            vence = min(inicio_vigencia + self.duracion, asignacion.fin, asignacion.aprovechamiento)
+            if vence <= inicio_vigencia:
                 raise Conflicto("lote_fuera_de_plazo")
             codigo = self.emitir_codigo()
             if not codigo:

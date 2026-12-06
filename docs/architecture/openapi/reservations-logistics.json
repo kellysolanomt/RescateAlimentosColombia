@@ -83,7 +83,7 @@
             }
           },
           "200": {
-            "description": "Reintento idempotente. Devuelve la reserva sin el codigo de recogida.",
+            "description": "Reintento idempotente. Devuelve la reserva sin el código de recogida. Si se pierde la respuesta 201, el código no se puede recuperar. La receptora puede cancelar y reservar de nuevo si hay inventario.",
             "content": {
               "application/json": {
                 "schema": {

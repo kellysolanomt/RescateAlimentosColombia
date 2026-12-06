@@ -28,6 +28,7 @@ class InventarioDePrueba:
         self.faltante = D(0)
         self.lock = Lock()
         self.ahora = datetime(2026, 12, 5, 15, tzinfo=UTC)
+        self.espera_ventana = timedelta(0)
         self.falla_evento = False
 
     @contextmanager
@@ -62,9 +63,9 @@ class InventarioDePrueba:
             reserva_id,
             "donante",
             "pan",
-            self.ahora,
-            self.ahora + timedelta(hours=1),
-            self.ahora + timedelta(hours=2),
+            self.ahora + self.espera_ventana,
+            self.ahora + self.espera_ventana + timedelta(hours=1),
+            self.ahora + self.espera_ventana + timedelta(hours=2),
         )
 
     def liberar(self, asignacion_id):
@@ -375,3 +376,16 @@ def test_fallo_en_evento_de_recogida_permite_reintentar_sin_duplica_faltante(sis
         "ReservaCreada",
         "RecogidaRegistrada",
     ]
+
+
+def test_recogida_si_la_ventana_abre_dos_horas_despues(sistema):
+    db, service = sistema
+    db.espera_ventana = timedelta(hours=2)
+    inicio = db.ahora + db.espera_ventana
+    reserva, codigo = service.crear(RECEPTORA, "r", "lote", D(6))
+    assert reserva.vence == inicio + timedelta(minutes=30)
+    assert db.eventos[-1]["venceEn"] == reserva.vence
+
+    db.ahora = inicio
+    recogida = service.recoger(DONANTE, "g", reserva.id, codigo, D(6), True)
+    assert recogida.estado == "recogida"

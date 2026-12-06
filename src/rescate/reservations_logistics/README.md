@@ -8,7 +8,7 @@ El primer `POST /reservas` responde 201 con el código de recogida y `Cache-Cont
 
 - `uv run pytest -q tests/reservations_logistics` verifica los casos de uso y el flujo HTTP en la aplicación compartida con autorización e inventario simulados.
 - Con `DATABASE_URL` de una base de pruebas, `uv run pytest -q -m integracion` aplica las migraciones y verifica la persistencia y publicación del flujo de Reservas en PostgreSQL. El puerto de inventario sigue simulado en esa prueba.
-- Las políticas provisionales del prototipo son 30 minutos de duración máxima, revisión de vencimientos cada 60 segundos en lotes de hasta 100, y versión de aviso `v1`. Cada expiración comprueba nuevamente el estado dentro de su transacción.
+- Las políticas provisionales del prototipo son hasta 30 minutos desde el inicio de la ventana o la creación si la ventana ya está abierta, con tope en el fin de la ventana y el plazo de aprovechamiento, revisión de vencimientos cada 60 segundos en lotes de hasta 100, y versión de aviso `v1`. Cada expiración comprueba nuevamente el estado dentro de su transacción.
 - La prueba con Identidad y acceso, Donaciones e inventario y Cumplimiento y trazabilidad reales, y las mediciones de rendimiento y recuperación, quedan pendientes de integración.
 
 ### Caso de integración
