@@ -12,7 +12,7 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 ### RH-<CTX>-NN — <título corto>
 
 - **Fecha / autor:** AAAA-MM-DD · <integrante>
-- **Herramienta y modelo:** <p. ej. OpenCode + modelo>
+- **Herramienta y modelo:** <la herramienta de IA de quien registra y su modelo; cada integrante usa la suya>
 - **Qué se pidió:** <resumen del prompt o enlace a la sesión exportada>
 - **Qué generó mal:** <descripción concreta; cita el código o el archivo>
 - **Categoría:** <una de las de arriba>
