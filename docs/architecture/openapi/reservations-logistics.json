@@ -3,7 +3,7 @@
   "info": {
     "title": "Reservas y logística",
     "version": "0.1.0-draft",
-    "description": "Propuesta de contrato HTTP para RES. Las rutas, el encabezado de idempotencia y el formato de errores se validarán con la Fase 0. La duración de la reserva y la emisión y distribución del código de recogida quedan pendientes de acuerdo."
+    "description": "Contrato HTTP de Reservas para la entrega 2. Las cantidades se devuelven como cadenas decimales."
   },
   "security": [
     {
@@ -23,11 +23,11 @@
         ],
         "responses": {
           "201": {
-            "description": "Resultado de la operación. Un reintento idéntico conserva la respuesta registrada.",
+            "description": "Primera creacion. Entrega el codigo de recogida a la receptora.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Reserva"
+                  "$ref": "#/components/schemas/ReservaCreada"
                 }
               }
             }
@@ -78,6 +78,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Reintento idempotente. Devuelve la reserva sin el codigo de recogida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reserva"
                 }
               }
             }
@@ -523,10 +533,8 @@
             "minLength": 1
           },
           "cantidadReservada": {
-            "type": "number",
-            "description": "Cantidad en la unidad del lote.",
-            "minimum": 0,
-            "exclusiveMinimum": true
+            "type": "string",
+            "description": "Cantidad en la unidad del lote."
           },
           "unidad": {
             "type": "string",
@@ -548,20 +556,16 @@
             "format": "date-time"
           },
           "cantidadEntregada": {
-            "type": "number",
-            "description": "Cantidad en la unidad del lote.",
-            "minimum": 0,
-            "exclusiveMinimum": true
+            "type": "string",
+            "description": "Cantidad en la unidad del lote."
           },
           "cantidadFaltante": {
-            "type": "number",
-            "description": "Cantidad en la unidad del lote.",
-            "minimum": 0
+            "type": "string",
+            "description": "Cantidad en la unidad del lote."
           },
           "cantidadRecibida": {
-            "type": "number",
-            "description": "Cantidad en la unidad del lote.",
-            "minimum": 0
+            "type": "string",
+            "description": "Cantidad en la unidad del lote."
           }
         }
       },
@@ -569,7 +573,8 @@
         "type": "object",
         "required": [
           "codigo",
-          "mensaje"
+          "mensaje",
+          "requestId"
         ],
         "properties": {
           "codigo": {
@@ -580,8 +585,42 @@
           "mensaje": {
             "type": "string",
             "minLength": 1
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "detalles": {
+            "oneOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            ]
           }
         }
+      },
+      "ReservaCreada": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Reserva"
+          },
+          {
+            "type": "object",
+            "required": [
+              "codigo"
+            ],
+            "properties": {
+              "codigo": {
+                "type": "string"
+              }
+            }
+          }
+        ]
       }
     }
   }
