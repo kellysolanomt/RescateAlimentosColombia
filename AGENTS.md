@@ -29,6 +29,10 @@ docs/
     compliance-traceability/   # CUM — David
     rtm.csv                    # RTM consolidada
     prompt-logbook.md          # bitácora consolidada + configuración de Skills
+.specify/                      # Spec Kit: plantillas, scripts y memory/constitution.md (constitución)
+specs/                         # Spec Kit E2: 001-iam, 002-don, 003-res, 004-cum (spec, plan, tasks)
+.opencode/commands/            # comandos /speckit.* para OpenCode
+.claude/skills/                # los mismos comandos como skills para Claude Code (/speckit-*)
 .opencode/skills/              # Skills de E1: domain-modeler, spec-writer, bdd-validator, rtm-auditor
 skills/                        # Skills de E2 (arquitectura/programación) + revision-humana.md
 src/rescate/
@@ -45,6 +49,8 @@ docker-compose.yml, Dockerfile, .env.example, pyproject.toml, uv.lock
 ```
 
 Cada carpeta de contexto contiene `domain.md`, `requirements.md`, `scenarios.feature`, diagramas `*.mmd`, `traceability.csv` y `prompt-logbook.md` (ver el README de cada carpeta).
+
+**Spec Kit (E2):** cada contexto pasa por `specify → clarify → plan → tasks → analyze → implement`, con OpenCode (`/speckit.specify`) o Claude Code (`/speckit-specify`); los dos comparten `.specify/memory/constitution.md`. El número de carpeta es fijo por contexto para no chocar en paralelo: IAM `001`, DON `002`, RES `003`, CUM `004` (p. ej. `specs/003-reservations-logistics/`). `spec.md` referencia los IDs de `docs/specs/<contexto>/` (`RF-…`, `RN-…`, escenarios) en lugar de copiarlos. Lo que se generó antes de tener spec (Fase 0, primera versión de RES) se marca como especificación posterior al código. Spec Kit no crea ramas: se sigue trabajando en `feature/*`.
 
 **Propiedad:** cada integrante es dueño de su carpeta de contexto. No edites la carpeta de otro contexto sin que su dueño lo pida; si un cambio te obliga a tocarla, propónlo como nota o PR aparte. Los archivos consolidados (`rtm.csv`, `prompt-logbook.md`) se editan solo por quien los consolida según `docs/plan/plan-entrega-1.md`.
 

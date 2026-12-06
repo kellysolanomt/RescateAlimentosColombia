@@ -37,6 +37,7 @@ El mínimo oficial son 5 decisiones (modelo de IA, base de datos, comunicación,
 | K2-03 | Kelly | Implementar DON con IA, con pruebas BDD de los escenarios MVP |
 | K2-04 | Kelly | ADR-001, ADR-002, diagrama C4 nivel 3 (componentes y conectores: los 4 contextos con sus puertos, adaptadores y conectores entre ellos) y Skill E2 `hexagonal-guard` con su evidencia |
 | K2-05 | Kelly | Revisión humana y bitácora de DON |
+| K2-06 | Kelly | Constitución en `.specify/memory/constitution.md` con `/speckit.constitution`, basada en ADR-001 y ADR-002 y alineada con `AGENTS.md` y `docs/architecture/contratos-frontera.md` |
 | J2-01 | Jose | Contratos de RES; revisar el catálogo de eventos de la Fase 0; diagrama de secuencia *reserva parcial con compromiso de inventario* |
 | J2-02 | Jose | Implementar RES con IA: reserva parcial atómica, idempotencia, cancelación, recogida con código; prueba de concurrencia |
 | J2-03 | Jose | ADR-003, ADR-005 y Skill E2 `contract-checker` con su evidencia |
@@ -47,6 +48,10 @@ El mínimo oficial son 5 decisiones (modelo de IA, base de datos, comunicación,
 | D2-03 | David | **Fase 0:** contratos de frontera y sus *fakes* en memoria: puerto de autorización (IAM), puerto atómico `comprometer` (DON) y catálogo de eventos con esquema (CUM); los revisan sus dueños |
 | D2-04 | David | Contratos e implementación de CUM con IA: auditoría por eventos, expediente, adaptador Gemini con *timeout* + adaptador de reglas; diagrama de secuencia *publicación con prevalidación y fallback* |
 | D2-05 | David | ADR-004, ADR-007, Skill E2 `ai-code-reviewer` con su evidencia; consolidar la evidencia de "100 % IA" y las limitaciones de la IA (aportes de todos) |
+| D2-06 | David | Inicializar Spec Kit en `develop` (integraciones OpenCode y Claude Code, scripts `sh`) y documentar el flujo en `AGENTS.md` |
+
+## Flujo SDD con Spec Kit
+Cada contexto pasa por `/speckit.specify → clarify → plan → tasks → analyze → implement` y versiona el resultado en `specs/NNN-<contexto>/`: IAM `001`, DON `002`, RES `003`, CUM `004`. La constitución (K2-06) va primero, porque `plan` y `analyze` la verifican. `spec.md` referencia los RF, RN y escenarios de E1 sin copiarlos. Lo que se generó antes de tener spec se marca como especificación posterior al código. Las ADR siguen el formato MADR: estado, fecha, autores, contexto, al menos dos opciones con ventajas y desventajas, decisión y consecuencias.
 
 ## Skills nuevas (carpeta `/skills` en la raíz)
 El enunciado pide al menos dos Skills **de arquitectura o programación**, distintas de las de E1 (que siguen en `.opencode/skills/`). Meta del equipo: cuatro, una por persona. Si falta tiempo, se priorizan `hexagonal-guard` y `contract-checker`, porque se validan con un script determinista.

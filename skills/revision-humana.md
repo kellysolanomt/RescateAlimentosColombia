@@ -47,3 +47,14 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Correccion:** incluir el vencimiento y registrar el evento con la unidad de trabajo compartida, que aplica la validacion del catalogo.
 - **Evidencia:** `test_flujo_con_contratos_compartidos` ejecuta la creacion contra esa unidad de trabajo y verifica la publicacion.
 - **Leccion:** el doble anterior permitia aprobar la creacion con un evento incompleto. La prueba de composicion utiliza el validador compartido.
+### RH-SHA-02 — Contrato de inventario que carga SQLAlchemy de forma indirecta
+
+- **Fecha / autor:** 2026-12-06 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** en la Fase 0, los contratos de frontera de `shared/contratos/` y la unidad de trabajo, respetando la arquitectura hexagonal (ADR-001).
+- **Qué generó mal:** definió el protocolo `UnidadDeTrabajo` en `shared/uow.py`, junto a la implementación que importa SQLAlchemy, y `shared/contratos/inventario.py` lo importaba desde ahí. Cualquier `application/` que usara el contrato de inventario cargaba SQLAlchemy de forma indirecta. Ninguna importación directa incumplía la regla, así que una revisión de imports archivo por archivo no lo veía.
+- **Categoría:** `regla-rota` (ADR-001)
+- **Cómo se detectó:** revisión humana de Kelly al redactar ADR-001 con la regla estricta: ni `domain/` ni `application/` importan frameworks.
+- **Corrección:** se pidió mover el protocolo a `shared/contratos/unidad_de_trabajo.py`, sin frameworks y con `Connection` solo bajo `TYPE_CHECKING`, y volver a exportarlo desde `shared/uow.py` para no romper importaciones. Se agregó `tests/shared/test_contratos_sin_frameworks.py`, que importa los contratos en un proceso aparte y falla si se carga algún framework. Se comprobó que la prueba falla al restaurar la importación anterior.
+- **Evidencia:** PR del ajuste (`feature/uow-sin-frameworks`).
+- **Lección / límite de la IA:** la IA cumple la letra de una regla de capas (sin imports directos) y pasa por alto las dependencias indirectas. Hace falta una verificación que cargue el módulo de verdad, no solo una lectura de los imports.

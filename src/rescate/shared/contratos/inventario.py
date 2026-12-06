@@ -14,8 +14,8 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Protocol
 
+from rescate.shared.contratos.unidad_de_trabajo import UnidadDeTrabajo
 from rescate.shared.errores import Conflicto, NoEncontrado
-from rescate.shared.uow import UnidadDeTrabajo
 
 
 @dataclass(frozen=True)
