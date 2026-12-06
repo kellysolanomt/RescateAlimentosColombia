@@ -1,0 +1,34 @@
+sequenceDiagram
+    actor Receptora
+    participant RES as Reservas y logística
+    participant IAM as Identidad y acceso
+    participant DON as Donaciones e inventario
+    participant BD as PostgreSQL
+    Receptora->>RES: Solicitar reserva de 30 unidades con clave
+    RES->>IAM: Consultar habilitación de la organización
+    alt Receptora no habilitada
+        RES-->>Receptora: Rechazar solicitud
+    else Receptora habilitada
+        RES->>BD: Abrir transacción y verificar clave
+        alt Reintento con el mismo contenido
+            RES->>BD: Cerrar transacción
+            RES-->>Receptora: Devolver resultado original
+        else Clave con contenido diferente
+            RES->>BD: Revertir transacción
+            RES-->>Receptora: Conflicto de idempotencia
+        else Solicitud nueva
+            RES->>DON: Comprometer 30 unidades en la misma transacción
+            DON->>BD: Bloquear lote y verificar disponibilidad
+            alt Lote apto y saldo de 40 unidades
+                DON->>BD: Registrar compromiso de 30 unidades
+                DON-->>RES: Referencia de la asignación
+                RES->>BD: Guardar reserva, resultado y evento
+                RES->>BD: Confirmar transacción
+                RES-->>Receptora: Reserva activa
+            else Lote no apto o saldo insuficiente
+                DON-->>RES: Rechazar compromiso
+                RES->>BD: Revertir transacción
+                RES-->>Receptora: Informar motivo
+            end
+        end
+    end

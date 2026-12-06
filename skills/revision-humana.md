@@ -35,3 +35,15 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió agregar `tcp_user_timeout` y keepalives (cortes de red) y una sonda con tiempo límite propio de 1,5 s en un hilo aparte (servidor colgado). Medición posterior: 503 en 1,50 s con la base congelada y 1,50 s con el contenedor detenido; recuperación inmediata.
 - **Evidencia:** PR de la Fase 0 (`shared/bd.py`).
 - **Lección / límite de la IA:** probar el manejo de fallos con excepciones simuladas da una falsa seguridad (prueba engañosa); solo la caída real lo mostró. **Queda un límite abierto:** una petición normal (no la sonda) contra un servidor colgado puede esperar más de 2 s. Mitigarlo exige un tiempo límite por petición, decisión que queda para ADR-005/ADR-007.
+
+### RH-RES-01 - Evento ReservaCreada sin vencimiento
+
+- **Fecha / responsable del contexto:** 2026-12-06, Jose David Anacona Pira. Pendiente de confirmacion humana.
+- **Herramienta:** ChatGPT en modo Work (Codex).
+- **Que se pidio:** integrar Reservas con los contratos de la Fase 0.
+- **Que genero mal:** la primera implementacion de RES omitio `venceEn` en `ReservaCreada`. El doble local aceptaba cualquier diccionario.
+- **Categoria:** contrato.
+- **Como se detecto:** al comparar la emision de la version inicial del PR #8 con el catalogo incorporado por el PR #9.
+- **Correccion:** incluir el vencimiento y registrar el evento con la unidad de trabajo compartida, que aplica la validacion del catalogo.
+- **Evidencia:** `test_flujo_con_contratos_compartidos` ejecuta la creacion contra esa unidad de trabajo y verifica la publicacion.
+- **Leccion:** el doble anterior permitia aprobar la creacion con un evento incompleto. La prueba de composicion utiliza el validador compartido.
