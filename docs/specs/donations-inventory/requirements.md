@@ -53,10 +53,9 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 
 - **Enunciado:** RES debe poder liberar una asignación `Comprometida`. La cantidad va a un lugar distinto según el estado del lote (I-LOT-8):
   - **vigente** (`Publicado` o `Agotado` con plazo y fecha vigentes): vuelve al disponible, y si el lote estaba `Agotado` pasa a `Publicado` (T4);
-  - **`Cerrado`:** vuelve al disponible, pero no se ofrece (T8);
-  - **`Vencido` o `Retirado`:** pasa a `cantidadNoAprovechada` (T12).
+  - **`Cerrado`, `Vencido` o `Retirado`:** pasa a `cantidadNoAprovechada` (T8, T12), porque en el MVP esas unidades ya no pueden entregarse.
 
-  Liberar de nuevo con la misma clave no devuelve la cantidad dos veces.
+  Liberar de nuevo una asignación que ya no está `Comprometida` se rechaza como conflicto y no devuelve la cantidad dos veces (I-LOT-7).
 - **Justificación:** RN-04 pide que una reserva expirada libere inventario solo si el lote sigue siendo elegible. Un lote `Agotado` y vigente recupera la elegibilidad al volver a `Publicado`.
 - **Reglas:** RN-04, RN-07, RN-08.
 - **Prioridad:** MVP.

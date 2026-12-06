@@ -9,7 +9,7 @@ stateDiagram-v2
   Agotado --> Cerrado : T5 se cumple el plazo (quedan unidades sin consumir)
   Agotado --> [*] : T6 se cumple el plazo (todo consumido)
   Publicado --> Retirado : T7 retirar (Posterior)
-  Cerrado --> Cerrado : T8 liberar (vuelve al disponible sin ofrecerse)
+  Cerrado --> Cerrado : T8 liberar (pasa a no aprovechada)
   Cerrado --> Publicado : T9 extender plazo (Posterior)
   Publicado --> Publicado : T10 extender plazo (Posterior)
   Agotado --> Agotado : T10 extender plazo (Posterior)
