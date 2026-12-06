@@ -27,6 +27,7 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 ### RH-SHA-01 — Sonda de base de datos sin tiempo límite ante un servidor colgado
 
 - **Fecha / autor:** 2026-12-05 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
 - **Qué se pidió:** el núcleo `shared/` con respuesta 503 en ≤ 2 s ante la caída de PostgreSQL (NFR-RES-02, NFR-DON-02, NFR-IAM-02).
 - **Qué generó mal:** solo configuró `connect_timeout` y `statement_timeout`. Con la base congelada (`docker compose pause db`), `GET /salud/lista` quedó esperando indefinidamente: el *ping* de una conexión ya abierta no tiene límite del lado del cliente, y `statement_timeout` lo aplica el servidor que no responde. Con el contenedor detenido, el 503 tardó 4 s, porque la resolución del nombre `db` se va hasta el DNS del equipo.
 - **Categoría:** `regla-rota` (NFR de recuperación)
