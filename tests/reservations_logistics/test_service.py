@@ -163,6 +163,27 @@ def test_rechazos_en_recogida_y_recepcion(sistema):
     assert len(db.eventos) == 2
 
 
+def test_solo_las_organizaciones_titulares_pueden_recoger_y_confirmar(sistema):
+    db, service = sistema
+    reserva = service.crear(RECEPTORA, "r", "lote", D(30))
+    otra_organizacion = Actor("eva", "otra-organizacion")
+
+    with pytest.raises(ErrorReserva, match="actor_no_titular"):
+        service.recoger(otra_organizacion, "g", reserva.id, reserva.codigo, D(10), True)
+    assert db.reservas[reserva.id] == reserva
+    assert db.faltante == 0 and len(db.eventos) == 1
+
+    recogida = service.recoger(DONANTE, "g", reserva.id, reserva.codigo, D(10), True)
+    with pytest.raises(ErrorReserva, match="actor_no_titular"):
+        service.confirmar(otra_organizacion, "f", reserva.id, D(10), D(0), "v1")
+    assert db.reservas[reserva.id] == recogida
+    assert db.faltante == 20 and len(db.eventos) == 2
+
+    cerrada = service.confirmar(RECEPTORA, "f", reserva.id, D(10), D(0), "v1")
+    assert cerrada.estado == "cerrada"
+    assert db.eventos[-1]["tipo"] == "RecepcionConfirmada"
+
+
 def test_fallo_al_registrar_evento_revierte_inventario(sistema):
     db, service = sistema
     db.falla_evento = True
