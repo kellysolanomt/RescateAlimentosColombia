@@ -1,5 +1,6 @@
 """Router RES. El punto de composición aporta el servicio y la identidad."""
 from decimal import Decimal
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
@@ -17,7 +18,7 @@ class CrearReserva(BaseModel):
 class RegistrarRecogida(BaseModel):
     codigo: str = Field(min_length=1)
     cantidadEntregada: Decimal = Field(gt=0)
-    condicionesConfirmadas: bool
+    condicionesConfirmadas: Literal[True]
 
 
 class Novedad(BaseModel):

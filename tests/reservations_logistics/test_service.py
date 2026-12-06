@@ -180,7 +180,7 @@ def test_flujo_http_y_contrato(sistema):
 
     from rescate.reservations_logistics.adapters.api import crear_router
 
-    _, servicio = sistema
+    db, servicio = sistema
     app = fastapi.FastAPI()
 
     def actor(organizacion: str = fastapi.Header()):
@@ -200,6 +200,12 @@ def test_flujo_http_y_contrato(sistema):
         assert post("/reservas", "r", "receptora", datos).json() == reserva.json()
 
         ruta = "/reservas/" + reserva.json()["reservaId"]
+        rechazada = post(ruta + "/recogidas", "g", "donante", {
+            "codigo": "codigo-1", "cantidadEntregada": 10, "condicionesConfirmadas": False,
+        })
+        assert rechazada.status_code == 422, rechazada.text
+        assert db.saldo == 10 and db.faltante == 0 and len(db.eventos) == 1
+
         recogida = post(ruta + "/recogidas", "g", "donante", {
             "codigo": "codigo-1", "cantidadEntregada": 10, "condicionesConfirmadas": True,
         })
@@ -216,7 +222,10 @@ def test_flujo_http_y_contrato(sistema):
     checker = run_path(str(raiz / "skills/contract-checker/scripts/check_openapi.py"))
     contrato = raiz / "docs/architecture/openapi/reservations-logistics.json"
     esperado = loads(contrato.read_text(encoding="utf-8"))
-    assert checker["compare"](esperado, app.openapi(), "/reservas") == []
+    observado = app.openapi()
+    assert checker["compare"](esperado, observado, "/reservas") == []
+    esquema = observado["components"]["schemas"]["RegistrarRecogida"]
+    assert esquema["properties"]["condicionesConfirmadas"]["const"] is True
 
 
 def test_recogida_en_el_instante_de_expiracion_no_consume_inventario(sistema):
