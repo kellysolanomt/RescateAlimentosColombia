@@ -3,7 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from rescate.shared.contexto import fijar_request_id, restablecer_request_id
+from rescate.shared.contexto import (
+    fijar_request_id,
+    request_id_actual,
+    restablecer_request_id,
+)
 from rescate.shared.contratos.eventos import CATALOGO, EventoFueraDeContrato, validar
 from rescate.shared.eventos import TODOS, BusEventos, EventoDominio
 from rescate.shared.outbox import PublicadorOutboxEnMemoria
@@ -104,3 +108,22 @@ def test_suscriptor_comodin_recibe_todos_los_eventos():
     bus.suscribir(TODOS, lambda e: vistos.append(e.tipo))
     bus.despachar(reserva_creada())
     assert vistos == ["ReservaCreada"]
+
+
+def test_el_consumidor_ve_el_request_id_de_la_peticion_que_origino_el_evento():
+    """ADR-007: los logs del consumidor quedan unidos a la petición original."""
+    almacen = AlmacenEnMemoria()
+    token = fijar_request_id("req-origen")
+    try:
+        with UnidadDeTrabajoEnMemoria(almacen) as uow:
+            uow.registrar_evento(reserva_creada())
+    finally:
+        restablecer_request_id(token)
+
+    vistos = []
+    bus = BusEventos()
+    bus.suscribir(TODOS, lambda _evento: vistos.append(request_id_actual()))
+    PublicadorOutboxEnMemoria(almacen, bus).publicar_pendientes()
+
+    assert vistos == ["req-origen"]
+    assert request_id_actual() is None  # el hilo del publicador queda limpio

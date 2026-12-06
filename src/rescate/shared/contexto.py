@@ -19,7 +19,7 @@ def nuevo_request_id(propuesto: str | None = None) -> str:
     return uuid4().hex
 
 
-def fijar_request_id(valor: str) -> Token:
+def fijar_request_id(valor: str | None) -> Token:
     return _request_id.set(valor)
 
 
