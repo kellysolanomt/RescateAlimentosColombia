@@ -1,0 +1,751 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "RescateAlimentos Colombia — Cumplimiento y trazabilidad (CUM)",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/auditoria/expedientes/{identificador}": {
+      "get": {
+        "tags": [
+          "Cumplimiento y trazabilidad"
+        ],
+        "summary": "Consultar Expediente",
+        "operationId": "consultarExpediente",
+        "parameters": [
+          {
+            "name": "identificador",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identificador"
+            }
+          },
+          {
+            "name": "x-actor-usuario",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Usuario"
+            }
+          },
+          {
+            "name": "x-actor-organizacion",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Organizacion"
+            }
+          },
+          {
+            "name": "x-actor-perfil",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Perfil"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpedienteRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prevalidaciones": {
+      "post": {
+        "tags": [
+          "Cumplimiento y trazabilidad"
+        ],
+        "summary": "Prevalidar",
+        "operationId": "prevalidarLote",
+        "parameters": [
+          {
+            "name": "x-actor-usuario",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Usuario"
+            }
+          },
+          {
+            "name": "x-actor-organizacion",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Organizacion"
+            }
+          },
+          {
+            "name": "x-actor-perfil",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Perfil"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudPrevalidacion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrevalidacionRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prevalidaciones/{prevalidacionId}": {
+      "get": {
+        "tags": [
+          "Cumplimiento y trazabilidad"
+        ],
+        "summary": "Consultar Prevalidacion",
+        "operationId": "consultarPrevalidacion",
+        "parameters": [
+          {
+            "name": "prevalidacionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Prevalidacionid"
+            }
+          },
+          {
+            "name": "x-actor-usuario",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Usuario"
+            }
+          },
+          {
+            "name": "x-actor-organizacion",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Organizacion"
+            }
+          },
+          {
+            "name": "x-actor-perfil",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Perfil"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrevalidacionRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DatosExtraidosRespuesta": {
+        "properties": {
+          "producto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producto"
+          },
+          "fechaLimite": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fechalimite"
+          },
+          "tipoFecha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipofecha"
+          },
+          "porConfirmar": {
+            "type": "boolean",
+            "title": "Porconfirmar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "producto",
+          "fechaLimite",
+          "tipoFecha",
+          "porConfirmar"
+        ],
+        "title": "DatosExtraidosRespuesta"
+      },
+      "ExpedienteRespuesta": {
+        "properties": {
+          "identificador": {
+            "type": "string",
+            "title": "Identificador"
+          },
+          "integridad": {
+            "$ref": "#/components/schemas/IntegridadRespuesta"
+          },
+          "registros": {
+            "items": {
+              "$ref": "#/components/schemas/RegistroRespuesta"
+            },
+            "type": "array",
+            "title": "Registros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identificador",
+          "integridad",
+          "registros"
+        ],
+        "title": "ExpedienteRespuesta"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HallazgoRespuesta": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "origen": {
+            "type": "string",
+            "title": "Origen"
+          },
+          "severidad": {
+            "type": "string",
+            "title": "Severidad"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          },
+          "regla": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regla"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "origen",
+          "severidad",
+          "mensaje",
+          "regla"
+        ],
+        "title": "HallazgoRespuesta"
+      },
+      "ImagenEtiqueta": {
+        "properties": {
+          "mime": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "title": "Mime"
+          },
+          "base64": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mime",
+          "base64"
+        ],
+        "title": "ImagenEtiqueta"
+      },
+      "IntegridadRespuesta": {
+        "properties": {
+          "integra": {
+            "type": "boolean",
+            "title": "Integra"
+          },
+          "primerRegistroRoto": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primerregistroroto"
+          },
+          "verificados": {
+            "type": "integer",
+            "title": "Verificados"
+          }
+        },
+        "type": "object",
+        "required": [
+          "integra",
+          "primerRegistroRoto",
+          "verificados"
+        ],
+        "title": "IntegridadRespuesta"
+      },
+      "PrevalidacionRespuesta": {
+        "properties": {
+          "prevalidacionId": {
+            "type": "string",
+            "title": "Prevalidacionid"
+          },
+          "loteId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loteid"
+          },
+          "modo": {
+            "type": "string",
+            "enum": [
+              "IA",
+              "Reglas"
+            ],
+            "title": "Modo"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Completada",
+              "Degradada"
+            ],
+            "title": "Estado"
+          },
+          "motivoDegradacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivodegradacion"
+          },
+          "datosExtraidos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatosExtraidosRespuesta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hallazgos": {
+            "items": {
+              "$ref": "#/components/schemas/HallazgoRespuesta"
+            },
+            "type": "array",
+            "title": "Hallazgos"
+          },
+          "creadaEn": {
+            "type": "string",
+            "title": "Creadaen"
+          },
+          "aviso": {
+            "type": "string",
+            "title": "Aviso",
+            "default": "Resultado consultivo: no aprueba ni rechaza el lote (RN-12)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "prevalidacionId",
+          "loteId",
+          "modo",
+          "estado",
+          "motivoDegradacion",
+          "datosExtraidos",
+          "hallazgos",
+          "creadaEn"
+        ],
+        "title": "PrevalidacionRespuesta"
+      },
+      "RegistroRespuesta": {
+        "properties": {
+          "secuencia": {
+            "type": "integer",
+            "title": "Secuencia"
+          },
+          "idEvento": {
+            "type": "string",
+            "title": "Idevento"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "contexto": {
+            "type": "string",
+            "title": "Contexto"
+          },
+          "agregadoId": {
+            "type": "string",
+            "title": "Agregadoid"
+          },
+          "actorId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actorid"
+          },
+          "ocurridoEn": {
+            "type": "string",
+            "title": "Ocurridoen"
+          },
+          "registradoEn": {
+            "type": "string",
+            "title": "Registradoen"
+          },
+          "datos": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Datos"
+          },
+          "huellaAnterior": {
+            "type": "string",
+            "title": "Huellaanterior"
+          },
+          "huella": {
+            "type": "string",
+            "title": "Huella"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secuencia",
+          "idEvento",
+          "tipo",
+          "contexto",
+          "agregadoId",
+          "actorId",
+          "ocurridoEn",
+          "registradoEn",
+          "datos",
+          "huellaAnterior",
+          "huella"
+        ],
+        "title": "RegistroRespuesta"
+      },
+      "SolicitudPrevalidacion": {
+        "properties": {
+          "loteId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loteid"
+          },
+          "categoria": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Categoria"
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Descripcion"
+          },
+          "cantidad": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cantidad"
+          },
+          "unidad": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Unidad"
+          },
+          "fechaLimite": {
+            "type": "string",
+            "format": "date",
+            "title": "Fechalimite"
+          },
+          "tipoFecha": {
+            "$ref": "#/components/schemas/TipoFecha"
+          },
+          "conservacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conservacion"
+          },
+          "imagen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImagenEtiqueta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "categoria",
+          "descripcion",
+          "cantidad",
+          "unidad",
+          "fechaLimite",
+          "tipoFecha"
+        ],
+        "title": "SolicitudPrevalidacion"
+      },
+      "TipoFecha": {
+        "type": "string",
+        "enum": [
+          "vencimiento",
+          "duracionMinima",
+          "estimada"
+        ],
+        "title": "TipoFecha"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

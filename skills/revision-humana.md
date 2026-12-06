@@ -58,3 +58,27 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió mover el protocolo a `shared/contratos/unidad_de_trabajo.py`, sin frameworks y con `Connection` solo bajo `TYPE_CHECKING`, y volver a exportarlo desde `shared/uow.py` para no romper importaciones. Se agregó `tests/shared/test_contratos_sin_frameworks.py`, que importa los contratos en un proceso aparte y falla si se carga algún framework. Se comprobó que la prueba falla al restaurar la importación anterior.
 - **Evidencia:** PR del ajuste (`feature/uow-sin-frameworks`).
 - **Lección / límite de la IA:** la IA cumple la letra de una regla de capas (sin imports directos) y pasa por alto las dependencias indirectas. Hace falta una verificación que cargue el módulo de verdad, no solo una lectura de los imports.
+
+### RH-CUM-01 — Prueba de "nunca aprueba ni rechaza" que revisaba los mensajes en lugar de los estados
+
+- **Fecha / autor:** 2026-12-06 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** pruebas para ESC-CUM-10 / I-PRE-1: el resultado de la prevalidación no tiene un estado "aprobado" ni "rechazado".
+- **Qué generó mal:** la prueba buscaba las palabras "aprobad" y "rechazad" en todo el JSON de la respuesta. Falló con el mensaje correcto de R-PRE-1 ("la publicación será rechazada"), que informa lo que hará DON (domain.md §4) y no es un estado de CUM. Una versión que "arreglara" el mensaje habría ocultado información útil al donante, y la prueba seguiría sin verificar la estructura.
+- **Categoría:** `prueba-enganosa`
+- **Cómo se detectó:** al correr las pruebas: 4 fallos en ESC-CUM-11, revisados uno por uno.
+- **Corrección:** se pidió que la prueba verifique la estructura: el enum `Estado` solo tiene `Completada` y `Degradada`, y ninguna clave de la respuesta contiene "aprob" ni "rechaz". Se conservó el mensaje de R-PRE-1.
+- **Evidencia:** `tests/compliance_traceability/test_prevalidacion.py::assert_nunca_aprueba_ni_rechaza`, rama `feature/compliance-traceability-e2`.
+- **Lección / límite de la IA:** la IA tradujo la regla de negocio a una búsqueda de texto, que es frágil y confunde un estado con una explicación. Una prueba debe verificar el invariante, no palabras.
+
+### RH-CUM-02 — Tabla de auditoría distinta de la que fijaba el modelo de datos del plan
+
+- **Fecha / autor:** 2026-12-06 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** implementar `cum.registro_auditoria` según `specs/004-compliance-traceability/data-model.md`.
+- **Qué generó mal:** el plan definía columnas sueltas (`tipo`, `datos`, `ocurrido_en`, …). La implementación guardó todo en una columna `contenido jsonb`, que es mejor: la huella se recalcula desde el mismo JSON que se guardó y no depende de cómo PostgreSQL devuelva las fechas. Pero no actualizó el modelo de datos ni el `UPDATE` de ejemplo de `quickstart.md`, que seguía alterando una columna `datos` inexistente.
+- **Categoría:** `perdida-contexto`
+- **Cómo se detectó:** revisión humana del cierre (T030–T033), al contrastar el código con `data-model.md` y `quickstart.md`.
+- **Corrección:** se pidió actualizar `data-model.md` y `quickstart.md`. La prueba de integración usa el `UPDATE` correcto sobre `contenido` y comprueba que la consulta detecta la alteración.
+- **Evidencia:** `tests/compliance_traceability/test_integracion_postgres.py`, rama `feature/compliance-traceability-e2`.
+- **Lección / límite de la IA:** la IA mejora el diseño al implementar, pero no propaga el cambio a los artefactos de la spec. Es justo lo que `/speckit-analyze` debe revisar cuando esté la constitución.

@@ -37,7 +37,22 @@ uv run uvicorn rescate.main:create_app --factory --reload
 Con registros asentados, alterar uno directamente en la base:
 
 ```sql
-UPDATE cum.registro_auditoria SET datos = jsonb_set(datos, '{cantidadReservada}', '"999"') WHERE secuencia = 2;
+UPDATE cum.registro_auditoria SET contenido = jsonb_set(contenido, '{datos,cantidadReservada}', '"999"') WHERE secuencia = 2;
 ```
 
 `GET /auditoria/expedientes/<id>` debe responder `integra: false` y `primerRegistroRoto: 2` (ESC-CUM-04).
+
+## Resultado de la validación (2026-12-06)
+
+Ejecutada con el servidor real (`uvicorn`) y PostgreSQL 16 en Docker:
+
+| Paso | Resultado |
+|---|---|
+| 1. Pruebas | 127 pasan con PostgreSQL (63 de CUM, 6 de integración); Ruff limpio |
+| 2.1 Reserva | 201; el *outbox* entregó `InventarioComprometido` y `ReservaCreada` a CUM |
+| 2.2 Expediente (admin) | 200, 2 registros, `integra: true` |
+| 2.3 Organización ajena | 403 `no_participante`, con `requestId`; queda `ConsultaHistorialDenegada` en la cadena |
+| 2.4 Prevalidación vencida | 201, `Reglas`, `Completada`, hallazgo `R-PRE-1` |
+| 2.5 Imagen sin clave | 201, `Reglas`, `Degradada`, `IADeshabilitada` |
+| 2.6 Con clave de Gemini | **No ejecutado:** el equipo aún no tiene `GEMINI_API_KEY`. El adaptador está probado con un cliente simulado |
+| 3. Alteración en la base | `integra: false`, `primerRegistroRoto: 2`, y log `cadena_auditoria_rota` |

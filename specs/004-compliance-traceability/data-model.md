@@ -85,7 +85,7 @@ Ningún hallazgo de IA cita normas (R6); FR-010 se cumple por diseño y `traza.d
 
 | Tabla | Columnas clave | Índices y restricciones |
 |---|---|---|
-| `cum.registro_auditoria` | `secuencia bigserial PK`, `id_evento text UNIQUE`, `tipo`, `contexto`, `agregado_id`, `actor_id`, `ocurrido_en`, `registrado_en`, `datos jsonb`, `referencias text[]`, `participantes text[]`, `huella_anterior char(64)`, `huella char(64)` | GIN en `referencias` |
+| `cum.registro_auditoria` | `secuencia bigserial PK`, `id_evento text UNIQUE`, `referencias text[]`, `participantes text[]`, `contenido jsonb` (todo lo que entra en la huella), `huella_anterior text`, `huella text` | GIN en `referencias` |
 | `cum.prevalidacion` | `id text PK`, `lote_id text`, `organizacion_id text`, `creada_en timestamptz`, `datos jsonb` | Índice en `organizacion_id` |
 
-Sin FK a otros esquemas (ADR-002). En memoria, los repositorios equivalentes usan `al_revertir` de la unidad de trabajo.
+El registro se reconstruye desde `contenido`, la fuente de la huella; `referencias` y `participantes` se repiten como columnas solo para buscar. Sin FK a otros esquemas (ADR-002). En memoria, los repositorios equivalentes usan `al_revertir` de la unidad de trabajo.
