@@ -7,11 +7,11 @@ Manual operativo para asistentes de IA que trabajen en este repositorio. Léelo 
 Proyecto final de *Fundamentos de Ingeniería de Software asistida por IA* (UNAL, 2026-II). Plataforma web gratuita que conecta **donantes** de excedentes alimentarios (panaderías, supermercados, productores) con **organizaciones receptoras verificadas** (fundaciones, comedores, bancos de alimentos): publicar, reservar (incluso parcialmente), recoger, entregar y confirmar, con inventario y trazabilidad de cada operación. Piloto conceptual: Funza, Mosquera y Madrid (Cundinamarca).
 
 - Contexto y alcance: `docs/plan/propuesta.md`
-- Plan general y por entrega: `docs/plan/plan-general.md`, `docs/plan/plan-entrega-1.md`
+- Plan general y por entrega: `docs/plan/plan-general.md`, `docs/plan/plan-entrega-1.md`, `docs/plan/plan-entrega-2.md`
 - Responsables: `docs/plan/responsabilidades.md`
 - El enunciado y el informe de cada entrega son material del curso y no se versionan aquí: este repositorio contiene solo la solución.
 
-**Fase actual: Entrega 1 (especificación).** No hay código de aplicación todavía. El trabajo es DDD, SDD, BDD, RTM, bitácora de prompts y Skills. No generes código de producto salvo que se pida explícitamente.
+**Fase actual: Entrega 2 (arquitectura y prototipo).** Se implementa cada contexto a partir de sus specs de E1, sobre la base común de `src/rescate/shared/` (Fase 0). **Todo el código y la configuración los genera la IA bajo revisión del equipo; nadie escribe código a mano** (ver §8). Las specs de E1 siguen siendo la fuente de las reglas: si el código obliga a cambiarlas, se actualizan en el mismo cambio.
 
 ## 2. Estructura del repositorio
 
@@ -29,7 +29,19 @@ docs/
     compliance-traceability/   # CUM — David
     rtm.csv                    # RTM consolidada
     prompt-logbook.md          # bitácora consolidada + configuración de Skills
-.opencode/skills/              # domain-modeler, spec-writer, bdd-validator, rtm-auditor
+.opencode/skills/              # Skills de E1: domain-modeler, spec-writer, bdd-validator, rtm-auditor
+skills/                        # Skills de E2 (arquitectura/programación) + revision-humana.md
+src/rescate/
+  main.py                      # composición: descubre rescate.<contexto>.composicion
+  shared/                      # Fase 0: config, logs, errores, unidad de trabajo, outbox, migraciones
+    contratos/                 # contratos de frontera: autorizacion, inventario, eventos
+    fakes.py                   # dobles en memoria de los contratos
+  identity_access/             # IAM — Yeiner   ┐ cada uno: domain/ application/ adapters/
+  donations_inventory/         # DON — Kelly    │ (api, persistence/migraciones) y composicion.py
+  reservations_logistics/      # RES — Jose     │
+  compliance_traceability/     # CUM — David    ┘
+tests/                         # shared/ y una carpeta por contexto
+docker-compose.yml, Dockerfile, .env.example, pyproject.toml, uv.lock
 ```
 
 Cada carpeta de contexto contiene `domain.md`, `requirements.md`, `scenarios.feature`, diagramas `*.mmd`, `traceability.csv` y `prompt-logbook.md` (ver el README de cada carpeta).
@@ -86,10 +98,10 @@ Usa estos términos con este significado exacto, en español, en specs, Gherkin 
 
 ## 6. Git
 
-- Ramas: `feature/identity-access`, `feature/donations-inventory`, `feature/reservations-logistics`, `feature/compliance-traceability` → `main` por PR en E1; desde E2, `→ develop → main`.
+- Ramas: en E1, `feature/*` → `main` por PR. En E2, `feature/*` sale de `develop` y vuelve a `develop` por PR; `entregable-2` se crea desde el commit de `develop` que pase la prueba de punta a punta (plan de E2).
 - Revisión cruzada antes de merge: Yeiner → Kelly → Jose → David → Yeiner (autor → revisor).
 - Commits pequeños, en español, en imperativo y con prefijo de contexto cuando aplique: `docs(res): agrega escenarios de concurrencia en reservas`.
-- La entrega se marca con el tag `v0.1.0` sobre `main`. No muevas tags publicados sin acuerdo del equipo.
+- E1 se marcó con el tag `v0.1.0` sobre `main`; E2 se marca con `v0.2.0` sobre `entregable-2`. No muevas tags publicados sin acuerdo del equipo.
 
 ## 7. Checklist antes de dar algo por terminado
 
@@ -98,3 +110,17 @@ Usa estos términos con este significado exacto, en español, en specs, Gherkin 
 - [ ] Términos del lenguaje ubicuo usados tal cual.
 - [ ] Fuentes con URL y fecha para todo dato externo.
 - [ ] Entrada en la bitácora del contexto si intervino IA.
+
+## 8. Convenciones de código (E2)
+
+- **Capas (ADR-001):** `domain/` no importa FastAPI, SQLAlchemy ni el SDK de IA; `application/` orquesta casos de uso con puertos; `adapters/` contiene HTTP, persistencia e IA. Un contexto nunca importa el interior de otro: solo `rescate.shared.contratos`.
+- **Conexión del contexto:** `src/rescate/<contexto>/composicion.py` con `proveer(deps)` (opcional) y `registrar(app, deps)`. No se edita `main.py` ni `shared/` para agregar un contexto. Ver `docs/architecture/contratos-frontera.md` §4.
+- **Transacciones:** una unidad de trabajo por caso de uso (`with deps.unidad_de_trabajo() as uow:`). Los adaptadores de persistencia escriben con `uow.conexion` y los eventos se registran con `uow.registrar_evento(...)`, en la misma transacción.
+- **Errores:** el dominio y la aplicación lanzan subclases de `shared.errores` (`DatosInvalidos`, `NoAutorizado`, `NoEncontrado`, `Conflicto`, `NoDisponible`) con un `codigo` estable en snake_case. No se lanza `HTTPException` desde el dominio.
+- **Logs (ADR-007):** `logging.getLogger(__name__)`, mensaje corto tipo suceso y datos en `extra`. El `requestId` se agrega solo. Nunca registrar contraseñas, tokens ni códigos de recogida.
+- **Eventos:** solo los del catálogo (`shared/contratos/eventos.py`); un evento nuevo o un campo obligatorio nuevo va por PR a `shared/`.
+- **Persistencia:** migraciones SQL en `adapters/persistence/migraciones/NNN_nombre.sql`, con tablas calificadas por el esquema del contexto (`iam`, `don`, `res`, `cum`). Sin llaves foráneas hacia otros esquemas. Un archivo aplicado no se edita.
+- **Cantidades y dinero:** `Decimal`, nunca `float`, también en las respuestas JSON.
+- **Pruebas:** `uv run pytest` sin base de datos; las de PostgreSQL llevan `@pytest.mark.integracion` y usan `DATABASE_URL`. Cada RF del MVP tiene al menos una prueba que remite a su escenario (`@RF-…`).
+- **100 % IA y revisión humana:** cada error que la IA cometa y el equipo detecte (API inventada, regla rota, prueba que no prueba nada) se registra en `skills/revision-humana.md` con su corrección. Las limitaciones se anotan mientras se trabaja.
+- **Antes de un PR:** `uv run ruff check src tests`, `uv run ruff format --check src tests` y `uv run pytest`.

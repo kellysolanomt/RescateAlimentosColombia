@@ -1,0 +1,19 @@
+C4Context
+    title RescateAlimentos Colombia - Diagrama de contexto (C4 nivel 1)
+
+    Person(donante, "Donante", "Panadería, supermercado o productor que publica excedentes aptos para consumo")
+    Person(receptora, "Organización receptora", "Fundación, comedor o banco de alimentos verificado que reserva y recoge")
+    Person(admin, "Administrador", "Verifica organizaciones, gestiona novedades y audita")
+
+    System(plataforma, "RescateAlimentos Colombia", "Publicación de donaciones, reservas parciales, recogida con código, auditoría y soporte de donación")
+
+    System_Ext(gemini, "Google Gemini", "Modelo de IA para la prevalidación consultiva de donaciones (CUM). Su caída no bloquea el flujo (RN-09)")
+    System_Ext(correo, "Servicio de correo", "Alertas de vencimiento al donante y resumen a administradores (RN-10)")
+
+    Rel(donante, plataforma, "Publica lotes, registra la recogida", "HTTPS")
+    Rel(receptora, plataforma, "Consulta el catálogo, reserva, confirma la recepción", "HTTPS")
+    Rel(admin, plataforma, "Verifica organizaciones, consulta la auditoría", "HTTPS")
+    Rel(plataforma, gemini, "Solicita la prevalidación de un lote", "HTTPS, con timeout y fallback a reglas")
+    Rel(plataforma, correo, "Envía alertas", "SMTP/API")
+
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")

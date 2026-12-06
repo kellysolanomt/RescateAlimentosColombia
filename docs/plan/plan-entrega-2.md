@@ -7,7 +7,7 @@ RescateAlimentos Colombia · UNAL ISIA 2026-II
 **Grupo 2** → informe `grupo-2-e2.pdf` (máximo 20 páginas) y rama pública `entregable-2`.
 
 ## Objetivo
-Convertir las specs de E1 en una arquitectura, un diseño detallado y un **prototipo funcional** que los respete. **Todo el código y la configuración se generan con IA** (OpenCode / Spec Kit) bajo revisión del equipo: nadie escribe código a mano. Si algo generado está mal, se le pide a la IA que lo corrija y el error queda en el registro de revisión humana.
+Convertir las specs de E1 en una arquitectura, un diseño detallado y un **prototipo funcional** que los respete. **Todo el código y la configuración se generan con IA** bajo revisión del equipo: nadie escribe código a mano. Cada integrante usa su propia herramienta de IA y la declara en su evidencia. Si algo generado está mal, se le pide a la IA que lo corrija y el error queda en el registro de revisión humana.
 
 ## Propuesta de arquitectura (a ratificar el sábado)
 Parte de lo ya decidido (`propuesta.md` §8): monolito modular hexagonal, Python 3.12 + FastAPI, PostgreSQL, Docker Compose. Cada decisión se documenta como ADR en `docs/architecture/adr/` con alternativas y su relación con los NFR de E1.
@@ -58,11 +58,11 @@ El enunciado pide al menos dos Skills **de arquitectura o programación**, disti
 | `spec-to-tests/` | Yeiner | Convierte escenarios `.feature` en pruebas pytest-bdd conservando las etiquetas `@RF-…`, y avisa qué escenarios MVP quedan sin prueba | Pruebas que la IA dejó vacías o que pasaban sin verificar nada |
 | `ai-code-reviewer/` | David | Lista de revisión para código generado: APIs o librerías inventadas, reglas de negocio rotas, errores tragados, falta de logs; alimenta el registro de revisión humana | Hallazgos reales en PRs del equipo |
 
-Cada Skill lleva `SKILL.md`, script si aplica y `evidence/`. `[PENDIENTE: confirmar si OpenCode lee las Skills desde /skills o si se enlazan en .opencode/skills]`.
+Cada Skill lleva `SKILL.md`, script si aplica y `evidence/`. Cada integrante verifica que su herramienta de IA cargue la Skill desde `/skills` (o la enlaza donde su herramienta la busque) y lo anota en la evidencia.
 
 ## Registro de revisión humana y "100 % IA"
 - `skills/revision-humana.md`, entradas `RH-<CTX>-NN`: qué se pidió a la IA, qué generó mal (error, invento, regla rota, prueba engañosa), cómo se detectó, cómo se corrigió (nuevo prompt) y commit.
-- Evidencia de autoría IA: exportar las sesiones de OpenCode (`opencode export`) a `docs/ai-sessions/<ctx>/` y referenciarlas desde la bitácora de cada contexto. Ningún commit de código sin sesión que lo respalde.
+- Evidencia de autoría IA: cada integrante usa su propia herramienta y declara herramienta y modelo en cada entrada `RH` y en su bitácora. Exporta las sesiones con el mecanismo de su herramienta a `docs/ai-sessions/<ctx>/` y las referencia desde la bitácora de su contexto. Ningún commit de código sin una sesión que lo respalde.
 - Las limitaciones (pérdida de contexto, ruptura de reglas de diseño, errores de integración, pruebas engañosas) se anotan **mientras se trabaja**, con el ejemplo concreto.
 
 ## Alcance del prototipo (MVP funcional)
@@ -122,7 +122,7 @@ Lo único que bloquea es lo que un contexto consume de otro; eso se resuelve pri
 - **Choques en archivos compartidos** (`pyproject`, `compose`, registro de routers, migraciones): solo David los toca en la Fase 0; después cada contexto registra su router y sus migraciones en su carpeta y su esquema, y `shared/` cambia solo por PR.
 - **Contratos que cambian a mitad de camino:** un cambio en un puerto de frontera va por PR a `shared/`, no en local, porque rompe los *fakes* de los demás.
 - **Pruebas engañosas contra *fakes*:** pasar la Fase 1 no garantiza la integración; por eso la Fase 2 va en orden y la prueba de punta a punta, el lunes temprano.
-- **Clave, cuota y modelos de IA:** el *fallback* a reglas permite correr las pruebas de CUM sin clave de Gemini; los modelos gratuitos pueden colgarse en `opencode run`, así que conviene tener un modelo alterno.
+- **Clave, cuota y modelos de IA:** el *fallback* a reglas permite correr las pruebas de CUM sin clave de Gemini; cada integrante usa una herramienta de IA distinta, con sus propias cuotas y fallas (p. ej. modelos gratuitos que se cuelgan), así que conviene tener un modelo alterno.
 
 ## Cronograma
 | Cuándo | Actividad |
