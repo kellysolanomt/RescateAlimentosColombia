@@ -1,3 +1,4 @@
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -38,6 +39,8 @@ def _flujo(cfg, motor=None):
         reserva = creada.json()
         codigo = reserva.pop("codigo")
         assert creada.headers["Cache-Control"] == "no-store"
+        saldo = Decimal("9.99999999999999")
+        assert deps.inventario.lotes[lote_id].disponible == saldo
         repetida = post("/reservas", lote_id, solicitud)
         assert repetida.status_code == 200 and repetida.json() == reserva
         ruta = "/reservas/" + reserva["reservaId"]
@@ -51,6 +54,9 @@ def _flujo(cfg, motor=None):
         assert recogida.status_code == 200, recogida.text
         assert recogida.json()["cantidadFaltante"] == "20.00000000000001"
         assert "codigo" not in recogida.json()
+        lote = deps.inventario.lotes[lote_id]
+        assert lote.disponible == saldo
+        assert lote.faltante == Decimal("20.00000000000001")
         recibida = post(
             ruta + "/confirmaciones",
             lote_id,
@@ -72,6 +78,10 @@ def _flujo(cfg, motor=None):
         }
         assert len([e for e in propios if e.contexto == "RES"]) == 3
         assert all(codigo not in str(e.a_dict()) for e in propios)
+        confirmacion = next(e for e in propios if e.tipo == "RecepcionConfirmada")
+        datos = confirmacion.a_dict()["datos"]
+        assert datos["costoTransporte"] == "0"
+        assert datos["avisoResponsabilidad"]["version"] == "v1"
         if motor is not None:
             with motor.connect() as conexion:
                 guardada = conexion.execute(
@@ -96,3 +106,58 @@ def test_flujo_con_persistencia_postgres(cfg, url_bd):
         _flujo(cfg, motor)
     finally:
         motor.dispose()
+
+
+def test_fallo_al_encolar_recogida_revierte_reserva_e_inventario(cfg, monkeypatch):
+    """RF-RES-04: un fallo de outbox revierte la recogida en la transaccion compartida."""
+    from rescate.shared.uow import UnidadDeTrabajoEnMemoria
+
+    registrar = UnidadDeTrabajoEnMemoria.registrar_evento
+
+    def fallar_en_recogida(uow, evento):
+        if evento.tipo == "RecogidaRegistrada":
+            raise RuntimeError("Fallo controlado al encolar")
+        registrar(uow, evento)
+
+    deps = construir(cfg)
+    deps.inventario.agregar_lote("lote", 40, donante_id="panaderia", unidad="pan")
+    eventos = []
+    deps.bus.suscribir("*", eventos.append)
+    app = create_app(cfg, deps)
+    titular = {
+        "X-Actor-Usuario": "persona",
+        "X-Actor-Organizacion": "fundacion",
+        "X-Actor-Perfil": "RECEPTORA",
+        "Idempotency-Key": "crear",
+    }
+    donante = {
+        **titular,
+        "X-Actor-Organizacion": "panaderia",
+        "X-Actor-Perfil": "DONANTE",
+        "Idempotency-Key": "recoger",
+    }
+
+    with TestClient(app) as cliente:
+        creada = cliente.post("/reservas", headers=titular, json={"loteId": "lote", "cantidad": 30})
+        assert creada.status_code == 201, creada.text
+        reserva = creada.json()
+        ruta = f"/reservas/{reserva['reservaId']}/recogidas"
+        entrega = {
+            "codigo": reserva["codigo"],
+            "cantidadEntregada": 10,
+            "condicionesConfirmadas": True,
+        }
+        with monkeypatch.context() as cambios:
+            cambios.setattr(UnidadDeTrabajoEnMemoria, "registrar_evento", fallar_en_recogida)
+            fallida = cliente.post(ruta, headers=donante, json=entrega)
+        assert fallida.status_code == 500
+        assert deps.inventario.lotes["lote"].disponible == 10
+        assert deps.inventario.lotes["lote"].faltante == 0
+        deps.publicador.publicar_pendientes()
+        assert {evento.tipo for evento in eventos} == {"InventarioComprometido", "ReservaCreada"}
+
+        reintento = cliente.post(ruta, headers=donante, json=entrega)
+        assert reintento.status_code == 200, reintento.text
+        deps.publicador.publicar_pendientes()
+        assert deps.inventario.lotes["lote"].faltante == 20
+        assert [evento.tipo for evento in eventos].count("RecogidaRegistrada") == 1
