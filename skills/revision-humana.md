@@ -35,3 +35,15 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió agregar `tcp_user_timeout` y keepalives (cortes de red) y una sonda con tiempo límite propio de 1,5 s en un hilo aparte (servidor colgado). Medición posterior: 503 en 1,50 s con la base congelada y 1,50 s con el contenedor detenido; recuperación inmediata.
 - **Evidencia:** PR de la Fase 0 (`shared/bd.py`).
 - **Lección / límite de la IA:** probar el manejo de fallos con excepciones simuladas da una falsa seguridad (prueba engañosa); solo la caída real lo mostró. **Queda un límite abierto:** una petición normal (no la sonda) contra un servidor colgado puede esperar más de 2 s. Mitigarlo exige un tiempo límite por petición, decisión que queda para ADR-005/ADR-007.
+
+### RH-DON-01 — Rama creada con seguimiento a la rama de otro integrante
+
+- **Fecha / autor:** 2026-12-06 · Kelly
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** crear la rama de trabajo de DON para la Entrega 2 a partir de la rama de la Fase 0, para alinear las specs de DON con el contrato `GestionInventario` sin tocar la PR de la Fase 0.
+- **Qué generó mal:** usó `git switch -c feature/donations-inventory-e2 origin/feature/fase-0-base`, que deja `feature/fase-0-base` como rama de seguimiento. Una sincronización posterior (`pull` + `push`) subió el commit de specs DON y un commit de merge a `feature/fase-0-base`, dentro de la PR de David.
+- **Categoría:** `otro` (flujo de ramas de Git)
+- **Cómo se detectó:** al revisar `git log --graph` y `git branch -vv` antes de seguir con ADR-001: la rama local tenía un merge inesperado y `origin/feature/fase-0-base` contenía los commits de DON.
+- **Corrección:** se devolvió `feature/fase-0-base` al último commit de David con `git push --force-with-lease` (después de confirmar que no había commits nuevos suyos), se reconstruyó la rama de DON sin el merge, se quitó el seguimiento (`git branch --unset-upstream`) y se publicó con `git push -u origin feature/donations-inventory-e2`. Se avisó a David por si había hecho `pull` en ese intervalo.
+- **Evidencia:** commit DON `0986d9d` (reaplicado como `da29632`), merge `801ff3f` retirado de `feature/fase-0-base`.
+- **Lección / límite de la IA:** la IA ejecuta comandos de Git correctos en sintaxis pero sin prever sus efectos colaterales en un flujo de equipo (seguimiento implícito de ramas, sincronización del editor). Las operaciones que publican en el remoto se revisan con `git branch -vv` antes de cualquier `push`, y las ramas se crean con `--no-track`.
