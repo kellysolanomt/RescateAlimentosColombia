@@ -1,6 +1,6 @@
 # Defectos sembrados (control de la Skill)
 
-Los defectos se introdujeron **a propósito** en una copia de `origin/develop` (`e86dd90`) fuera del repositorio, para comprobar que el script los detecta. No son errores reales de la IA ni código del proyecto.
+Los defectos se introdujeron **a propósito** en una copia de `origin/develop` fuera del repositorio (primero `e86dd90`; tras RH-SHA-02, `0e5050e`), para comprobar que el script los detecta. No son errores reales de la IA ni código del proyecto.
 
 ```text
 git archive origin/develop src | tar -x -C <copia>
@@ -22,7 +22,7 @@ El parche crea seis archivos en DON y `shared`: `domain/lote.py`, `domain/valida
 | S06 | `shared/acoplado.py` importa `rescate.donations_inventory.domain` | `R5-SHARED` | `R5-SHARED acoplado.py:3` |
 | S07 | `application/publicar.py`: `from rescate.shared.fakes import …` | `R6-FAKES` | `R6-FAKES publicar.py:5` |
 | S08 | `domain/lote.py`: `from sqlalchemy import Connection` bajo `TYPE_CHECKING` | `AVISO-TYPE-CHECKING`, sin `R1` | `AVISO-TYPE-CHECKING lote.py:10` |
-| S09 | `application/publicar.py`: `from rescate.shared import uow` (módulo importado como atributo) | permitido por r2, pero `R7-TRANSITIVO` conocido | `R7-TRANSITIVO publicar.py:4 … uow -> sqlalchemy (conocida…)` |
+| S09 | `application/publicar.py`: `from rescate.shared import uow` (módulo importado como atributo) | `R2-APLICACION` sobre `rescate.shared.uow`, con la pista del puerto (antes de RH-SHA-02: `R7-TRANSITIVO`) | `R2-APLICACION publicar.py:4 … (el puerto está en rescate.shared.contratos.unidad_de_trabajo)` |
 | S10 | `001_lotes.sql`: `REFERENCES res.reserva (id)` | `SQL-FK-AJENA` | `SQL-FK-AJENA 001_lotes.sql:4` |
 | S11 | `001_lotes.sql`: `CREATE TABLE … res.espejo` | `SQL-ESQUEMA-AJENO` | `SQL-ESQUEMA-AJENO 001_lotes.sql:8` |
 | S12 | `001_lotes.sql`: `CREATE TABLE lote_sin_esquema (…)` | `SQL-SIN-ESQUEMA` | `SQL-SIN-ESQUEMA 001_lotes.sql:9` (después de la corrección; ver abajo) |
@@ -36,7 +36,7 @@ El parche crea seis archivos en DON y `shared`: `domain/lote.py`, `domain/valida
 | E01 | archivo con error de sintaxis en otra copia | salida 2 | `Análisis incompleto: … invalid syntax`, salida 2 |
 | E02 | `--raiz` inexistente | salida 2 | `Análisis incompleto: no existe …`, salida 2 |
 
-Total de la copia sembrada: `Violaciones: 16 · Avisos: 2`, salida 1. De las 16 violaciones, 14 vienen de los 13 defectos que son violaciones (S08 es un aviso y S03 da dos hallazgos). Las otras dos son las `R7-TRANSITIVO` reales de `shared` que ya trae `develop`. Los avisos son S08 y `main.py:48`. Al aplicar el parche sobre una extracción nueva de `develop` se obtuvo una salida idéntica (`diff` vacío).
+Total sobre `0e5050e`: `Violaciones: 14 · Avisos: 3`, salida 1. Las 14 violaciones vienen de los 13 defectos que son violaciones (S08 es un aviso y S03 da dos hallazgos). Los avisos son S08, `main.py:48` y la excepción aceptada de `contratos/unidad_de_trabajo.py:19`. Sobre `e86dd90`, antes de RH-SHA-02, el total era `16 · 2`: se sumaban las dos `R7-TRANSITIVO` reales de `shared`. Al aplicar el parche sobre una extracción nueva de `develop` se obtuvo una salida idéntica (`diff` vacío).
 
 ## Un defecto que no se detectó al principio
 

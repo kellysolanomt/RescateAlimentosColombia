@@ -16,11 +16,11 @@ from pathlib import Path
 
 CAPAS = {"domain", "application", "adapters"}
 PERMITIDOS_DOMINIO = ("rescate.shared.errores", "rescate.shared.eventos")
+# El puerto UnidadDeTrabajo está en shared.contratos; shared.uow es la implementación SQL.
 PERMITIDOS_APLICACION = (
     "rescate.shared.contratos",
     "rescate.shared.errores",
     "rescate.shared.eventos",
-    "rescate.shared.uow",
 )
 # Módulos de shared que domain/application pueden importar: deben estar libres de
 # frameworks también de forma transitiva (ADR-001, regla 7).
@@ -28,6 +28,7 @@ PUERTOS = PERMITIDOS_APLICACION
 FAKES = "rescate.shared.fakes"
 USA_FAKES = "rescate.shared.dependencias"
 UOW = "rescate.shared.uow"
+PUERTO_UOW = "rescate.shared.contratos.unidad_de_trabajo"
 ESQUEMAS_FIJOS = {
     "shared": "shared/migraciones_sql",
     "iam": "identity_access/adapters/persistence/migraciones",
@@ -190,6 +191,9 @@ def revisar_import(origen: str, imp: Importacion, contextos: set[str]) -> list[t
         return [("R5-SHARED", f"shared importa el contexto {ctx_destino}: {imp.destino}")]
     if bajo(imp.destino, FAKES) and origen != USA_FAKES and not bajo(origen, FAKES):
         return [("R6-FAKES", f"{FAKES} solo se usa desde pruebas y {USA_FAKES}")]
+    if bajo_alguno(origen, PUERTOS) and clase == "tercero" and imp.solo_tipos:
+        # ADR-001 r7: excepción aceptada para sqlalchemy.Connection en UnidadDeTrabajo.
+        return [("AVISO-TYPE-CHECKING", f"puerto anota con {imp.destino} solo para tipos")]
     if clase == "estandar" or capa not in {"domain", "application"}:
         return []
     codigo = "R1-DOMINIO" if capa == "domain" else "R2-APLICACION"
@@ -197,7 +201,8 @@ def revisar_import(origen: str, imp: Importacion, contextos: set[str]) -> list[t
         return []
     if imp.solo_tipos:
         return [("AVISO-TYPE-CHECKING", f"{capa} importa {imp.destino} solo para tipos")]
-    return [(codigo, f"{capa} no puede importar {imp.destino}")]
+    pista = f" (el puerto está en {PUERTO_UOW})" if bajo(imp.destino, UOW) else ""
+    return [(codigo, f"{capa} no puede importar {imp.destino}{pista}")]
 
 
 def ancestros(modulo: str, modulos: set[str]) -> list[str]:
@@ -441,13 +446,12 @@ def analizar(raiz: Path) -> list[Hallazgo]:
             continue
         cadenas = cadenas_a_terceros(nombre, grafo, nombres, filtro)
         for paquete, (cadena, linea) in sorted(cadenas.items()):
-            nota = " (conocida: ADR-001 regla 7 [PENDIENTE])" if UOW in cadena else ""
             hallazgos.append(
                 Hallazgo(
                     "R7-TRANSITIVO",
                     relativo(archivo),
                     linea,
-                    f"llega a {paquete}: {' -> '.join(cadena)}{nota}",
+                    f"llega a {paquete}: {' -> '.join(cadena)}",
                 )
             )
 

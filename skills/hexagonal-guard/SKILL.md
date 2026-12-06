@@ -33,8 +33,8 @@ Las fronteras del monolito modular no las impone la red ni la base de datos (ADR
    | Código | Regla | Qué significa |
    |---|---|---|
    | `R1-DOMINIO` | ADR-001 r1 | `domain` importa algo que no es biblioteca estándar, su propio `domain`, `shared.errores` ni `shared.eventos` |
-   | `R2-APLICACION` | r2 | `application` importa algo fuera de su contexto, `shared.contratos`, `errores`, `eventos` y `uow` |
-   | `R7-TRANSITIVO` | r1, r2, r7 | un import permitido llega, en tiempo de ejecución, a un paquete de terceros; se muestra la cadena. Incluye los puertos de `shared` (`contratos`, `errores`, `eventos`, `uow`) |
+   | `R2-APLICACION` | r2 | `application` importa algo fuera de su contexto, `shared.contratos` (incluido el puerto `UnidadDeTrabajo`), `errores` y `eventos`. `shared.uow` es la implementación SQL y no se permite |
+   | `R7-TRANSITIVO` | r1, r2, r7 | un import permitido llega, en tiempo de ejecución, a un paquete de terceros; se muestra la cadena. Incluye los puertos de `shared` (`contratos`, `errores`, `eventos`) |
    | `R4-CONTEXTO` | r4 | un contexto importa el interior de otro |
    | `R5-SHARED` | r5 | `shared` importa un contexto |
    | `R6-FAKES` | r6 | `shared.fakes` fuera de las pruebas y de `shared.dependencias` |
@@ -43,15 +43,15 @@ Las fronteras del monolito modular no las impone la red ni la base de datos (ADR
    | `SQL-SIN-ESQUEMA` | r1 | tabla sin esquema en DDL o DML (`CREATE/ALTER/DROP TABLE`, `INSERT INTO`, `UPDATE`, `DELETE FROM`, `REFERENCES`, `INDEX … ON`) |
    | `SQL-SEARCH-PATH` | r1 | la migración depende de `search_path` |
    | `SQL-PY-AJENO` | r3 | SQL dentro de un `.py` de un contexto que usa el esquema de otro contexto o `shared` (el *outbox* se escribe solo con `uow.registrar_evento`) |
-   | `AVISO-TYPE-CHECKING` | — | import de terceros solo para tipos; no cambia la salida, pero revisa que el tipo no se filtre a la firma de un puerto |
+   | `AVISO-TYPE-CHECKING` | — | import de terceros solo para tipos, en `domain`, `application` o un puerto de `shared`. No cambia la salida. En un puerto, la única excepción aceptada es `sqlalchemy.Connection` en `UnidadDeTrabajo.conexion` (ADR-001 r7); cualquier otro se corrige |
    | `AVISO-IMPORT-DINAMICO` | — | `importlib` con un nombre calculado (`main.py`); se revisa a mano |
 
    Salida: `0` sin violaciones, `1` con violaciones, `2` si el análisis no pudo completarse (archivo con error de sintaxis, ruta inexistente).
 
-3. **Corrige por la causa, no por el síntoma.** Corrige primero `R7`, porque un puerto de `shared` que arrastra un framework se lo pasa a todas las capas de aplicación que lo usan. Después corrige `R4`, `R5` y `R6`, luego `R1`, `R2` y por último SQL. La corrección la genera la IA con un prompt nuevo que cite la regla. No se silencia un hallazgo con una lista de excepciones: un incumplimiento aceptado se deja como `[PENDIENTE]` en la ADR, y el script lo marca "conocida" mientras siga existiendo. Vuelve a ejecutar el script después de cada corrección.
+3. **Corrige por la causa, no por el síntoma.** Corrige primero `R7`, porque un puerto de `shared` que arrastra un framework se lo pasa a todas las capas de aplicación que lo usan. Después corrige `R4`, `R5` y `R6`, luego `R1`, `R2` y por último SQL. La corrección la genera la IA con un prompt nuevo que cite la regla. No se silencia un hallazgo con una lista de excepciones: si el equipo acepta una excepción, se escribe en la ADR y el script la muestra como aviso, no la oculta. Vuelve a ejecutar el script después de cada corrección.
 
 4. **Revisión semántica** (lo que el script no ve):
-   - un puerto que expone en su firma un tipo de framework (`conexion -> sqlalchemy.Connection`) aunque el import esté bajo `TYPE_CHECKING`;
+   - un puerto que expone en su firma un tipo de framework bajo `TYPE_CHECKING` distinto de la excepción aceptada en ADR-001 r7;
    - un contexto que declara su propio `Protocol` para no importar el puerto común (RES `Transaccion`): está permitido, pero el contrato puede desalinearse;
    - reglas de negocio en `adapters/` o en `composicion.py` en lugar de `domain/`;
    - datos de otro contexto obtenidos por un camino distinto de su puerto (por ejemplo, leyendo un evento como si fuera estado actual);
@@ -66,13 +66,13 @@ Las fronteras del monolito modular no las impone la red ni la base de datos (ADR
    - Script: N violaciones, M avisos (antes) → N' violaciones, M' avisos (después)
    - Corregido: <código> <archivo:línea>: <qué y con qué prompt>
    - Entregado a otros dueños: <contexto/dueño>: <código> <archivo:línea>
-   - Conocidas ([PENDIENTE] en ADR): <código> <archivo>
+   - Avisos revisados: <código> <archivo>: <excepción aceptada o corrección>
    - Revisión semántica: <hallazgos o "sin hallazgos">
    ```
 
 ## Relación con Ruff TID251 (práctica guiada)
 
-La Skill `hexagonal-architecture` de la práctica prohíbe imports por capa con Ruff (`TID251 banned-api`) y archivos `ruff.toml` jerárquicos. Se comprobó con Ruff 0.17.6 que TID251 prohíbe un módulo, sus submódulos y sus miembros (`from sqlalchemy.orm import Session` queda marcado). Sin embargo, revisa cada archivo por separado: `from rescate.shared.contratos.inventario import GestionInventario` no se marca, aunque cargue SQLAlchemy por medio de `shared/uow.py`. Esta Skill agrega lo que Ruff no cubre: imports transitivos, fronteras entre los cuatro contextos con una sola regla, las reglas 5 y 6, y el SQL de ADR-002.
+La Skill `hexagonal-architecture` de la práctica prohíbe imports por capa con Ruff (`TID251 banned-api`) y archivos `ruff.toml` jerárquicos. Se comprobó con Ruff 0.17.6 que TID251 prohíbe un módulo, sus submódulos y sus miembros (`from sqlalchemy.orm import Session` queda marcado). Sin embargo, revisa cada archivo por separado: `from rescate.shared.contratos.inventario import GestionInventario` no se marca, aunque antes de RH-SHA-02 cargaba SQLAlchemy por medio de `shared/uow.py`. Esta Skill agrega lo que Ruff no cubre: imports transitivos, fronteras entre los cuatro contextos con una sola regla, las reglas 5 y 6, y el SQL de ADR-002.
 
 Ruff sí sirve para avisar mientras la IA escribe, dentro del `ruff check` que AGENTS.md §8 exige antes de cada PR. Este fragmento **no está aplicado**. Es una propuesta para que el equipo decida, por PR, porque requiere un `ruff.toml` en `domain/` y en `application/` de cada contexto (carpetas de sus dueños) y además el archivo anidado reemplaza la configuración de `pyproject.toml` si no lleva `extend`:
 
