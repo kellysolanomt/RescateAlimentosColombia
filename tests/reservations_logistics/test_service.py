@@ -284,3 +284,26 @@ def test_expiracion_por_lotes_respeta_limite_y_reintento(sistema):
     assert service.expirar_lote(buscar, 1) == []
     assert db.saldo == 40
     assert [e["tipo"] for e in db.eventos].count("ReservaExpirada") == 2
+
+
+def test_fallo_en_evento_de_recogida_permite_reintentar_sin_duplica_faltante(sistema):
+    db, service = sistema
+    reserva = service.crear(RECEPTORA, "r", "lote", D(30))
+    argumentos = (DONANTE, "g", reserva.id, reserva.codigo, D(10), True)
+
+    db.falla_evento = True
+    with pytest.raises(RuntimeError, match="outbox"):
+        service.recoger(*argumentos)
+
+    assert db.reservas[reserva.id] == reserva
+    assert db.saldo == 10 and db.faltante == 0
+    assert [evento["tipo"] for evento in db.eventos] == ["ReservaCreada"]
+
+    db.falla_evento = False
+    recogida = service.recoger(*argumentos)
+    assert recogida.estado == "recogida" and recogida.codigo is None
+    assert service.recoger(*argumentos) == recogida
+    assert db.saldo == 10 and db.faltante == 20
+    assert [evento["tipo"] for evento in db.eventos] == [
+        "ReservaCreada", "RecogidaRegistrada",
+    ]
