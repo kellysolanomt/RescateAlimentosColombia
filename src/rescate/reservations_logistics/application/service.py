@@ -153,6 +153,15 @@ class ServicioReservas:
             return self._registrar(tx, replace(reserva, estado="expirada", codigo=None),
                                    None, ahora, "ReservaExpirada")
 
+    def expirar_lote(
+        self, buscar_vencidas: Callable[[datetime, int], list[str]], limite: int = 100,
+    ) -> list[Reserva]:
+        """Procesa candidatas de una consulta acotada; expirar verifica cada estado."""
+        if limite < 1:
+            raise ValueError("El límite debe ser positivo")
+        candidatas = buscar_vencidas(self.reloj(), limite)
+        return [self.expirar(reserva_id) for reserva_id in candidatas[:limite]]
+
     def recoger(self, actor: Actor, clave: str, reserva_id: str, codigo: str,
                 entregada: Decimal, condiciones_confirmadas: bool):
         def cambio(tx, ahora):

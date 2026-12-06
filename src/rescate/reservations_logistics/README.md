@@ -12,3 +12,7 @@ El módulo expone ServicioReservas y el router crear_router(servicio, obtener_ac
 ## Verificación local
 
 Desde la raíz, configurar PYTHONPATH=src y ejecutar python -m pytest -q tests/reservations_logistics. La unidad de trabajo de prueba simula exclusión mutua y reversión. Con FastAPI y httpx disponibles, la prueba HTTP monta el router con identidad e inventario simulados y compara las rutas y los campos obligatorios de entrada del OpenAPI exportado. Falta verificar el contrato completo en la aplicación compartida, PostgreSQL, la reentrega real y las metas de rendimiento y recuperación.
+
+## Expiración por lotes
+
+El planificador puede invocar expirar_lote(buscar_vencidas, limite). El adaptador consulta IDs de reservas activas vencidas hasta el corte indicado, con orden estable por vencimiento e identificador. Cada candidata se revalida y se procesa en su propia transacción. Si una operación falla, el planificador puede reintentar el lote y las expiraciones ya confirmadas conservan su efecto. Queda pendiente conectar la consulta a PostgreSQL y configurar la frecuencia en la aplicación compartida.

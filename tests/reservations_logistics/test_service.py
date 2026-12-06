@@ -254,3 +254,23 @@ def test_codigo_de_otra_reserva_no_modifica_ninguna(sistema):
     assert db.reservas == {primera.id: primera, segunda.id: segunda}
     assert db.saldo == 28 and db.faltante == 0
     assert [evento["tipo"] for evento in db.eventos] == ["ReservaCreada", "ReservaCreada"]
+
+def test_expiracion_por_lotes_respeta_limite_y_reintento(sistema):
+    db, service = sistema
+    primera = service.crear(RECEPTORA, "r1", "lote", D(6))
+    segunda = service.crear(RECEPTORA, "r2", "lote", D(4))
+    db.ahora = primera.vence
+
+    def buscar(corte, limite):
+        assert corte == db.ahora
+        return [
+            reserva.id for reserva in db.reservas.values()
+            if reserva.estado == "activa" and reserva.vence <= corte
+        ][:limite]
+
+    assert [r.id for r in service.expirar_lote(buscar, 1)] == [primera.id]
+    assert db.saldo == 36 and db.reservas[segunda.id].estado == "activa"
+    assert [r.id for r in service.expirar_lote(buscar, 1)] == [segunda.id]
+    assert service.expirar_lote(buscar, 1) == []
+    assert db.saldo == 40
+    assert [e["tipo"] for e in db.eventos].count("ReservaExpirada") == 2
