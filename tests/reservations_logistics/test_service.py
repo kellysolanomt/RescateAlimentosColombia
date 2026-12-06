@@ -226,6 +226,10 @@ def test_flujo_http_y_contrato(sistema):
     assert checker["compare"](esperado, observado, "/reservas") == []
     esquema = observado["components"]["schemas"]["RegistrarRecogida"]
     assert esquema["properties"]["condicionesConfirmadas"]["const"] is True
+    del esquema["properties"]["condicionesConfirmadas"]["const"]
+    assert checker["compare"](esperado, observado, "/reservas") == [
+        "POST /reservas/{reservaId}/recogidas: cambiaron los valores permitidos de condicionesConfirmadas",
+    ]
 
 
 def test_recogida_en_el_instante_de_expiracion_no_consume_inventario(sistema):

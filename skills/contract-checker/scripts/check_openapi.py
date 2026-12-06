@@ -31,15 +31,27 @@ def operations(document, prefix):
 
 def json_body(document, operation):
     if "requestBody" not in operation:
-        return False, False, set()
+        return False, False, set(), {}
     body = resolve(document, operation["requestBody"])
     media = body["content"].get("application/json")
     if media is None:
-        return False, False, set()
+        return False, False, set(), {}
     schema = resolve(document, media["schema"])
     if any(key in schema for key in ("allOf", "anyOf", "oneOf")):
         raise ValueError("La composición de esquemas requiere revisión adicional")
-    return True, body.get("required", False), set(schema.get("required", []))
+    properties = schema.get("properties", {})
+    return True, body.get("required", False), set(schema.get("required", [])), properties
+
+
+def allowed_values(document, schema):
+    schema = resolve(document, schema)
+    if "const" in schema:
+        values = [schema["const"]]
+    elif "enum" in schema:
+        values = schema["enum"]
+    else:
+        return None
+    return {json.dumps(value, sort_keys=True) for value in values}
 
 
 def compare(expected, observed, prefix):
@@ -62,6 +74,11 @@ def compare(expected, observed, prefix):
             findings.append(f"{label}: campo obligatorio faltante: {field}")
         for field in sorted(after[2] - before[2]):
             findings.append(f"{label}: campo obligatorio inesperado: {field}")
+        for field in sorted(before[3].keys() & after[3].keys()):
+            allowed_before = allowed_values(expected, before[3][field])
+            allowed_after = allowed_values(observed, after[3][field])
+            if allowed_before != allowed_after:
+                findings.append(f"{label}: cambiaron los valores permitidos de {field}")
     return findings
 
 

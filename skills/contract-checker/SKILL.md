@@ -25,4 +25,4 @@ Informar por separado los hallazgos confirmados y las comprobaciones pendientes 
 
 ## Comprobación automatizada inicial
 
-Ejecutar `python skills/contract-checker/scripts/check_openapi.py CONTRATO.json EXPORTADO.json --prefix /reservas`. El script compara operaciones y campos obligatorios de primer nivel del cuerpo JSON. Devuelve 0 si coinciden, 1 si encuentra diferencias y 2 si la comparación no pudo ejecutarse. Para autenticación, respuestas, tipos, campos anidados y eventos, aplicar el procedimiento anterior. Ver evidence/control-openapi.md para el caso reproducible.
+Ejecutar `python skills/contract-checker/scripts/check_openapi.py CONTRATO.json EXPORTADO.json --prefix /reservas`. El script compara operaciones, campos obligatorios y límites enum/const de primer nivel del cuerpo JSON. Devuelve 0 si coinciden, 1 si encuentra diferencias y 2 si la comparación no pudo ejecutarse. Para autenticación, respuestas, tipos, campos anidados y eventos, aplicar el procedimiento anterior. Ver evidence/control-openapi.md para el caso reproducible.
