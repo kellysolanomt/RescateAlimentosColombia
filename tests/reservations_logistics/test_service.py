@@ -197,6 +197,9 @@ def test_flujo_http_y_contrato(sistema):
         datos = {"loteId": "lote", "cantidad": 30}
         reserva = post("/reservas", "r", "receptora", datos)
         assert reserva.status_code == 201, reserva.text
+        assert reserva.json()["cantidadReservada"] == 30
+        assert "cantidadEntregada" not in reserva.json()
+        assert "codigo" not in reserva.json()
         assert post("/reservas", "r", "receptora", datos).json() == reserva.json()
 
         ruta = "/reservas/" + reserva.json()["reservaId"]
@@ -223,6 +226,13 @@ def test_flujo_http_y_contrato(sistema):
     contrato = raiz / "docs/architecture/openapi/reservations-logistics.json"
     esperado = loads(contrato.read_text(encoding="utf-8"))
     observado = app.openapi()
+    respuesta = observado["paths"]["/reservas"]["post"]["responses"]["201"]
+    assert respuesta["content"]["application/json"]["schema"]["$ref"].endswith(
+        "/RespuestaReserva"
+    )
+    campos = observado["components"]["schemas"]["RespuestaReserva"]["properties"]
+    assert campos["cantidadReservada"]["type"] == "number"
+    assert "codigo" not in campos
     assert checker["compare"](esperado, observado, "/reservas") == []
     esquema = observado["components"]["schemas"]["RegistrarRecogida"]
     assert esquema["properties"]["condicionesConfirmadas"]["const"] is True

@@ -1,4 +1,5 @@
 """Router RES. El punto de composición aporta el servicio y la identidad."""
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -31,6 +32,18 @@ class ConfirmarRecepcion(BaseModel):
     costoTransporte: Decimal = Field(ge=0)
     versionAvisoAceptada: str = Field(min_length=1)
     novedad: Novedad | None = None
+
+
+class RespuestaReserva(BaseModel):
+    reservaId: str
+    loteId: str
+    cantidadReservada: float
+    unidad: str
+    estado: Literal["activa", "cancelada", "expirada", "recogida", "cerrada"]
+    venceEn: datetime
+    cantidadEntregada: float | None = None
+    cantidadFaltante: float | None = None
+    cantidadRecibida: float | None = None
 
 
 def respuesta(reserva: Reserva) -> dict:
@@ -76,21 +89,25 @@ def crear_router(servicio: ServicioReservas, obtener_actor) -> APIRouter:
     actor_dep = Depends(obtener_actor)
     clave_dep = Header(alias="Idempotency-Key", min_length=1)
 
-    @router.post("", status_code=201, operation_id="crearReserva")
+    @router.post("", status_code=201, operation_id="crearReserva",
+                 response_model=RespuestaReserva, response_model_exclude_none=True)
     def crear(entrada: CrearReserva, actor: Actor = actor_dep, clave: str = clave_dep):
         return ejecutar(servicio.crear, actor, clave, entrada.loteId, entrada.cantidad)
 
-    @router.post("/{reservaId}/cancelaciones", operation_id="cancelarReserva")
+    @router.post("/{reservaId}/cancelaciones", operation_id="cancelarReserva",
+                 response_model=RespuestaReserva, response_model_exclude_none=True)
     def cancelar(reservaId: str, actor: Actor = actor_dep, clave: str = clave_dep):
         return ejecutar(servicio.cancelar, actor, clave, reservaId)
 
-    @router.post("/{reservaId}/recogidas", operation_id="registrarRecogida")
+    @router.post("/{reservaId}/recogidas", operation_id="registrarRecogida",
+                 response_model=RespuestaReserva, response_model_exclude_none=True)
     def recoger(reservaId: str, entrada: RegistrarRecogida, actor: Actor = actor_dep,
                 clave: str = clave_dep):
         return ejecutar(servicio.recoger, actor, clave, reservaId, entrada.codigo,
                         entrada.cantidadEntregada, entrada.condicionesConfirmadas)
 
-    @router.post("/{reservaId}/confirmaciones", operation_id="confirmarRecepcion")
+    @router.post("/{reservaId}/confirmaciones", operation_id="confirmarRecepcion",
+                 response_model=RespuestaReserva, response_model_exclude_none=True)
     def confirmar(reservaId: str, entrada: ConfirmarRecepcion, actor: Actor = actor_dep,
                   clave: str = clave_dep):
         novedad = (entrada.novedad.tipo, entrada.novedad.descripcion) if entrada.novedad else None
