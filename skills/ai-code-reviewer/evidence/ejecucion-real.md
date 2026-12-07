@@ -47,25 +47,25 @@ Se corrió el script sobre el commit donde se introdujo cada error. Esto mide qu
 | #13: ADR-004 citaba archivos y pruebas del PR #12 | `8e88760` | **En parte:** `AVISO-PRUEBA-INEXISTENTE` para `test_gemini_tiempo_limite_impuesto_por_el_adaptador`. No marca `adapters/ia/gemini.py`, porque está citada sin la carpeta raíz (límite conocido). |
 | La misma ejecución sobre `d58d746` | `d58d746` | Marcó `test_evento_valido_cumple_el_catalogo` sin `assert`. La prueba es válida: comprueba que `validar` no lance. Por eso ese caso pasó a `AVISO-PRUEBA-SIN-AFIRMACION`. |
 
-Errores registrados en `skills/revision-humana.md` y qué parte de la Skill los cubre:
+Errores registrados en `skills/revision-humana.md` y qué parte de la Skill los cubre. La categoría es la del registro:
 
 | Entrada | Categoría | Script | Punto de la lista |
 |---|---|---|---|
-| RH-SHA-01 sonda sin tiempo límite | otro | No (límite del lado del controlador de la base, no de HTTP) | 3, ejecutar el sistema |
+| RH-SHA-01 sonda sin tiempo límite | regla-rota | No (límite del lado del controlador de la base, no de HTTP) | 3, ejecutar el sistema |
 | RH-RES-01 `ReservaCreada` sin vencimiento | contrato | No | 5 |
 | RH-SHA-02 contrato que carga SQLAlchemy | regla-rota | No (lo cubre `hexagonal-guard`, `R7-TRANSITIVO`) | 5 |
 | RH-CUM-01 prueba que miraba mensajes | prueba-enganosa | No (la prueba sí afirmaba) | 3 |
 | RH-CUM-02 tabla distinta del plan | perdida-contexto | No | 6 |
 | RH-SHA-04 modelo retirado | api-inventada | **Aviso** | 1 |
-| RH-SHA-03 `requestId` perdido en consumidores | perdida-contexto | No | 6 |
-| RH-CUM-03 renombre de puerto inventado | api-inventada | No | 1 |
-| RH-CUM-04 NFR "por construcción" | prueba-enganosa | No | 2 |
+| RH-SHA-03 `requestId` perdido en consumidores | regla-rota | No | 6 |
+| RH-CUM-03 renombre de puerto inventado | perdida-contexto | No | 1 |
+| RH-CUM-04 NFR "por construcción" | otro (evidencia sobrestimada) | No | 2 |
 | RH-CUM-05 ESC-CUM-17 "cubierto" | prueba-enganosa | No | 2 |
-| RH-DON-01 rama con seguimiento ajeno | integracion | No | 9 |
+| RH-DON-01 rama con seguimiento ajeno | otro (ramas de Git) | No | 9 |
 | RH-DON-02 `hexagonal-guard` sin `schema=` | prueba-enganosa | No | 3 |
 | RH-IAM-01 evidencia propia aceptada | regla-rota | No | 4 |
-| RH-IAM-02 fixture con el mismo error que el servicio | contrato | No | 3 |
-| RH-IAM-03 estado sintético que la base no admite | prueba-enganosa | No | 3 |
-| RH-IAM-04 firma inventada en una fixture | api-inventada | No (falló al ejecutar) | 1 |
+| RH-IAM-02 fixture con el mismo error que el servicio | contrato / prueba-enganosa | No | 3 |
+| RH-IAM-03 estado sintético que la base no admite | sin categoría en el registro | No | 3 |
+| RH-IAM-04 firma inventada en una fixture | sin categoría en el registro | No (falló al ejecutar) | 1 |
 
 **Conclusión.** El script detectó 1 de 16 errores reales, y como aviso. Los otros 15 se encontraron leyendo con una pregunta concreta (los puntos 1 a 6 cubren 14), ejecutando el sistema o con otra Skill. Por eso la Skill es sobre todo la lista. El script quita de la lectura lo mecánico (enlaces, rutas, errores tragados, marcas) y deja al revisor el juicio. Las afirmaciones sin medir (RH-CUM-04 y RH-CUM-05) fueron el error más repetido de la IA en este proyecto; ningún patrón sintáctico las distingue de una afirmación verdadera.
