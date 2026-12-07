@@ -19,6 +19,7 @@ dev = [
     "httpx>=0.28",
     "ruff>=0.8",
     "openapi-spec-validator>=0.7,<0.9",
+    "pytest-bdd>=9,<10",
 ]
 
 [build-system]
