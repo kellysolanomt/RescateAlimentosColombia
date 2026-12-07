@@ -78,5 +78,24 @@ uv run python -m rescate.donations_inventory.revision_alertas
 
 ## Resultado de la validación
 
-Pendiente: se completa al terminar `/speckit-implement`, con el entorno de ejecución. Los NFR
-(ESC-DON-36, 37 y 39) no se miden en este quickstart y no se reportan sin medición.
+Validado el 6 y el 7 de diciembre de 2026 sobre `feature/donations-inventory-sdd` (commit
+`ca978ae`), con Windows 11, Python 3.12 por `uv`, la app en memoria (`uvicorn`, puerto 8765) y
+PostgreSQL 16 de `docker compose` para las pruebas de integración. Detalle en PL-DON-23 y PL-DON-24
+de la bitácora de DON.
+
+| Paso | Resultado observado |
+|---|---|
+| §1 Pruebas | 190 pruebas de DON pasan con `DATABASE_URL`, incluidas las de integración (concurrencia de ESC-DON-09, reversión de ESC-DON-42, catálogo y avisos en SQL). Ruff limpio; `hexagonal-guard` con 0 violaciones. |
+| §2.1 Publicar | 201: `Publicado` los válidos y `Borrador` con su motivo el inválido. |
+| §2.2 Reintento | 200 con el mismo `donacionId`; con otro cuerpo, 409 `clave_idempotencia_reutilizada`. |
+| §2.3 Mis lotes | El donante ve todos sus lotes, con el `Borrador` y su motivo; otra organización, ninguno. |
+| §2.4 Catálogo | Solo elegibles con disponible ≥ 10, por fecha límite y con la dirección; el donante ve también los suyos; sin actor, 401; municipio fuera del piloto, 422. |
+| §2.5 Reserva | `POST /reservas` de RES sobre un lote de DON: 201, con el disponible reducido en «mis lotes»; más del disponible, 409 `inventario_insuficiente`. |
+| §2.6 Alerta | `CAT-06` de tipo `vencimiento` a 3 días: `alertaVencimiento: true` y 1 aviso para el donante y el administrador; `estimada`: sin aviso; receptora en `/avisos`: 403. |
+| §3 PostgreSQL | Concurrencia e I-LOT-5 cubiertos por las pruebas de integración. La caída de la base (ESC-DON-38) no se probó a mano. |
+| §4 Revisión horaria | No se implementó (US6, opcional). |
+| OpenAPI | `docs/architecture/openapi/donations-inventory.json` coincide con la app: 0 diferencias con `skills/contract-checker` en `/donaciones`, `/lotes` y `/avisos`, y los mismos parámetros y campos de respuesta 2xx. El archivo documenta además las respuestas de error (401, 403, 409, 503), que FastAPI no declara. |
+
+**Pendiente para integrar:** con DON en la app fallan 6 pruebas de RES y CUM que siembran lotes con
+la API propia del *fake* (T024). Los NFR (ESC-DON-36, 37 y 39) no se miden en este quickstart y no
+se reportan sin medición.

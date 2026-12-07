@@ -129,3 +129,30 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió a la IA cambiar la restricción a `UNIQUE (reserva_id, clave_idempotencia)` (misma reserva con otro lote u otra cantidad: `clave_idempotencia_reutilizada`; otra reserva: asignación distinta) y llevarlo a I-LOT-7, RF-DON-02 y el nuevo ESC-DON-54 con la Skill `spec-writer`.
 - **Evidencia:** commit `0c3fd92` (plan con la restricción global) y el commit de PL-DON-20 (corrección).
 - **Lección / límite de la IA:** la IA leyó el contrato y aun así eligió una regla más estricta por coherencia con el texto de I-LOT-7, sin notar que el texto mismo iba más allá del contrato acordado. Ante una diferencia entre una invariante y un contrato vigente entre contextos, debe señalarla como conflicto para que decida el dueño, no resolverla trasladando el costo a otro contexto.
+
+### RH-DON-04 — Evento `LotePublicado` que el *outbox* de PostgreSQL no podía guardar
+
+- **Fecha / autor:** 2026-12-06 · Kelly
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** la publicación de donaciones (US2, T026–T033) con `/speckit-implement`, registrando `LotePublicado` con los campos de `contracts/eventos.md` en la misma unidad de trabajo (PL-DON-23).
+- **Qué generó mal:** en `application/publicacion.py` el evento llevaba `"fechaLimite": lote.fecha_limite`, un `date`. El *outbox* SQL serializa la carga con `json.dumps(evento.a_dict())`, que no admite `date`, así que en PostgreSQL toda publicación válida fallaba. Las pruebas en memoria pasaban porque la `UnidadDeTrabajoEnMemoria` guarda el objeto sin serializarlo.
+- **Categoría:** `integracion`
+- **Cómo se detectó:** una prueba de integración nueva (`test_publicacion_reintento_y_mis_lotes_en_postgres`), escrita para correr la publicación contra PostgreSQL, falló con `TypeError: Object of type date is not JSON serializable`.
+- **Corrección:** se pidió enviar la fecha en texto ISO (`lote.fecha_limite.isoformat()`) con un comentario del motivo. La misma regla se aplicó después a `AlertaVencimientoEmitida` (US5).
+- **Evidencia:** commit `32502f4` y `tests/donations_inventory/test_integracion_postgres.py`.
+- **Lección / límite de la IA:** la IA da por bueno un caso de uso cuando pasan las pruebas con dobles en memoria, que no reproducen la serialización real. Cada camino que escribe en la base necesita al menos una prueba contra PostgreSQL; los *fakes* no demuestran la integración (contratos-frontera §5).
+
+### RH-DON-05 — Pruebas que esperaban un solo motivo de rechazo o dependían de datos ajenos
+
+- **Fecha / autor:** 2026-12-06 · Kelly
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** las pruebas de US1 y US2 antes del código (TDD), con los escenarios ESC-DON de `scenarios.feature` (PL-DON-23).
+- **Qué generó mal:**
+  - Cuatro pruebas de publicación esperaban exactamente un motivo (`motivos == ("fecha_limite_vencida",)`). La regla de research R3 dice que el dominio informa todos los motivos, y un lote con la fecha límite pasada también tiene el plazo posterior a ella.
+  - Un `pytest.raises(..., match="lote_no_elegible")` comparaba con el mensaje y no con el `codigo` estable del error (AGENTS.md §8).
+  - Una prueba de integración buscaba su lote entre los primeros 50 de un donante fijo, compartido con las corridas anteriores en la misma base; con suficientes datos acumulados habría fallado sin cambiar el código.
+- **Categoría:** `regla-rota` (las pruebas contradecían R3 y la convención de errores)
+- **Cómo se detectó:** al correr las pruebas: las tres primeras fallaron contra un código correcto, y la de integración se revisó al ver que dependía del orden de datos ajenos.
+- **Corrección:** se pidió comprobar la pertenencia (`"fecha_limite_vencida" in motivos`), comparar `error.value.codigo` y usar un donante único por prueba (`uuid`). Para las consultas en SQL de US3 se usó además una transacción revertida, para no depender de los datos de otras pruebas.
+- **Evidencia:** `tests/donations_inventory/test_publicacion.py`, `test_inventario.py` y `test_integracion_postgres.py` (commits `902a733` y `32502f4`).
+- **Lección / límite de la IA:** al escribir la prueba antes del código, la IA fija una expectativa más simple que la regla que ella misma documentó. Una prueba que falla no siempre señala un error del código: hay que contrastarla con la spec antes de «arreglar» la implementación para que pase.

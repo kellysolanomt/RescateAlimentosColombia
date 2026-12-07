@@ -784,3 +784,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - `tests/donations_inventory/`: `test_catalogo.py`, `test_avisos.py` y `test_categorias.py` (nuevos), `test_api.py`, `test_integracion_postgres.py` y `test_trazabilidad.py`;
   - `specs/002-donations-inventory/tasks.md`;
   - esta bitácora.
+- **Continuación (mismo día) — cierre parcial, T070 y T071:**
+  - **T070:** se exportó el OpenAPI de la app y se comparó con `docs/architecture/openapi/donations-inventory.json`. `skills/contract-checker` da 0 diferencias en `/donaciones`, `/lotes` y `/avisos`. Un script aparte comparó los parámetros y los campos de las respuestas 2xx: coinciden. El archivo documenta además 401, 403, 409 y 503, que FastAPI no declara. No hubo que cambiarlo. Se completó «Resultado de la validación» en `quickstart.md`.
+  - **T071:** Kelly eligió registrar AW como RH-DON-04 (`integracion`) y AX como RH-DON-05 (`regla-rota`) en `skills/revision-humana.md`. Los demás errores (AT–AV, AY–BB) son de proceso y quedan solo en esta bitácora.
+  - **BC. Hallazgo falso de la IA.** En PL-DON-23 la IA informó que ESC-DON-42 terminaba en «Cerrado» aunque partía de un lote `Agotado`. Al ir a corregirlo se comprobó que ESC-DON-42 dice «Agotado» y que la frase «sigue en estado "Cerrado"» es de ESC-DON-15, que sí parte de un lote `Cerrado`. No se cambió `scenarios.feature`. Ese hallazgo de PL-DON-23 queda anulado.

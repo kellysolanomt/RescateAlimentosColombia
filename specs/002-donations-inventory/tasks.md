@@ -247,8 +247,8 @@ contar avisos y eventos.
 ## Fase 9: Cierre y evidencia
 
 - [ ] T069 Verificación final de `AGENTS.md` §8 con lo que se haya construido: `uv run ruff check src tests`, `uv run ruff format --check src tests`, `uv run pytest`, `python skills/hexagonal-guard/scripts/hexagonal_guard.py` con 0 violaciones y, con `DATABASE_URL`, `uv run pytest -m integracion tests/donations_inventory`.
-- [ ] T070 [P] Comparar `docs/architecture/openapi/donations-inventory.json` con las rutas que quedaron en `src/rescate/donations_inventory/adapters/api.py` y completar «Resultado de la validación» en `specs/002-donations-inventory/quickstart.md` (sin inventar mediciones de NFR; las historias omitidas se dicen como pendientes).
-- [ ] T071 [P] Registrar en `skills/revision-humana.md`, con la plantilla del archivo, una entrada `RH-DON-NN` (siguiente libre: RH-DON-04) por cada error de la IA que el equipo detecte al implementar (API inventada, regla rota, prueba que no prueba nada), con herramienta, modelo y corrección.
+- [X] T070 [P] Comparar `docs/architecture/openapi/donations-inventory.json` con las rutas que quedaron en `src/rescate/donations_inventory/adapters/api.py` y completar «Resultado de la validación» en `specs/002-donations-inventory/quickstart.md` (sin inventar mediciones de NFR; las historias omitidas se dicen como pendientes).
+- [X] T071 [P] Registrar en `skills/revision-humana.md`, con la plantilla del archivo, una entrada `RH-DON-NN` (siguiente libre: RH-DON-04) por cada error de la IA que el equipo detecte al implementar (API inventada, regla rota, prueba que no prueba nada), con herramienta, modelo y corrección.
 - [ ] T072 [P] Exportar la sesión de Claude Code de la implementación a `docs/ai-sessions/don/` (plan de E2, «Evidencia de autoría IA») y enlazarla desde la entrada de `/speckit-implement` en `docs/specs/donations-inventory/prompt-logbook.md`, como evidencia de «100 % IA».
 
 ---
