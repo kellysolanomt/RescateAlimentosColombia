@@ -43,7 +43,7 @@ Prueba independiente: PuertoAutorizacion sobre usuarios/membresías/organizacion
 
 ## Phase 6: Polish
 
-- [ ] T018 Crear skills/spec-to-tests con instrucciones, evidencia y cobertura real de etiquetas MVP; pytest-bdd por cambio explícito de dependencias. No equiparar cinco RF cubiertos con 35 escenarios ejecutados.
+- [x] T018 Crear skills/spec-to-tests con instrucciones, helper de sensibilidad y evidencia IAM. pytest-bdd explícito en dependencias/lock: 5 escenarios enlazados a fuente original, uno por RF MVP, de 41 declarados. No equivale a cobertura completa ni NFR medidos.
 - [ ] T019 Ejecutar Ruff check/format, pytest y guard; actualizar bitácora y registrar errores reales detectados en skills/revision-humana.md. Medir NFR solo con método y entorno de E1.
 - [ ] T020 Ejecutar quickstart.md con PostgreSQL y revisar el PR con Kelly, sin afirmar pruebas pendientes como aprobadas.
 

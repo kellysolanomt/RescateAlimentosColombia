@@ -159,6 +159,14 @@
 - **Defecto:** comparación de rol no compatible con SQL, detectada por prueba real y corregida; RH-IAM-02 pendiente de validación humana.
 - **Validación:** 130 pruebas con PostgreSQL sin omisiones, Ruff/formato correctos, guard 0 violaciones/2 avisos conocidos. Sin NFR medidos ni integración intercontextos acreditada.
 
+## PL-IAM-16 — Skill y BDD ejecutable
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-07 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Entrada y resultados:** [PL-IAM-16](./prompts/PL-IAM-16.md); [evidencia de la Skill](../../../skills/spec-to-tests/evidence/iam.md).
+- **Resultado:** pytest-bdd, tags RF/RN/ESC preservados y normalizados como marcas, cinco escenarios originales ejecutados con servicios reales. El control de sensibilidad temporal detecta AssertionError en copia aislada.
+- **Validación:** 156 pruebas con PostgreSQL sin omisiones; Ruff/formato, guard y validador de Skill correctos. Cinco BDD de 41 declarados, uno por RF MVP; no cobertura completa ni mediciones NFR.
+- **Límites:** generación y comprobación por el mismo asistente; revisión humana de Kelly pendiente. La copia con defecto deliberado no se registra como error real de IA.
+
 ## PL-IAM-15 — Alta controlada de representantes
 
 - **Fecha / autor / herramienta y modelo:** 2026-12-07 / Yeiner / Codex / GPT-6 (variante no expuesta).
