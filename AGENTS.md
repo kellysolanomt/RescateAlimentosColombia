@@ -30,7 +30,7 @@ docs/
     rtm.csv                    # RTM consolidada
     prompt-logbook.md          # bitácora consolidada + configuración de Skills
 .specify/                      # Spec Kit: plantillas, scripts y memory/constitution.md (constitución)
-specs/                         # Spec Kit E2: 001-iam, 002-don, 003-res, 004-cum (spec, plan, tasks)
+specs/                         # Spec Kit E2: número fijo 001 IAM, 002 DON, 003 RES, 004 CUM (p. ej. 004-compliance-traceability/)
 .opencode/commands/            # comandos /speckit.* para OpenCode
 .claude/skills/                # los mismos comandos como skills para Claude Code (/speckit-*)
 .opencode/skills/              # Skills de E1: domain-modeler, spec-writer, bdd-validator, rtm-auditor
@@ -129,4 +129,4 @@ Usa estos términos con este significado exacto, en español, en specs, Gherkin 
 - **Cantidades y dinero:** `Decimal`, nunca `float`, también en las respuestas JSON.
 - **Pruebas:** `uv run pytest` sin base de datos; las de PostgreSQL llevan `@pytest.mark.integracion` y usan `DATABASE_URL`. Cada RF del MVP tiene al menos una prueba que remite a su escenario (`@RF-…`).
 - **100 % IA y revisión humana:** cada error que la IA cometa y el equipo detecte (API inventada, regla rota, prueba que no prueba nada) se registra en `skills/revision-humana.md` con su corrección. Las limitaciones se anotan mientras se trabaja.
-- **Antes de un PR:** `uv run ruff check src tests`, `uv run ruff format --check src tests` y `uv run pytest`.
+- **Antes de un PR:** `uv run ruff check src tests`, `uv run ruff format --check src tests`, `uv run pytest` y `python skills/hexagonal-guard/scripts/hexagonal_guard.py` (0 violaciones; los avisos se revisan a mano). Lo exige la constitución (`.specify/memory/constitution.md`, principio II).
