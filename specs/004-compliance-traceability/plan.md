@@ -6,7 +6,7 @@
 
 ## Summary
 
-CUM se construye como el cuarto paquete del monolito modular (ADR-001) sobre la base de la Fase 0, sin tocar `shared/`. Tiene tres piezas:
+CUM se construye como el cuarto paquete del monolito modular (ADR-001) sobre la base de la Fase 0. No modifica `shared/` para registrarse (principio II); el único cambio allí fue el modelo de Gemini por defecto en `shared/config.py` (RH-SHA-04). Tiene tres piezas:
 
 1. **Auditoría:** un suscriptor del bus recibe los eventos del catálogo que entrega el *outbox*. Los asienta una sola vez por `idEvento`, encadenados con SHA-256, en el esquema `cum`.
 2. **Expediente:** consulta por cualquier identificador (lote, reserva, organización). Filtra por rol y verifica la cadena completa.
@@ -38,20 +38,37 @@ Las decisiones están en [research.md](research.md); las entidades, en [data-mod
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-`.specify/memory/constitution.md` todavía es la plantilla: la constitución está asignada a Kelly (K2-06). **Mientras tanto**, el plan se verifica contra los principios ya acordados que la constitución va a formalizar. Cuando se publique, se corre `/speckit-analyze` y cualquier diferencia se corrige y se registra.
+Verificado contra la constitución v1.0.1 (`.specify/memory/constitution.md`). Este plan se escribió el 2026-12-06 contra los principios acordados, antes de que se ratificara la constitución; la tabla se rehízo el 2026-12-07 con `/speckit-analyze`.
 
-| Principio (fuente) | Cómo lo cumple el plan | Estado |
+| Principio | Cómo lo cumple el plan | Estado |
 |---|---|---|
-| Capas hexagonales; `domain/` y `application/` sin frameworks (ADR-001 reglas 1–2, borrador de Kelly) | Reglas, agregados y casos de uso en Python puro; FastAPI, SQLAlchemy y `google-genai` solo en `adapters/`. La prueba `test_contratos_sin_frameworks` se extiende a los módulos de CUM | ✅ |
-| Ningún contexto importa a otro (ADR-001 regla 4) | CUM conoce a los demás solo por `EventoDominio` y por `shared/contratos` | ✅ |
-| Un esquema por contexto, sin FK entre esquemas (ADR-002) | Solo tablas `cum.*`; las referencias a lotes, reservas u organizaciones son texto sin FK | ✅ |
-| Comunicación por eventos con *outbox*, consumidores idempotentes (ADR-003) | Suscripción al bus; deduplicación por `idEvento` con clave única | ✅ |
-| La IA es complementaria y nunca bloquea; nada aprueba ni rechaza (RN-09, RN-12, AGENTS.md regla 6) | Respaldo de reglas ante cualquier falla, sin estado aprobado o rechazado, y la IA solo extrae datos | ✅ |
-| Logs JSON con `requestId` y sin secretos (ADR-007, AGENTS.md) | `logging.getLogger(__name__)` con `extra`; la imagen y la clave nunca se registran | ✅ |
-| Specs como fuente de verdad, sin copiar RF (acuerdo de Spec Kit en AGENTS.md) | Esta carpeta referencia `docs/specs/compliance-traceability/` por ID | ✅ |
-| Todo el código generado con IA y revisado; errores en `revision-humana.md` | Implementación con Claude Code; las entradas `RH-CUM-NN` se registran durante el trabajo | ✅ |
+| I. Especificación primero y trazable | La spec referencia `docs/specs/compliance-traceability/` por ID. Las pruebas de escenario llevan `@RF-CUM-NN @ESC-CUM-NN` en el *docstring* (pytest-bdd sigue pendiente). RF-CUM-03 y RF-CUM-06 se declaran fuera del alcance de E2 en la spec. **Desviación de proceso:** `/speckit-analyze` corrió después de `implement`, porque la constitución se ratificó cuando CUM ya estaba implementado; ver "Análisis posterior a la implementación" | ⚠️ registrado |
+| II. Monolito modular hexagonal | Reglas, agregados y casos de uso en Python puro; FastAPI, SQLAlchemy y `google-genai` solo en `adapters/`. CUM se conecta con `composicion.py`. `hexagonal-guard`: 0 violaciones (los avisos de SQL dinámico interpolan solo la constante `_COLUMNAS`, revisado a mano) | ✅ |
+| III. Datos por contexto | Solo tablas `cum.*`; lotes, reservas y organizaciones se referencian por identificador, sin FK | ✅ |
+| IV. Contratos de frontera estables | CUM conoce a los demás solo por `EventoDominio` y `shared/contratos`; deduplicación por `idEvento` con clave única. El contrato de `PrevalidadorDonaciones` (DON → CUM) sigue `[PENDIENTE]` en contratos-frontera §6 | ✅ |
+| V. IA complementaria | La IA vive en `adapters/ia/` detrás de `ExtractorEtiquetas`, con tiempo límite de 20 s, cortocircuito y respaldo de reglas; solo extrae datos y nada aprueba ni rechaza | ✅ |
+| VI. Calidad y operación verificables | Ruff y pytest (con `-m integracion` en PostgreSQL); errores de `shared.errores`; logs JSON sin la imagen (prueba de FR-012); NFR-CUM-01/02 son objetivos sin medir en E2 | ✅ |
+| VII. Código generado con IA bajo revisión | Implementación con Claude Code; errores en `skills/revision-humana.md` (`RH-CUM-NN`) | ✅ |
 
-**Re-check post-diseño:** sin violaciones; no hace falta llenar *Complexity Tracking*. Hay una excepción ya aceptada en ADR-001: el tipo `Connection` del protocolo `UnidadDeTrabajo`, bajo `TYPE_CHECKING`.
+**Re-check post-diseño:** sin violaciones de diseño; no hace falta llenar *Complexity Tracking*. Hay una excepción ya aceptada en ADR-001: el tipo `Connection` del protocolo `UnidadDeTrabajo`, bajo `TYPE_CHECKING`.
+
+### Análisis posterior a la implementación (2026-12-07)
+
+`/speckit-analyze` sobre spec, plan y tareas, con la implementación ya fusionada (#12). Hallazgos y cómo se cerraron:
+
+| ID | Severidad | Hallazgo | Cierre |
+|---|---|---|---|
+| D1 | Crítica | RF-CUM-03 y RF-CUM-06 son MVP sin prueba (principio I) | Constitución 1.0.1 ("cada RF MVP incluido en la entrega"), acordada con Kelly; fuera de alcance declarado en la spec |
+| D2 | Crítica | analyze después de implement (principio I) | Registrado aquí; el historial no se reescribe |
+| F1 | Alta | Constitution Check contra la plantilla | Tabla rehecha arriba |
+| C1 | Alta | La spec daba ESC-CUM-17 por cubierto | Se separa lo probado (reintento con el mismo `idEvento`) de lo pendiente |
+| E1 | Alta | Sin cita de `Prevalidacion.datosExtraidos`, `.hallazgos` y `.traza` en tareas | Citas agregadas en T024 y T025 |
+| E2, E4 | Media | SC-004 y ESC-CUM-15 sin medición | Declarados objetivos sin medir en la spec |
+| E3 | Media | SC-001 solo con eventos publicados contra CUM | Depende de la prueba de punta a punta del grupo |
+| E5 | Media | FR-012 sin prueba | `test_los_logs_de_la_prevalidacion_no_llevan_la_imagen` |
+| B1 | Media | Caso borde ambiguo sobre `PrevalidacionCompletada` | Precisado: los eventos de prevalidación no se auditan (R2) |
+| F2 | Media | Pruebas sin `@RF-CUM` | Etiquetas en los *docstrings* |
+| F3, F4 | Baja | "sin tocar `shared/`"; "cita" frente a `regla` | Precisados |
 
 ## Project Structure
 
@@ -100,7 +117,7 @@ tests/compliance_traceability/
 └── test_integracion_postgres.py   # -m integracion
 ```
 
-**Structure Decision**: es el mismo esqueleto por contexto que fijó la Fase 0 y que ya usa RES (`domain/`, `application/`, `adapters/`, `composicion.py`). No se edita `main.py` ni `shared/`. La única excepción es la dependencia `google-genai` en `pyproject.toml`, que se agrega en un commit propio.
+**Structure Decision**: es el mismo esqueleto por contexto que fijó la Fase 0 y que ya usa RES (`domain/`, `application/`, `adapters/`, `composicion.py`). No se edita `main.py`, y `shared/` solo cambió para el modelo de Gemini por defecto (RH-SHA-04). La otra excepción es la dependencia `google-genai` en `pyproject.toml`, que se agrega en un commit propio.
 
 ## Complexity Tracking
 

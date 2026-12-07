@@ -61,10 +61,10 @@ Antes de publicar, el donante pide una prevalidación del lote que está declara
 
 ### Edge Cases
 
-- Un evento del catálogo llega con un tipo que CUM no audita (p. ej. uno propio, `PrevalidacionCompletada`): se audita igual si cambia un estado; si no, se ignora sin error.
+- Un evento del catálogo llega con un tipo que CUM no audita: se ignora sin error. En E2 los eventos propios de la prevalidación (`PrevalidacionCompletada`, `PrevalidacionDegradada`) no se auditan, porque no cambian cantidades ni estados de otro contexto (research R2).
 - El mismo evento llega dos veces por la entrega "al menos una vez" del *outbox*: un solo registro (I-AUD-2).
 - Dos eventos se asientan a la vez: la cadena de huellas no se bifurca (cada registro tiene un único anterior).
-- Falla el asiento de un evento: el evento queda pendiente en el *outbox* del emisor y se reintenta, sin perderse (NFR-CUM-02, ESC-CUM-17, cubierto por la Fase 0).
+- Falla el asiento de un evento: el evento queda pendiente en el *outbox* del emisor y se reintenta con el mismo `idEvento`, sin duplicarse. Eso lo prueban la Fase 0 y la deduplicación de CUM. ESC-CUM-17 (300 eventos durante la caída de la base de auditoría, recuperación en ≤ 5 min) sigue como objetivo de NFR-CUM-02 sin medir; además, con ADR-002 la auditoría y los emisores comparten la instancia de PostgreSQL, así que una caída de la base detiene también a los emisores.
 - La IA devuelve un hallazgo normativo sin cita del corpus: se descarta y se cuenta en la traza (I-PRE-3). Sin corpus en la Entrega 2, todo hallazgo normativo de la IA se descarta.
 - La IA está deshabilitada por configuración o no hay clave: modo `Reglas`, motivo `IADeshabilitada`, sin intentar la llamada.
 - Un participante pide el expediente de una organización a la que no pertenece: acceso negado y auditado.
@@ -91,27 +91,27 @@ Antes de publicar, el donante pide una prevalidación del lote que está declara
 - **RegistroAuditoria** (`domain.md` §3.1): hecho asentado de otro contexto; referencia al evento de origen, actor, entidad, cambio y huellas.
 - **Expediente**: vista de lectura, no agregado: los registros de una entidad en orden cronológico más el resultado de verificar la cadena.
 - **Prevalidacion** (`domain.md` §3.3): solicitud del donante sobre un lote declarado, con modo, estado, motivo de degradación, datos extraídos, hallazgos y traza.
-- **Hallazgo**: comprobación con origen (`Regla` o `IA`), severidad (`IncumpleRegla`, `Advertencia`, `Informativo`), mensaje y cita opcional.
+- **Hallazgo**: comprobación con código, origen (`Regla` o `IA`), severidad (`IncumpleRegla`, `Advertencia`, `Informativo`), mensaje y `regla` opcional (la RN que lo respalda).
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: En la prueba de punta a punta, el 100 % de las operaciones del flujo (verificación, publicación, reserva, recogida, recepción) aparece en el expediente del lote, cada una una sola vez.
+- **SC-001**: En la prueba de punta a punta, el 100 % de las operaciones del flujo (verificación, publicación, reserva, recogida, recepción) aparece en el expediente del lote, cada una una sola vez. Depende de la prueba de punta a punta del grupo; en CUM se probó con eventos publicados contra el contexto (T033).
 - **SC-002**: Al reenviar cualquier evento ya asentado, el número de registros no cambia (0 duplicados en la prueba de reentrega).
 - **SC-003**: Al alterar cualquier registro asentado, la consulta del expediente lo detecta en el 100 % de los casos de prueba.
-- **SC-004**: Con la IA caída o sin clave, el donante recibe la prevalidación por reglas en menos de 1 s y puede publicar; con la IA lenta, la respuesta llega dentro de los 21 s del límite de RF-CUM-05.
+- **SC-004**: Con la IA caída o sin clave, el donante recibe la prevalidación por reglas en menos de 1 s y puede publicar; con la IA lenta, la respuesta llega dentro de los 21 s del límite de RF-CUM-05. En E2 las pruebas solo verifican el corte a los 20 s con un proveedor simulado; los tiempos de punta a punta son objetivos sin medir y, si se miden, se reportan con su entorno.
 - **SC-005**: 0 resultados de prevalidación con estado "aprobado" o "rechazado" en todas las pruebas.
 - **SC-006**: Los escenarios ESC-CUM de los relatos incluidos tienen una prueba automática que pasa, conservando su etiqueta.
 
 ## Assumptions
 
-- **Alcance E2** (`docs/plan/plan-entrega-2.md`): auditoría, expediente y prevalidación. Quedan fuera el soporte de donación (RF-CUM-03, con sus ESC-CUM-05 a 07 y 19 a 31), los indicadores (RF-CUM-06), la anulación y reemisión (RF-CUM-07) y el RAG con su corpus y el MCP (ADR-004, Entrega 3). Por eso, en E2 ningún hallazgo normativo de la IA puede citar el corpus y FR-010 los descarta todos.
+- **Alcance E2** (`docs/plan/plan-entrega-2.md`): auditoría, expediente y prevalidación. Quedan fuera el soporte de donación (RF-CUM-03, con sus ESC-CUM-05 a 07 y 19 a 31), los indicadores (RF-CUM-06, ESC-CUM-13), la anulación y reemisión (RF-CUM-07) y el RAG con su corpus y el MCP (ADR-004, Entrega 3). RF-CUM-03 y RF-CUM-06 son MVP en E1 y no tienen prueba en E2: se declaran fuera del alcance de esta entrega, como pide el principio I de la constitución (v1.0.1, "cada RF MVP incluido en la entrega"). Por eso, en E2 ningún hallazgo normativo de la IA puede citar el corpus y FR-010 los descarta todos.
 - Los eventos llegan por el bus y el *outbox* de la Fase 0 (`docs/architecture/contratos-frontera.md`), con el catálogo de `shared/contratos/eventos.py`; CUM no lee tablas de otros contextos (ADR-001, ADR-002).
 - El actor de la consulta y su rol los da el puerto de autorización de IAM (en E2, su *fake* hasta la integración).
 - R-PRE-2 consulta las categorías admitidas (CAT-01 a CAT-06) a DON; mientras DON no exponga el puerto, se usa una lista fija igual a la de DON, marcada como provisional.
 - El proveedor de IA es Gemini Flash detrás de un puerto (ADR-004), con tiempo límite de 20 s; las pruebas usan un proveedor simulado y no requieren clave.
-- Los objetivos de NFR-CUM-01 y NFR-CUM-02 siguen siendo objetivos: si se miden, se reporta como medición de laboratorio con su entorno.
+- Los objetivos de NFR-CUM-01 y NFR-CUM-02 siguen siendo objetivos: si se miden, se reporta como medición de laboratorio con el entorno común de `requirements.md`. En E2 no hay medición de ESC-CUM-15 (latencia bajo carga) ni de ESC-CUM-17 (recuperación de la auditoría); solo ESC-CUM-16 (cortocircuito) tiene prueba automática.
 - La huella génesis y el contenido canónico del registro se fijan en el plan técnico.
 
 ## Clarifications
