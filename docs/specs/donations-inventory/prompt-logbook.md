@@ -634,3 +634,25 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - **Arquitectura:** `modelo-datos-don.md` y `.mmd`. El OpenAPI no cambia, porque `comprometer` no es una ruta HTTP.
 - **Resultado válido y cómo se verificó:** `audit_rtm.py` da 0 errores y 8 avisos `CONSOLIDADA_*`, esperados porque `rtm.csv` lo regenera Jose; DON queda con 13 requisitos y 54 escenarios. Una búsqueda de «UNIQUE global» y «clave acotada» en los artefactos de E2 solo encuentra la alternativa descartada de research R2.
 - **Artefactos afectados:** los nombrados en «Cambios», `skills/revision-humana.md` (RH-DON-03) y esta bitácora.
+
+## PL-DON-21 — Tareas de DON con `/speckit-tasks` (Entrega 2, K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `speckit-tasks`)
+- **Objetivo:** generar `specs/002-donations-inventory/tasks.md` a partir de `plan.md`, `research.md`, `data-model.md` y `contracts/`, ya con la idempotencia por `(reserva_id, clave_idempotencia)` de PL-DON-20, sin escribir código.
+- **Técnica aplicada y por qué:** `/speckit-tasks` con un prompt que fija el orden y los puntos de parada del plan, exige pruebas primero y separa las tareas de código de las de coordinación con otros dueños. Antes de escribir, la IA leyó el código de RES (`composicion.py`, `tests/reservations_logistics/`) y `shared/dependencias.py` para comprobar cómo se iba a cumplir SC-005.
+- **Prompt (de Kelly, resumido):**
+  > Tareas de DON para la E2 en español. Pruebas sí: primero las pruebas, con ESC-DON y @RF-DON en el nombre o el docstring (research R6); unitarias sin base y PostgreSQL con `@pytest.mark.integracion`; en US1, concurrencia de `comprometer` contra PostgreSQL (SC-001) y una prueba que corra RES con el adaptador real (SC-005). Orden: base (migración 001, dominio, repositorios); US1 y US2 → punto de parada 1, «MVP mínimo para la integración (Fase 2 del plan del equipo)»; US3 y US5 → punto de parada 2; US4 y US6 omitibles. En cada parada, los comandos de AGENTS.md §8. Rutas exactas; nada de `main.py`, `shared/` ni otros contextos: lo que dependa de un PR a `shared/` va como coordinación con el sustituto local. [P] solo si es paralelizable de verdad. Al final, RH-DON-NN y exportar la sesión de implementación. Bitácora después de PL-DON-20 y commit sin push.
+- **Respuesta obtenida:** `tasks.md` con 72 tareas en 9 fases:
+  - preparación (2) y base (13);
+  - US1 (10), US2 (8) y el punto de parada 1 (3);
+  - US3 (8), US5 (9) y el punto de parada 2 (2);
+  - US4 (4) y US6 (9), omitibles;
+  - cierre y evidencia (4).
+
+  Hay 31 tareas marcadas [P]. Tres son de coordinación, sin código en la rama: T023 (PR-1 con Jose, con el sustituto local `domain/errores.py`), T024 (siembra de las pruebas de RES) y T058 (PR-2 con David, con el sustituto `deps.extras`). La prueba de trazabilidad (T002) tiene un conjunto `HISTORIAS_IMPLEMENTADAS` que se amplía al cerrar cada historia, para que pase en cada punto de parada sin exigir pruebas de las historias que no se han hecho.
+- **Qué falló o quedó incompleto:**
+  - **AR. SC-005 no se cumple tal como lo dejó el plan (error de la IA en PL-DON-19, detectado por la IA en esta sesión).** research R6 decía que las pruebas de RES «se ejecutan también» con el adaptador real «sin cambiar el código de RES». Pero `tests/reservations_logistics/test_composicion.py` siembra el lote con la API propia del *fake* (`deps.inventario.agregar_lote(...)` antes de `create_app` y `deps.inventario.lotes[...]` después). En cuanto exista `proveer` de DON, `create_app` reemplaza el *fake* y esas pruebas no encuentran el lote. El código de producción de RES no cambia, pero sus pruebas sí tienen que cambiar la siembra. No se cerró la decisión: queda como T024 `[PENDIENTE: Kelly y Jose]`, que bloquea solo la fusión a `develop`. La prueba propia de DON (T019) recorre los mismos flujos de RES con el adaptador real sin tocar la carpeta de RES. Queda a decisión de Kelly registrarlo como RH-DON-04.
+  - Las pruebas de RES en `test_service.py` usan su propio `InventarioDePrueba` y no dependen de `deps.inventario`, así que no se ven afectadas.
+  - ESC-DON-15 y 16 hablan de lotes `Cerrado` y `Vencido`, que E2 no tiene; las tareas los prueban con el lote no vigente por la hora, como dicen la spec (Supuestos) y data-model.md.
+- **Resultado válido y cómo se verificó:** las 72 líneas cumplen el formato `- [ ] T### [P?] [US?] descripción con ruta`; las tareas de historia llevan su etiqueta y las de preparación, base, paradas y cierre no. Cada campo con regla de `data-model.md` se cita como `Entidad.campo` en al menos una tarea. Ninguna tarea de código cae fuera de `src/rescate/donations_inventory/` o `tests/donations_inventory/`. No hay `.specify/extensions.yml`, así que no hubo *hooks*. No se escribió código.
+- **Artefactos afectados:** `specs/002-donations-inventory/tasks.md` y esta bitácora.
