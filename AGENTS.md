@@ -30,7 +30,7 @@ docs/
     rtm.csv                    # RTM consolidada
     prompt-logbook.md          # bitácora consolidada + configuración de Skills
 .specify/                      # Spec Kit: plantillas, scripts y memory/constitution.md (constitución)
-specs/                         # Spec Kit E2: 001-iam, 002-don, 003-res, 004-cum (spec, plan, tasks)
+specs/                         # Spec Kit E2: número fijo 001 IAM, 002 DON, 003 RES, 004 CUM (p. ej. 004-compliance-traceability/)
 .opencode/commands/            # comandos /speckit.* para OpenCode
 .claude/skills/                # los mismos comandos como skills para Claude Code (/speckit-*)
 .opencode/skills/              # Skills de E1: domain-modeler, spec-writer, bdd-validator, rtm-auditor

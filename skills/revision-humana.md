@@ -70,3 +70,15 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se devolvió `feature/fase-0-base` al último commit de David con `git push --force-with-lease` (después de confirmar que no había commits nuevos suyos), se reconstruyó la rama de DON sin el merge, se quitó el seguimiento (`git branch --unset-upstream`) y se publicó con `git push -u origin feature/donations-inventory-e2`. Se avisó a David por si había hecho `pull` en ese intervalo.
 - **Evidencia:** commit DON `0986d9d` (reaplicado como `da29632`), merge `801ff3f` retirado de `feature/fase-0-base`.
 - **Lección / límite de la IA:** la IA ejecuta comandos de Git correctos en sintaxis pero sin prever sus efectos colaterales en un flujo de equipo (seguimiento implícito de ramas, sincronización del editor). Las operaciones que publican en el remoto se revisan con `git branch -vv` antes de cualquier `push`, y las ramas se crean con `--no-track`.
+
+### RH-DON-02 — `hexagonal-guard` daba 0 violaciones sin revisar `schema=` ni SQL con f-string
+
+- **Fecha / autor:** 2026-12-06 · Kelly
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** una Skill que verificara las reglas de esquemas de ADR-002 también en el código Python de cada contexto.
+- **Qué generó mal:** el script solo revisaba cadenas que parecían SQL. `Table("lote", MetaData(), schema="res")` dentro de DON no tiene palabras SQL y pasaba sin ningún aviso, y ese caso no estaba en los límites declarados de la Skill. El SQL armado con f-string sí estaba declarado como límite, pero no generaba aviso: el resultado "0 violaciones" no distinguía entre "revisado y correcto" y "no revisado".
+- **Categoría:** `prueba-enganosa`
+- **Cómo se detectó:** revisión humana de la PR #14 (comentario del revisor sobre los límites de `hexagonal-guard`).
+- **Corrección:** se pidió a la IA detectar `schema=` en llamadas (`SQL-PY-AJENO` si es un literal ajeno, `AVISO-SQL-DINAMICO` si es calculado) y avisar los f-strings con SQL que interpolan algo. Se sembró una ronda nueva (S15–S18 y controles C06–C08) y se comprobó que la ronda anterior da una salida idéntica.
+- **Evidencia:** `skills/hexagonal-guard/evidence/defectos-sembrados.md` (ronda 2) y `defectos-sembrados-ronda2.patch`.
+- **Lección / límite de la IA:** una herramienta de verificación generada por IA hereda los puntos ciegos de su propio diseño; 0 violaciones no prueba ausencia de problemas si los casos no cubiertos no se avisan. Los límites se convierten en avisos visibles, no en notas al pie.

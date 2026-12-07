@@ -42,9 +42,10 @@ Las fronteras del monolito modular no las impone la red ni la base de datos (ADR
    | `SQL-FK-AJENA` | r2 | `REFERENCES` a la tabla de otro esquema |
    | `SQL-SIN-ESQUEMA` | r1 | tabla sin esquema en DDL o DML (`CREATE/ALTER/DROP TABLE`, `INSERT INTO`, `UPDATE`, `DELETE FROM`, `REFERENCES`, `INDEX … ON`) |
    | `SQL-SEARCH-PATH` | r1 | la migración depende de `search_path` |
-   | `SQL-PY-AJENO` | r3 | SQL dentro de un `.py` de un contexto que usa el esquema de otro contexto o `shared` (el *outbox* se escribe solo con `uow.registrar_evento`) |
+   | `SQL-PY-AJENO` | r1, r3 | SQL dentro de un `.py` de un contexto que usa el esquema de otro contexto o `shared` (el *outbox* se escribe solo con `uow.registrar_evento`), o un `schema="<esquema ajeno>"` literal en una llamada (p. ej. `Table(..., schema="res")` de SQLAlchemy) |
    | `AVISO-TYPE-CHECKING` | — | import de terceros solo para tipos, en `domain`, `application` o un puerto de `shared`. No cambia la salida. En un puerto, la única excepción aceptada es `sqlalchemy.Connection` en `UnidadDeTrabajo.conexion` (ADR-001 r7); cualquier otro se corrige |
    | `AVISO-IMPORT-DINAMICO` | — | `importlib` con un nombre calculado (`main.py`); se revisa a mano |
+   | `AVISO-SQL-DINAMICO` | — | en un contexto, `schema=` con un valor calculado o un f-string con SQL que interpola algo (`text(f"SELECT … FROM {e}.lote")`). Las partes literales se siguen revisando; lo interpolado se revisa a mano |
 
    Salida: `0` sin violaciones, `1` con violaciones, `2` si el análisis no pudo completarse (archivo con error de sintaxis, ruta inexistente).
 
@@ -55,7 +56,8 @@ Las fronteras del monolito modular no las impone la red ni la base de datos (ADR
    - un contexto que declara su propio `Protocol` para no importar el puerto común (RES `Transaccion`): está permitido, pero el contrato puede desalinearse;
    - reglas de negocio en `adapters/` o en `composicion.py` en lugar de `domain/`;
    - datos de otro contexto obtenidos por un camino distinto de su puerto (por ejemplo, leyendo un evento como si fuera estado actual);
-   - SQL armado con f-strings o concatenación, que el script solo ve en sus partes literales.
+   - los `AVISO-SQL-DINAMICO`: qué valor toma en ejecución lo interpolado o el `schema=` calculado;
+   - SQL armado por concatenación con `+` o con `.format()`, que el script solo ve en sus partes literales y sin aviso.
 
 5. **Dónde se corrige.** En tu contexto, se corrige directamente. En otro contexto o en `shared/`, **no se edita**: se entrega el hallazgo a su dueño, con la salida del script (AGENTS.md §2), y un cambio en `shared/` va por PR.
 

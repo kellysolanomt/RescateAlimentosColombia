@@ -15,8 +15,9 @@ Adopta decisiones ya justificadas; el detalle vive en las fuentes enlazadas, no 
 ## Core Principles
 
 ### I. Especificación primero y trazable
-- Cada contexto DEBE recorrer `specify → clarify → plan → tasks → analyze → implement` en su
-  carpeta fija: `specs/001-iam`, `002-don`, `003-res`, `004-cum`.
+- Cada contexto DEBE recorrer `specify → clarify → plan → tasks → analyze → implement` en una
+  carpeta con número fijo (001 IAM, 002 DON, 003 RES, 004 CUM), p. ej.
+  `specs/004-compliance-traceability`.
 - `spec.md` DEBE referenciar los IDs de E1 (`RF-`, `NFR-`, `RN-`, `ESC-`) de
   `docs/specs/<contexto>/` en lugar de copiarlos; si el código obliga a cambiar una regla, la
   spec de E1 se actualiza en el mismo cambio.

@@ -349,6 +349,42 @@ def revisar_sql(texto: str, propio: str, esquemas: set[str]):
     return hallazgos
 
 
+def revisar_sql_dinamico(arbol: ast.Module, ctx: str, ajenos: set[str]):
+    """schema= en llamadas (p. ej. Table de SQLAlchemy) y SQL armado con f-string.
+
+    Las partes literales de un f-string las revisa el análisis de cadenas; aquí solo se
+    avisa que el resto se calcula en ejecución. Devuelve (codigo, linea, mensaje).
+    """
+    hallazgos = []
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, ast.Call):
+            for argumento in nodo.keywords:
+                if argumento.arg != "schema":
+                    continue
+                valor = argumento.value
+                if isinstance(valor, ast.Constant):
+                    if isinstance(valor.value, str) and valor.value.lower() in ajenos:
+                        hallazgos.append(
+                            ("SQL-PY-AJENO", valor.lineno, f"{ctx} usa schema={valor.value!r}")
+                        )
+                else:
+                    hallazgos.append(
+                        ("AVISO-SQL-DINAMICO", valor.lineno, "esquema calculado en schema=")
+                    )
+        elif isinstance(nodo, ast.JoinedStr):
+            literal = "".join(
+                parte.value
+                for parte in nodo.values
+                if isinstance(parte, ast.Constant) and isinstance(parte.value, str)
+            )
+            interpola = any(isinstance(parte, ast.FormattedValue) for parte in nodo.values)
+            if interpola and RE_PALABRA_SQL.search(literal):
+                hallazgos.append(
+                    ("AVISO-SQL-DINAMICO", nodo.lineno, "SQL armado con f-string; revisar a mano")
+                )
+    return hallazgos
+
+
 def mapa_migraciones(src: Path) -> dict[str, Path]:
     """Lee ESQUEMAS de shared/migraciones.py; si no puede, usa el mapeo de ADR-002."""
     archivo = src / "shared" / "migraciones.py"
@@ -419,6 +455,10 @@ def analizar(raiz: Path) -> list[Hallazgo]:
                 hijo: padre for padre in ast.walk(arbol) for hijo in ast.iter_child_nodes(padre)
             }
             ajenos = esquemas - {esquema_de.get(ctx)}
+            hallazgos.extend(
+                Hallazgo(codigo, relativo(archivo), linea, mensaje)
+                for codigo, linea, mensaje in revisar_sql_dinamico(arbol, ctx, ajenos)
+            )
             for nodo in ast.walk(arbol):
                 if not (isinstance(nodo, ast.Constant) and isinstance(nodo.value, str)):
                     continue
