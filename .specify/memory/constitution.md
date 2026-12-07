@@ -1,10 +1,11 @@
 <!--
 Sync Impact Report
-- Versión: plantilla sin versión → 1.0.0 (adopción inicial)
-- Principios: I–VII nuevos (la plantilla traía 5 marcadores; se usan 7)
-- Secciones añadidas: Restricciones técnicas, Flujo de trabajo, Gobernanza
-- Secciones eliminadas: ninguna
-- Plantillas dependientes: no se modifican (las leen en ejecución)
+- Versión: 1.0.0 → 1.0.1 (PATCH: aclaración de redacción)
+- Principio I: "cada RF `MVP` tiene al menos una prueba" se precisa como "cada RF `MVP` incluido
+  en la entrega"; los RF `MVP` que el plan deja para otra entrega se declaran fuera de alcance en
+  la spec. Origen: `/speckit-analyze` de 004 (CUM: RF-CUM-03 y RF-CUM-06 van a E3).
+- Principios añadidos o eliminados: ninguno
+- Plantillas dependientes: no se modifican
 - TODO diferidos: TODO(PYTEST_BDD), TODO(ADR_004), TODO(ADR_007), TODO(ESTADO_ADR)
 -->
 # Constitución de RescateAlimentos Colombia
@@ -21,8 +22,9 @@ Adopta decisiones ya justificadas; el detalle vive en las fuentes enlazadas, no 
 - `spec.md` DEBE referenciar los IDs de E1 (`RF-`, `NFR-`, `RN-`, `ESC-`) de
   `docs/specs/<contexto>/` en lugar de copiarlos; si el código obliga a cambiar una regla, la
   spec de E1 se actualiza en el mismo cambio.
-- Las pruebas BDD DEBEN conservar la etiqueta `@RF-…` del escenario; cada RF `MVP` tiene al
-  menos una prueba.
+- Las pruebas BDD DEBEN conservar la etiqueta `@RF-…` del escenario; cada RF `MVP` incluido en
+  la entrega tiene al menos una prueba. Un RF `MVP` que el plan deja para otra entrega se declara
+  fuera de alcance en la `spec.md` de esa entrega.
 - Lo generado antes de tener spec (Fase 0, primera versión de RES) DEBE marcarse como
   especificación posterior al código.
 
@@ -131,4 +133,4 @@ Fuente: `AGENTS.md` §2 y §6.
 - Las ADR no se reescriben: una decisión cambia con una ADR nueva que reemplaza a la anterior.
 - TODO(ESTADO_ADR): ADR-001, 002, 003 y 005 están en estado Propuesto; actualizar al ratificarse.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-06
+**Version**: 1.0.1 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-07
