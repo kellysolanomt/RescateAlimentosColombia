@@ -155,3 +155,14 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** comparar el valor canónico del contrato y alinear fixture, manteniendo la prueba SQL de autorización seguida de suspensión confirmada.
 - **Evidencia:** PL-IAM-13, application/autorizacion.py y tests/identity_access/test_integracion_expedientes.py; 130 pruebas con PostgreSQL.
 - **Lección:** pruebas y productor generados juntos pueden compartir el mismo error; contrastar con el formato persistido real.
+
+### RH-IAM-04 — Firma inventada y expectativa errónea del expediente
+
+- **Fecha / autor / herramienta:** 2026-12-07 · Yeiner · Codex/GPT-6 (variante no expuesta).
+- **Estado humano:** revisión pendiente; detección automática en pruebas, no revisión independiente.
+- **Qué se pidió:** comprobar consumidores RES/CUM con sesión y autorización reales.
+- **Errores:** fixture llamaba InventarioFake.agregar_lote(donante=...), firma inexistente (donante_id); luego esperaba un expediente auditado de prevalidación, evento fuera del catálogo CUM.
+- **Detección:** TypeError de preparación; después HTTP 404 donde la prueba esperaba 200. PL-IAM-18 conserva la secuencia.
+- **Corrección:** usar firma/reloj reales y comprobar expediente de ReservaCreada, emitiendo desde RES y publicando outbox. No añadir eventos ni cambiar código del otro contexto para satisfacer la prueba.
+- **Evidencia:** test_actor_integrado.py; suite final 223 pruebas PostgreSQL. No confundir el 503 esperado antes de implementar Actor con un defecto generado.
+- **Lección:** verificar los contratos reales de fixtures y del evento consumido antes de afirmar integración.

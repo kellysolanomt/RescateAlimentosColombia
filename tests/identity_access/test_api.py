@@ -44,5 +44,5 @@ def test_modo_iam_no_hereda_fake(cfg):
                 "X-Actor-Perfil": "RECEPTORA",
             },
         )
-        assert respuesta.status_code == 503
-        assert respuesta.json()["codigo"] == "iam_autorizacion_pendiente"
+        assert respuesta.status_code == 401
+        assert respuesta.json()["codigo"] == "sesion_invalida"

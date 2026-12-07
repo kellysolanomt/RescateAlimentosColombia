@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, text
 from rescate.identity_access.adapters.persistence.identidad import RepositorioIdentidadSql
 from rescate.identity_access.adapters.persistence.organizaciones import RepositorioOrganizacionesSql
 from rescate.identity_access.adapters.security.credenciales import SeguridadIdentidad
+from rescate.identity_access.application.actor import ResolverActor
 from rescate.identity_access.application.autorizacion import ServicioAutorizacion
 from rescate.identity_access.application.identidad import ServicioIdentidad
 from rescate.identity_access.application.organizaciones import ServicioOrganizaciones
@@ -18,7 +19,7 @@ from rescate.identity_access.domain.organizaciones import (
     PerfilOrganizacion,
 )
 from rescate.shared.contratos.autorizacion import Accion, Actor, Motivo, Perfil, Resultado
-from rescate.shared.errores import Conflicto
+from rescate.shared.errores import Conflicto, NoAutorizado
 from rescate.shared.migraciones import aplicar
 from rescate.shared.uow import UnidadDeTrabajoSql
 
@@ -275,3 +276,30 @@ def test_rf_iam_04_esc_iam_33_representacion_persistida(expediente_sql):
     assert nueva.estado == "Verificada"
     recargada = servicio.consultar(persona, org.id)
     assert any(e.usuario_representado_id == persona for e in recargada.evidencias)
+
+
+def test_rf_iam_02_03_actor_sql_refleja_baja_de_membresia(expediente_sql):
+    servicio, motor, admin, persona, org = expediente_sql
+    identidad = ServicioIdentidad(
+        servicio.fabrica,
+        RepositorioIdentidadSql(),
+        SeguridadIdentidad("clave-sintetica-actor-sql-12345678901234567890"),
+        servicio.reloj,
+    )
+    with servicio.fabrica() as uow:
+        usuario = identidad.repositorio.por_id(uow, persona)
+        administrador = identidad.repositorio.por_id(uow, admin)
+    token, _ = identidad.iniciar(usuario.correo, "secreto-sintetico")
+    token_admin, _ = identidad.iniciar(administrador.correo, "secreto-sintetico")
+    resolver = ResolverActor(
+        identidad, servicio.fabrica, identidad.repositorio, servicio.repositorio
+    )
+    actor = resolver.resolver(token, org.id)
+    assert actor.usuario_id == persona and actor.perfil is Perfil.RECEPTORA
+    assert resolver.resolver(token_admin).perfil is Perfil.ADMINISTRADOR
+    with motor.begin() as c:
+        c.execute(
+            text("UPDATE iam.membresias SET activa=false WHERE organizacion_id=:id"), {"id": org.id}
+        )
+    with pytest.raises(NoAutorizado, match="Representación no habilitada"):
+        resolver.resolver(token, org.id)

@@ -174,3 +174,12 @@
 - **Resultado:** administrador ajeno asigna membresía derivada del perfil, con identidad/representación aceptadas, motivo, referencias y versión; auditoría local atómica. No verifica la organización ni concede rol global.
 - **Validación:** 151 pruebas con PostgreSQL; Ruff/formato y dos OpenAPI correctos, guard 0 violaciones/2 avisos conocidos.
 - **Límites:** propuesta para revisión de Kelly; suspensión e integración intercontextos, Skill/BDD y NFR pendientes. Consolidada debe actualizarla su responsable.
+
+## PL-IAM-18 — Actor real e integración parcial RES/CUM
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-07 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Entrada y refinamientos:** [PL-IAM-18](./prompts/PL-IAM-18.md); contrato previo, casos rojos, implementación y regresión.
+- **Resultado:** proveedor Actor valida sesión y representación vigentes, ignora cabeceras fake, conecta autorización en modo IAM y rechaza fake en producción.
+- **Errores reales de pruebas:** firma donante inventada y expectativa de auditar prevalidación fuera del catálogo; corregidas las pruebas tras contrastar fuentes, sin cambiar shared/CUM.
+- **Validación:** 223 pruebas con PostgreSQL, Ruff/formato correctos, guard 0 violaciones/4 avisos revisados. RES usa inventario fake; CUM usa reglas sin Gemini real.
+- **Pendientes:** DON real, suspensión recogida/recepción, NFR y revisión de Kelly; no afirmar integración completa.

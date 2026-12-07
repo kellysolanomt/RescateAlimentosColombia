@@ -40,6 +40,7 @@ Prueba independiente: PuertoAutorizacion sobre usuarios/membresías/organizacion
 - [ ] T016 [US3] Implementar application/autorizacion.py conforme a shared/contratos/autorizacion.py; resolver permisos de recogida/recepción solo tras T003. Depende T015/T003.
   Avance 2026-12-07: PUBLICAR/RESERVAR/ADMINISTRAR implementados; operaciones existentes NO_DISPONIBLE hasta T003. Tarea completa aún abierta.
 - [ ] T017 [US3] Conectar obtener_actor y autorizacion desde src/rescate/identity_access/composicion.py, sin editar main/shared; modo real rechaza identidad X-Actor-*. Probar DON/RES con IAM real. Depende T009/T014/T016.
+  Avance 2026-12-07: Actor Bearer + X-Organizacion-Id con representación vigente; conexión real en modo iam, producción rechaza fake. RES HTTP probado con inventario fake explícito, CUM con autorización real y auditoría de reserva; resolver probado con PostgreSQL. Pendiente DON real y recogida/recepción T003; tarea completa abierta. Contrato en contracts/autenticacion.md.
 
 ## Phase 6: Polish
 
