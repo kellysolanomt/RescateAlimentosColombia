@@ -25,7 +25,7 @@ class Configuracion(BaseSettings):
     outbox_intervalo_s: float = 2.0
 
     gemini_api_key: str | None = None
-    gemini_modelo: str = "gemini-2.0-flash"
+    gemini_modelo: str = "gemini-3.8-flash"
 
 
 @lru_cache
