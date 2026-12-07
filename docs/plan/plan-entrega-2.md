@@ -17,7 +17,7 @@ Parte de lo ya decidido (`propuesta.md` §8): monolito modular hexagonal, Python
 | ADR-001 | Monolito modular hexagonal: un paquete por contexto (`domain`, `application`, `adapters`); ningún contexto importa el interior de otro. Se documenta con diagramas C4 en Mermaid: contexto, contenedores y componentes | NFR-RES-01, NFR-DON-01 (sin saltos de red dentro de la reserva) | Kelly |
 | ADR-002 | Un PostgreSQL con un esquema por contexto; sin joins ni FKs entre esquemas | NFR-DON-02, NFR-RES-02, NFR-IAM-02 | Kelly |
 | ADR-003 | Comunicación: puertos síncronos en proceso para lo transaccional (comprometer inventario dentro de la reserva) y eventos de dominio con *outbox* en PostgreSQL para lo demás (auditoría CUM, notificaciones) | NFR-RES-01, NFR-CUM-02 | Jose |
-| ADR-004 | Modelo de IA: Gemini (Flash) detrás de un puerto `PrevalidadorDonacion`, con *timeout* y *fallback* a reglas; RAG con pgvector y MCP quedan para E3 | NFR-CUM-01, NFR-CUM-03, RN-09 | David |
+| ADR-004 | Modelo de IA: Gemini (Flash) detrás del puerto de salida `ExtractorEtiquetas` de CUM (el de entrada, que usa DON, es `PrevalidadorDonaciones`), con *timeout* y *fallback* a reglas; RAG con pgvector y MCP quedan para E3 | NFR-CUM-01, NFR-CUM-03, RN-09 | David |
 | ADR-005 | Manejo de fallos: transacción atómica con bloqueo de fila e idempotencia por clave en reservas; 503 rápido ante caída de BD; reintentos del *outbox* | NFR-RES-02, NFR-DON-02 | Jose |
 | ADR-006 | Seguridad y sesión: JWT corto + verificación de membresía/organización en cada petición | NFR-IAM-01 | Yeiner |
 | ADR-007 | Observabilidad: logs JSON estructurados con `request_id` por petición, propagado a eventos y llamadas a la IA | Todos (trazar cada petición) | David |

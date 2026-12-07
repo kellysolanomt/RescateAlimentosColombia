@@ -58,3 +58,27 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió mover el protocolo a `shared/contratos/unidad_de_trabajo.py`, sin frameworks y con `Connection` solo bajo `TYPE_CHECKING`, y volver a exportarlo desde `shared/uow.py` para no romper importaciones. Se agregó `tests/shared/test_contratos_sin_frameworks.py`, que importa los contratos en un proceso aparte y falla si se carga algún framework. Se comprobó que la prueba falla al restaurar la importación anterior.
 - **Evidencia:** PR del ajuste (`feature/uow-sin-frameworks`).
 - **Lección / límite de la IA:** la IA cumple la letra de una regla de capas (sin imports directos) y pasa por alto las dependencias indirectas. Hace falta una verificación que cargue el módulo de verdad, no solo una lectura de los imports.
+
+### RH-SHA-03 — Los consumidores de eventos registraban sus logs sin el requestId
+
+- **Fecha / autor:** 2026-12-06 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** en la Fase 0, logs JSON con el `requestId` de cada petición, propagado a los eventos (ADR-007), y el publicador del *outbox*.
+- **Qué generó mal:** el evento guardaba el `requestId` en el *outbox*, pero `_entregar` (`shared/outbox.py`) despachaba el evento sin restaurarlo. Los consumidores corren en el hilo del publicador, así que sus logs (por ejemplo, `evento_auditado` de CUM) salían con `requestId: null` y no se podían unir a la petición que originó el evento.
+- **Categoría:** `regla-rota` (ADR-007)
+- **Cómo se detectó:** al redactar ADR-007 se siguió el recorrido del `requestId` por el código, tramo por tramo. Ninguna prueba lo cubría.
+- **Corrección:** se pidió escribir primero una prueba que leyera el `requestId` dentro del consumidor (falló con `[None]`), y después restaurarlo durante la entrega con un *token* que se restablece en `finally`, para que no se filtre al siguiente evento.
+- **Evidencia:** PR #13 (`docs/adr-004-007`), prueba `test_el_consumidor_ve_el_request_id_de_la_peticion_que_origino_el_evento`.
+- **Lección / límite de la IA:** la IA implementó cada pieza por separado (contexto, evento, *outbox*) y no comprobó el recorrido completo entre hilos. Escribir la decisión (la ADR) obligó a revisar ese recorrido.
+
+### RH-CUM-03 — ADR-004 inventó el renombre de un puerto que ya existía
+
+- **Fecha / autor:** 2026-12-06 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** redactar ADR-004 (modelo de IA) en formato MADR a partir del plan y de la implementación de CUM.
+- **Qué generó mal:** vio que el plan ponía a Gemini "detrás de `PrevalidadorDonacion`" y que el código usa `ExtractorEtiquetas`, y lo explicó como un renombre. No hubo renombre: el dominio de CUM define desde E1 dos puertos, `PrevalidadorDonaciones` (entrada, lo usa DON) y `ExtractorEtiquetas` (salida, hacia Gemini). Lo impreciso era la fila del plan.
+- **Categoría:** `perdida-contexto`
+- **Cómo se detectó:** revisión cruzada de Kelly en el PR #13, contrastando con `docs/specs/compliance-traceability/domain.md` §6 y el puerto `Prevalidador` del dominio de DON.
+- **Corrección:** se pidió describir los dos puertos en ADR-004 §3, corregir la fila del plan en el mismo PR y dejar como `[PENDIENTE]` en `contratos-frontera.md` §6 el contrato del puerto de entrada, que no existe en `shared/contratos/`.
+- **Evidencia:** PR #13, revisión de Kelly.
+- **Lección / límite de la IA:** ante dos fuentes que no coinciden (plan y código), la IA inventó una historia que las reconciliara en lugar de buscar la fuente de verdad (el dominio de E1). Hay que pedirle que cite dónde está definido cada nombre.

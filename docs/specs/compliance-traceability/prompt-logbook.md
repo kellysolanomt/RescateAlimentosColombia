@@ -102,3 +102,15 @@ Responsable: David. Plantilla: `../prompt-logbook.md`.
   - Verificado con `rtm-auditor` (0 errores, 31 escenarios) y con el parser `gherkin-official` (archivo válido). El cálculo de ESC-CUM-13 se comprobó a mano: 15 + 13,5 + 10 = 38,5 kg en 2 lotes distintos.
   - **Lección:** la auditoría estructural es necesaria pero no suficiente; la revisión cruzada humana encontró lo que el auditor no puede ver.
 - **Artefactos afectados:** `domain.md` (§2, §3.3, §3.5, §4, §5, §7, §8), `requirements.md` (RF-CUM-03, 05, 06, NFR-CUM-03), `scenarios.feature` (ESC-CUM-08, 09, 11, 12, 13, 25, 26, 27, 30, 31), `traceability.csv`, `domain-model.mmd`.
+
+### PL-CUM-08 — ADR-004 (modelo de IA) y ADR-007 (observabilidad) en formato MADR
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / David / Claude Code (Claude Opus 5.5)
+- **Objetivo:** documentar las dos decisiones de arquitectura a cargo de David, con el mismo formato MADR que ADR-001, a partir del plan de la Entrega 2 y del código ya implementado.
+- **Técnica aplicada y por qué:** prompt con plantilla (las cuatro secciones MADR, al menos dos opciones reales con ventajas y desventajas) más verificación contra el código: cada nombre de suceso, campo, prueba o archivo citado en la ADR se buscó en el repositorio antes de publicar. Una ADR que cita cosas que no existen no sirve como evidencia.
+- **Prompt inicial:** "Redacta ADR-004 y ADR-007 en formato MADR, como ADR-001. ADR-004: Gemini Flash detrás de un puerto, con tiempo límite y respaldo de reglas; RAG y MCP en E3. ADR-007: logs JSON con requestId por petición, propagado a eventos y llamadas a la IA. Compara opciones reales y cita los NFR."
+- **Respuesta obtenida:** las dos ADR. ADR-004 compara cuatro opciones (Gemini como extractor, un modelo local, un LLM que decide todo y solo reglas); ADR-007 compara tres (logs JSON con la biblioteca estándar, texto libre y OpenTelemetry).
+- **Qué falló o quedó ambiguo:** la verificación contra el código encontró un suceso citado que solo existía en un docstring (`reserva_creada`), una referencia vaga a "RN de privacidad" y un hueco real en el *outbox* (RH-SHA-03). La revisión de Kelly encontró además el falso renombre del puerto (RH-CUM-03) y que ADR-007 enviaba a E3 una decisión que le corresponde a Jose en ADR-005.
+- **Prompt refinado:** "Cita solo nombres que existan en el código o en las specs de E1, con su archivo. Si el plan y el código no coinciden, busca la definición en el dominio de E1 antes de explicar la diferencia. No cierres decisiones de otro dueño: márcalas como [PENDIENTE: acordar con …]."
+- **Resultado válido y cómo se verificó:** las dos ADR corregidas; la prueba del *outbox* falló antes del arreglo y pasa después; `uv run pytest` da 65 pasan y 4 se omiten; Ruff limpio.
+- **Artefactos afectados:** `docs/architecture/adr/ADR-004.md`, `docs/architecture/adr/ADR-007.md`, `docs/architecture/contratos-frontera.md`, `docs/plan/plan-entrega-2.md`, `src/rescate/shared/outbox.py`, `skills/revision-humana.md`.
