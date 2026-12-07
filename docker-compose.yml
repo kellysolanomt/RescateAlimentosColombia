@@ -28,7 +28,7 @@ services:
       AUTENTICACION: ${AUTENTICACION:-fake}
       OUTBOX_INTERVALO_S: ${OUTBOX_INTERVALO_S:-2}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODELO: ${GEMINI_MODELO:-gemini-2.0-flash}
+      GEMINI_MODELO: ${GEMINI_MODELO:-gemini-3.8-flash}
     ports:
       - "${API_PUERTO:-8000}:8000"
     depends_on:
