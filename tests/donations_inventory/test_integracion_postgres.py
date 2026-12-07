@@ -3,8 +3,11 @@
 Requieren DATABASE_URL (fixture `url_bd`); sin ella se omiten.
 """
 
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
+from threading import Barrier, Event
 from uuid import uuid4
 
 import pytest
@@ -12,6 +15,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from rescate.donations_inventory.adapters.persistence.sql import repositorios_sql
+from rescate.donations_inventory.application.inventario import ServicioInventario
 from rescate.donations_inventory.domain.donacion import (
     Donacion,
     PuntoRecogida,
@@ -25,6 +29,7 @@ from rescate.donations_inventory.domain.lote import (
 )
 from rescate.donations_inventory.domain.tiempo import COLOMBIA
 from rescate.shared.bd import crear_motor
+from rescate.shared.contratos.inventario import InventarioInsuficiente
 from rescate.shared.migraciones import aplicar
 from rescate.shared.uow import UnidadDeTrabajoSql
 
@@ -167,3 +172,143 @@ def test_ida_y_vuelta_de_los_repositorios_sql(motor):
         assert repos.solicitudes.obtener(uow, org, clave).huella == "huella"
         lotes, total = repos.lotes.listar_por_donante(uow, "org-espiga", 0, 50)
         assert total >= 1 and lote.id in {lote.id for lote in lotes}
+
+
+# --- Historia 1 con PostgreSQL (T018) ----------------------------------------------------
+
+
+def _servicio():
+
+    return ServicioInventario(repositorios_sql().lotes, lambda: AHORA)
+
+
+def _comprometer(motor, lote_id, reserva, cantidad, clave="k-01"):
+    with UnidadDeTrabajoSql(motor) as uow:
+        return _servicio().comprometer(uow, lote_id, reserva, D(cantidad), clave)
+
+
+def _fila_lote(motor, lote_id):
+    with motor.connect() as conexion:
+        return conexion.execute(
+            text("SELECT disponible, comprometida, estado FROM don.lote WHERE id = :id"),
+            {"id": lote_id},
+        ).one()
+
+
+def _suma_comprometida(motor, lote_id):
+    with motor.connect() as conexion:
+        return conexion.execute(
+            text(
+                "SELECT coalesce(sum(cantidad), 0) FROM don.asignacion "
+                "WHERE lote_id = :id AND estado = 'Comprometida'"
+            ),
+            {"id": lote_id},
+        ).scalar_one()
+
+
+def _asignaciones(motor, reserva):
+    with motor.connect() as conexion:
+        return conexion.execute(
+            text("SELECT count(*) FROM don.asignacion WHERE reserva_id = :r"), {"r": reserva}
+        ).scalar_one()
+
+
+def test_esc_don_09_concurrencia_con_bloqueo_de_fila(motor):
+    """ESC-DON-09 @RF-DON-02 @RN-02 — dos conexiones reales, 30 y 20 sobre 40 (SC-001)."""
+
+    lote = sembrar_lote(motor)
+    barrera = Barrier(2)
+
+    def intentar(reserva, cantidad):
+        barrera.wait()
+        try:
+            return _comprometer(motor, lote.id, reserva, cantidad, clave=reserva)
+        except InventarioInsuficiente as error:
+            return error
+
+    with ThreadPoolExecutor(2) as hilos:
+        resultados = list(hilos.map(intentar, (_id("R"), _id("R")), (30, 20)))
+    assert sum(isinstance(r, InventarioInsuficiente) for r in resultados) == 1
+    fila = _fila_lote(motor, lote.id)
+    assert fila.disponible + fila.comprometida == 40
+    assert fila.disponible in (D(10), D(20))
+    assert _suma_comprometida(motor, lote.id) == fila.comprometida  # SC-003
+
+
+def test_compromisos_concurrentes_con_la_misma_reserva_y_clave(motor):
+
+    lote = sembrar_lote(motor)
+    reserva = _id("R")
+    barrera = Barrier(2)
+
+    def intentar(_):
+        barrera.wait()
+        return _comprometer(motor, lote.id, reserva, 10)
+
+    with ThreadPoolExecutor(2) as hilos:
+        primera, segunda = hilos.map(intentar, range(2))
+    assert primera == segunda
+    assert _asignaciones(motor, reserva) == 1
+    assert _fila_lote(motor, lote.id).disponible == 30
+
+
+def test_esc_don_42_reversion_real_en_postgres(motor):
+    """ESC-DON-42 @RF-DON-04 @RN-07 — el rollback deshace el consumo y su evento."""
+    lote = sembrar_lote(motor, cantidad=D(30))
+    asignacion = _comprometer(motor, lote.id, _id("R"), 30)
+    with motor.connect() as conexion:
+        eventos_antes = conexion.execute(text("SELECT count(*) FROM shared.outbox")).scalar_one()
+    with pytest.raises(RuntimeError), UnidadDeTrabajoSql(motor) as uow:
+        _servicio().consumir(uow, asignacion.asignacion_id, D(10))
+        raise RuntimeError("falla RES después de consumir")
+    with motor.connect() as conexion:
+        estado, faltante = conexion.execute(
+            text(
+                "SELECT a.estado, l.faltante FROM don.asignacion a "
+                "JOIN don.lote l ON l.id = a.lote_id WHERE a.id = :id"
+            ),
+            {"id": asignacion.asignacion_id},
+        ).one()
+        eventos = conexion.execute(text("SELECT count(*) FROM shared.outbox")).scalar_one()
+    assert (estado, faltante, eventos) == ("Comprometida", 0, eventos_antes)
+
+
+def test_reintento_tras_reversion_crea_una_sola_asignacion(motor):
+    """Caso borde «caída de PostgreSQL» (ESC-DON-38, parte automatizable)."""
+    lote = sembrar_lote(motor)
+    reserva = _id("R")
+    with pytest.raises(RuntimeError), UnidadDeTrabajoSql(motor) as uow:
+        _servicio().comprometer(uow, lote.id, reserva, D(10), "k-01")
+        raise RuntimeError("la transacción de RES no se confirmó")
+    assert _asignaciones(motor, reserva) == 0
+    _comprometer(motor, lote.id, reserva, 10)
+    _comprometer(motor, lote.id, reserva, 10)
+    assert _asignaciones(motor, reserva) == 1
+    assert _fila_lote(motor, lote.id).disponible == 30
+
+
+def test_lotes_distintos_de_una_donacion_no_se_bloquean(motor):
+    """Caso borde de domain.md §6: el bloqueo es por lote, no por donación."""
+
+    repos = repositorios_sql()
+    primero = sembrar_lote(motor)
+    segundo_id = _id("L")
+
+    with UnidadDeTrabajoSql(motor) as uow:
+        repos.lotes.guardar(uow, replace(primero, id=segundo_id))
+    tomado, soltar = Event(), Event()
+
+    def retener_primero():
+        with UnidadDeTrabajoSql(motor) as uow:
+            _servicio().comprometer(uow, primero.id, _id("R"), D(5), "k")
+            tomado.set()
+            soltar.wait(10)
+
+    with ThreadPoolExecutor(1) as hilo:
+        retenido = hilo.submit(retener_primero)
+        assert tomado.wait(10)
+        _comprometer(motor, segundo_id, _id("R"), 5)  # termina sin esperar al primero
+        assert _fila_lote(motor, segundo_id).disponible == 35
+        soltar.set()
+        retenido.result(10)
+    assert _fila_lote(motor, primero.id).disponible == 35
