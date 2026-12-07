@@ -18,6 +18,7 @@ from rescate.donations_inventory.application.consultas import (
 from rescate.donations_inventory.application.inventario import ServicioInventario
 from rescate.donations_inventory.application.publicacion import ServicioPublicacion
 from rescate.donations_inventory.application.puertos import Repositorios
+from rescate.donations_inventory.domain.categorias import CatalogoCategorias
 from rescate.donations_inventory.domain.donacion import Donacion, PuntoRecogida
 from rescate.donations_inventory.domain.lote import DatosLote, VentanaRecogida, crear_lote
 from rescate.donations_inventory.domain.tiempo import COLOMBIA
@@ -25,6 +26,8 @@ from rescate.donations_inventory.domain.tiempo import COLOMBIA
 # Uso interno de DON (de `proveer` a `registrar` y a las pruebas); no es un puerto entre
 # contextos.
 _REPOSITORIOS = "donations_inventory.repositorios"
+# Puerto que consume CUM (contracts/puertos.md) hasta que el PR-2 lo lleve a shared/.
+CATALOGO_CATEGORIAS = "catalogo_categorias"
 
 
 def repositorios(deps) -> Repositorios:
@@ -76,6 +79,7 @@ def _sembrar_lote_demo(deps, repos: Repositorios) -> None:
 def proveer(deps) -> None:
     repos = repositorios_sql() if deps.motor is not None else repositorios_en_memoria()
     deps.extras[_REPOSITORIOS] = repos
+    deps.extras[CATALOGO_CATEGORIAS] = CatalogoCategorias()
     deps.inventario = ServicioInventario(repos.lotes, lambda: deps.reloj())
     if deps.configuracion.entorno == "local" and deps.motor is None:
         _sembrar_lote_demo(deps, repos)

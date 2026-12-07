@@ -746,3 +746,41 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - `tests/donations_inventory/` (10 módulos y `conftest.py`);
   - `specs/002-donations-inventory/tasks.md` y `data-model.md`;
   - esta bitácora.
+
+## PL-DON-24 — Revisión de los PR del equipo e implementación hasta el punto de parada 2 (Entrega 2, K2-04)
+
+- **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (continuación de `speckit-implement`)
+- **Objetivo:** revisar lo que el equipo fusionó en `develop` desde el punto de parada 1, ver si afecta a DON y seguir con las tareas pendientes: US3, US5 y US4 hasta el punto de parada 2.
+- **Prompt inicial:** «Volví, mis compañeros estuvieron subiendo PRs, revisa los cambios y si me influyen. Debemos proseguir con mis tareas pendientes.»
+- **Revisión de `develop` (fusionado en la rama, sin push):**
+  - PR #12 (CUM completo) y PR #17 (documentación de RES). En `shared/` solo cambia el modelo de Gemini por defecto (`config.py`).
+  - **Afecta a DON:** `tests/compliance_traceability/test_api.py` (2 pruebas) y `test_integracion_postgres.py` (1) siembran con `deps.inventario.agregar_lote`, como las de RES. Con `proveer` de DON fallan igual que las 3 de RES: es el mismo problema de T024, que se amplía a David. La rama sin fusionar `feature/identity-access-e2` repite el patrón (`tests/identity_access/bdd/test_iam_bdd.py`).
+  - **Favorable:** CUM toma `donanteId` como participante de cualquier evento. DON ya lo incluye en los eventos de inventario, así que la «nota de acceso» de CUM queda atendida para el donante. CUM además espera el catálogo de categorías de DON (su README, R8), que llega con US4.
+  - Ramas sin fusionar que conviene seguir: `feature/cum-e2-cierre` (constitución 1.0.1: «cada RF MVP incluido en la entrega», coherente con K1) y `docs/adr-004-007` (`contratos-frontera.md` §6: `[PENDIENTE]` del puerto de prevalidación DON → CUM, para Kelly y David).
+- **Respuesta obtenida:**
+  - **US3 (T037–T044):** `GET /lotes` con filtros por municipio, categoría y disponible mínimo, orden por `limite_utc` y lote, y elegibilidad por la hora. Hay repositorio en memoria y en SQL (`JOIN` con la donación para la dirección), con prueba contra PostgreSQL dentro de una transacción revertida para no depender de los datos de otras pruebas.
+  - **US5 (T045–T053):** al publicar a menos de 5 días se guardan el aviso y `AlertaVencimientoEmitida` en la misma transacción, como máximo uno por lote y tipo (`ON CONFLICT DO NOTHING`), y se expone `GET /avisos` para el donante y el administrador con `ADMINISTRAR`.
+  - **US4 (T054, T055, T057):** `deps.extras["catalogo_categorias"].listar()`, que devuelve una copia de CAT-01..06.
+- **Verificación del punto de parada 2 (T058):**
+  - `ruff check` y `ruff format --check` pasan; `hexagonal-guard` da 0 violaciones. Hay 4 avisos: 2 nuevos de CUM (SQL con f-string en `auditoria.py`, para David) y los 2 anteriores de `main.py` y `shared/`.
+  - DON tiene 190 pruebas y todas pasan con PostgreSQL.
+  - `uv run pytest`: 292 pasan y 4 fallan; `-m integracion`: 19 pasan y 2 fallan. Las 6 fallas son de RES (3) y CUM (3), todas por `lote_no_encontrado` o `agregar_lote` (T024).
+- **Quickstart §2, pasos 4 y 6 (T059), con uvicorn en memoria y la hora real:**
+  - publicar 4 lotes da 201 (3 `Publicado` y 1 `Borrador` con `categoria_no_admitida`);
+  - `GET /lotes?municipio=Funza&disponibleMinimo=10` como receptora devuelve 3 lotes ordenados por fecha límite (incluido `lote-demo-1`), con la dirección;
+  - como donante ve también el de 8 unidades (ESC-DON-51); sin actor da 401 y con un municipio fuera del piloto, 422;
+  - un lote `CAT-06` de tipo `vencimiento` a 3 días da `alertaVencimiento: true` y uno `estimada`, `false`;
+  - `GET /avisos` muestra 1 aviso al donante y al administrador; la receptora recibe 403.
+- **Qué falló o quedó incompleto:**
+  - **AZ. Archivos con BOM.** La IA editó dos pruebas con `Set-Content -Encoding utf8` de PowerShell 5.1, que antepone un BOM. Lo vio en el diff y lo quitó.
+  - **BA. Edición que no se aplicó.** El entorno bloqueó un comando de PowerShell con un *here-string*, y la IA no lo notó hasta revisar el `git diff`. Se repitió con el editor.
+  - **BB. Prueba con una aserción enredada.** La primera versión de ESC-DON-22 comprobaba los estados con un conjunto por comprensión difícil de leer y quería distinguir «fecha límite cumplida» de «plazo cumplido». Eso no se puede, porque el plazo nunca pasa de la fecha límite. Se simplificó y se dejó el motivo en el docstring.
+- **Pendiente:**
+  - T023 (PR-1 con Jose) y T056 (PR-2 con David): coordinación sin código.
+  - **T024, ampliado:** decidir con Jose, David y Yeiner cómo siembran sus pruebas con el inventario real. Bloquea T036 (PR a `develop`).
+  - US6 (opcional) y el cierre (T070–T072).
+- **Artefactos afectados:**
+  - `src/rescate/donations_inventory/`: `domain/aviso.py` (nuevo), `categorias.py`, `application/puertos.py`, `consultas.py`, `publicacion.py`, los dos repositorios, `adapters/api.py` y `composicion.py`;
+  - `tests/donations_inventory/`: `test_catalogo.py`, `test_avisos.py` y `test_categorias.py` (nuevos), `test_api.py`, `test_integracion_postgres.py` y `test_trazabilidad.py`;
+  - `specs/002-donations-inventory/tasks.md`;
+  - esta bitácora.

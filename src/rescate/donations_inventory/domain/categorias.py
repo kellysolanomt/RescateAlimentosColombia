@@ -21,3 +21,11 @@ CATEGORIAS: tuple[Categoria, ...] = (
 )
 
 CODIGOS = frozenset(categoria.codigo for categoria in CATEGORIAS)
+
+
+class CatalogoCategorias:
+    """Puerto `CatalogoCategorias` que consume CUM (RF-DON-11; contracts/puertos.md). Su tipo
+    pasa a `shared/contratos/categorias.py` con el PR-2 (research R7)."""
+
+    def listar(self) -> list[Categoria]:
+        return list(CATEGORIAS)  # copia: quien la recibe no altera la constante

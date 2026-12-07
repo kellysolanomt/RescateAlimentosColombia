@@ -204,17 +204,17 @@ No usa base de datos ni depende de US3 ni de US5.
 **Prueba independiente**: consultar las categorías y comprobar CAT-01..CAT-06 con nombre y sin
 cadena de frío.
 
-- [ ] T054 [P] [US4] Escribir `tests/donations_inventory/test_categorias.py`: ESC-DON-52 a través de `deps.extras["catalogo_categorias"].listar()` tras `create_app`, sin unidad de trabajo ni base.
-- [ ] T055 [US4] En `src/rescate/donations_inventory/composicion.py`, hacer que `proveer(deps)` publique en `deps.extras["catalogo_categorias"]` un objeto con `listar()` sobre la constante de `src/rescate/donations_inventory/domain/categorias.py` (contracts/puertos.md; data-model.md → `Categoria.*`). Hace pasar T054.
+- [X] T054 [P] [US4] Escribir `tests/donations_inventory/test_categorias.py`: ESC-DON-52 a través de `deps.extras["catalogo_categorias"].listar()` tras `create_app`, sin unidad de trabajo ni base.
+- [X] T055 [US4] En `src/rescate/donations_inventory/composicion.py`, hacer que `proveer(deps)` publique en `deps.extras["catalogo_categorias"]` un objeto con `listar()` sobre la constante de `src/rescate/donations_inventory/domain/categorias.py` (contracts/puertos.md; data-model.md → `Categoria.*`). Hace pasar T054.
 - [ ] T056 [US4] **Coordinación con David (sin código en esta rama) — PR-2 a `shared/`** (research R7): David revisa un PR aparte que crea `src/rescate/shared/contratos/categorias.py` con `Categoria` y el `Protocol` `CatalogoCategorias`, y la fila en `docs/architecture/contratos-frontera.md`. Mientras tanto rige el sustituto de T055 (`deps.extras` sin tipo compartido). Al fusionarse, `src/rescate/donations_inventory/domain/categorias.py` usa el tipo de `shared`. David decide si CUM lo usa y si toma el `donanteId` de los eventos de inventario.
-- [ ] T057 [US4] Agregar `US4` a `HISTORIAS_IMPLEMENTADAS` en `tests/donations_inventory/test_trazabilidad.py` y ejecutar `uv run pytest tests/donations_inventory`.
+- [X] T057 [US4] Agregar `US4` a `HISTORIAS_IMPLEMENTADAS` en `tests/donations_inventory/test_trazabilidad.py` y ejecutar `uv run pytest tests/donations_inventory`.
 
 ---
 
 ## 🛑 PUNTO DE PARADA 2 — Catálogo, alertas al publicar y categorías
 
-- [ ] T058 Verificación de `AGENTS.md` §8 («Antes de un PR»), sin errores: `uv run ruff check src tests`, `uv run ruff format --check src tests`, `uv run pytest` y `python skills/hexagonal-guard/scripts/hexagonal_guard.py` con **0 violaciones** (avisos revisados a mano). Con `DATABASE_URL`, además `uv run pytest -m integracion tests/donations_inventory`.
-- [ ] T059 Recorrer `specs/002-donations-inventory/quickstart.md` §2, pasos 4 y 6, y anotar lo observado para la bitácora.
+- [X] T058 Verificación de `AGENTS.md` §8 («Antes de un PR»), sin errores: `uv run ruff check src tests`, `uv run ruff format --check src tests`, `uv run pytest` y `python skills/hexagonal-guard/scripts/hexagonal_guard.py` con **0 violaciones** (avisos revisados a mano). Con `DATABASE_URL`, además `uv run pytest -m integracion tests/donations_inventory`.
+- [X] T059 Recorrer `specs/002-donations-inventory/quickstart.md` §2, pasos 4 y 6, y anotar lo observado para la bitácora.
 
 ---
 
