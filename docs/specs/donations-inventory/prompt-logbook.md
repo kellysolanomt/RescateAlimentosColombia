@@ -792,3 +792,22 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - **T070:** se exportó el OpenAPI de la app y se comparó con `docs/architecture/openapi/donations-inventory.json`. `skills/contract-checker` da 0 diferencias en `/donaciones`, `/lotes` y `/avisos`. Un script aparte comparó los parámetros y los campos de las respuestas 2xx: coinciden. El archivo documenta además 401, 403, 409 y 503, que FastAPI no declara. No hubo que cambiarlo. Se completó «Resultado de la validación» en `quickstart.md`.
   - **T071:** Kelly eligió registrar AW como RH-DON-04 (`integracion`) y AX como RH-DON-05 (`regla-rota`) en `skills/revision-humana.md`. Los demás errores (AT–AV, AY–BB) son de proceso y quedan solo en esta bitácora.
   - **BC. Hallazgo falso de la IA.** En PL-DON-23 la IA informó que ESC-DON-42 terminaba en «Cerrado» aunque partía de un lote `Agotado`. Al ir a corregirlo se comprobó que ESC-DON-42 dice «Agotado» y que la frase «sigue en estado "Cerrado"» es de ESC-DON-15, que sí parte de un lote `Cerrado`. No se cambió `scenarios.feature`. Ese hallazgo de PL-DON-23 queda anulado.
+
+## PL-DON-25 — Fixtures comunes para preparar lotes con el inventario real (T024, Entrega 2, K2-04)
+
+- **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** aplicar la opción 1 de T024 que eligieron Jose (RES) y David (CUM): las pruebas preparan lotes por el contrato público de DON y no por la API propia del *fake*.
+- **Prompt inicial:** respuestas de Jose («Si puedes preparar el helper común `publicar_lote(...)` en `tests/conftest.py`, yo me encargo de adaptar las tres pruebas de RES») y de David («que devuelva el loteId y, si es fácil, también el donacionId […] incluyas el ajuste de las pruebas de CUM en tu mismo PR […] ajusta la lista esperada; no la quites»).
+- **Respuesta obtenida:**
+  - En `tests/conftest.py` hay dos *fixtures* y no funciones sueltas, porque `tests/` no es un paquete y `conftest.py` no se importa de forma fiable:
+    - `publicar_lote(cliente, cantidad, *, donante, ahora, **campos) -> LoteDePrueba(lote_id, donacion_id)` publica por `POST /donaciones`, con la ventana de recogida ya abierta (RES valida `inicio <= ahora < fin` al recoger) y la fecha límite a 10 días, sin alerta.
+    - `lote_del_donante(cliente, lote_id, *, donante) -> dict` lee el lote en `GET /lotes/propios`.
+  - Las pruebas propias están en `tests/donations_inventory/test_apoyo_compartido.py`: reserva y recogida enseguida, otro donante, hora fija de la app y un error claro si el lote queda en `Borrador`.
+  - En CUM, a pedido de David:
+    - `test_api.py` usa una *fixture* nueva, `lote_id`, y consulta el expediente por ese id. La lista esperada pasa a `["LotePublicado", "InventarioComprometido", "ReservaCreada"]`, con 3 registros verificados.
+    - `test_integracion_postgres.py` publica por la API y agrega `LotePublicado` al conjunto esperado.
+- **Qué falló o quedó incompleto:**
+  - **BD. Fixture compartida rota.** La IA cambió `app_cum` para que devolviera tres valores, sin ver que otras cuatro pruebas de CUM la desempaquetan en dos. Fallaron 6 pruebas de prevalidación que no tenían que ver con el lote. Se dejó `app_cum` como estaba y el lote pasó a una *fixture* aparte, con lo que el cambio en el archivo de David es mínimo.
+- **Resultado válido y cómo se verificó:** con `DATABASE_URL`, `uv run pytest` da 318 pasan y 3 fallan; sin base, 298 pasan, 2 fallan y 21 se omiten. Las fallas son solo las de RES en `test_composicion.py`, que adapta Jose. CUM y DON pasan completos.
+- **Pendiente:** que Jose adapte las 3 pruebas de RES sobre esta rama; la respuesta de Yeiner para `tests/identity_access/bdd/test_iam_bdd.py`; y después el PR a `develop` (T036).
+- **Artefactos afectados:** `tests/conftest.py`, `tests/donations_inventory/test_apoyo_compartido.py`, `tests/compliance_traceability/test_api.py` y `test_integracion_postgres.py`, `specs/002-donations-inventory/tasks.md` y esta bitácora.
