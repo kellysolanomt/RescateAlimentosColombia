@@ -158,7 +158,8 @@ def test_check_de_municipio(motor):
 
 def test_ida_y_vuelta_de_los_repositorios_sql(motor):
     repos = repositorios_sql()
-    lote = sembrar_lote(motor, cantidad=D("40.5"))
+    donante = _id("org")  # propio: la base conserva los lotes de otras corridas
+    lote = sembrar_lote(motor, cantidad=D("40.5"), donante_id=donante)
     asignacion = Asignacion.nueva(_id("A"), lote.id, _id("R"), "k-01", D("30.25"), AHORA)
     org, clave = _id("org"), "pub-1"
     with UnidadDeTrabajoSql(motor) as uow:
@@ -177,8 +178,8 @@ def test_ida_y_vuelta_de_los_repositorios_sql(motor):
         assert repos.lotes.obtener_asignacion_para_actualizar(uow, asignacion.id) == asignacion
         assert repos.donaciones.obtener(uow, lote.donacion_id).lotes == (lote.id,)
         assert repos.solicitudes.obtener(uow, org, clave).huella == "huella"
-        lotes, total = repos.lotes.listar_por_donante(uow, "org-espiga", 0, 50)
-        assert total >= 1 and lote.id in {lote.id for lote in lotes}
+        lotes, total = repos.lotes.listar_por_donante(uow, donante, 0, 50)
+        assert total == 1 and [lote.id for lote in lotes] == [lote.id]
 
 
 # --- Historia 1 con PostgreSQL (T018) ----------------------------------------------------

@@ -141,8 +141,8 @@ Con US1 y US2, DON está listo para integrarse esta noche con RES: inventario re
 `GestionInventario`, publicación y «mis lotes». Lo que sigue (US3 a US6) no es necesario para la
 integración.
 
-- [ ] T034 Verificación de `AGENTS.md` §8 («Antes de un PR»), sin errores: `uv run ruff check src tests`, `uv run ruff format --check src tests`, `uv run pytest` (toda la suite, no solo DON) y `python skills/hexagonal-guard/scripts/hexagonal_guard.py` con **0 violaciones** (los avisos se revisan a mano). Con `DATABASE_URL`, además `uv run pytest -m integracion tests/donations_inventory`. Si fallan pruebas de `tests/reservations_logistics/`, es lo previsto en T024: no se fusiona hasta resolverlo con Jose.
-- [ ] T035 Recorrer `specs/002-donations-inventory/quickstart.md` §1 y §2, pasos 1 a 5, y anotar lo observado para la bitácora.
+- [X] T034 Verificación de `AGENTS.md` §8 («Antes de un PR»), sin errores: `uv run ruff check src tests`, `uv run ruff format --check src tests`, `uv run pytest` (toda la suite, no solo DON) y `python skills/hexagonal-guard/scripts/hexagonal_guard.py` con **0 violaciones** (los avisos se revisan a mano). Con `DATABASE_URL`, además `uv run pytest -m integracion tests/donations_inventory`. Si fallan pruebas de `tests/reservations_logistics/`, es lo previsto en T024: no se fusiona hasta resolverlo con Jose.
+- [X] T035 Recorrer `specs/002-donations-inventory/quickstart.md` §1 y §2, pasos 1 a 5, y anotar lo observado para la bitácora.
 - [ ] T036 Abrir el PR `feature/donations-inventory-sdd` → `develop` (revisa Jose, según AGENTS.md §6) solo con T023 avisado y T024 resuelto.
 
 ---

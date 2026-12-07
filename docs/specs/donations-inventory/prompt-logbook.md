@@ -691,3 +691,58 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - `tasks.md` sigue con 72 tareas con el formato correcto, y las referencias cruzadas renumeradas (por ejemplo, «Hace pasar T054» y «T056 (PR-2)») son coherentes.
   - No se escribió código.
 - **Artefactos afectados:** `specs/002-donations-inventory/spec.md`, `plan.md`, `tasks.md` y esta bitácora.
+
+## PL-DON-23 — Implementación de DON hasta el punto de parada 1 con `/speckit-implement` (Entrega 2, K2-04)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `speckit-implement`)
+- **Objetivo:** implementar las fases 1 a 4 de `tasks.md` (base, US1 y US2) hasta el punto de parada 1, «MVP mínimo para la integración (Fase 2 del plan del equipo)», con las pruebas primero.
+- **Técnica aplicada y por qué:**
+  - TDD por tarea: primero la prueba, que debe fallar, y después el código.
+  - Pruebas en cuatro niveles: dominio, aplicación en memoria, HTTP y PostgreSQL real (Docker Compose, servicio `db`).
+  - Después de cada fase: Ruff, pytest y `hexagonal-guard`, y un commit por fase.
+  - Antes de escribir se leyeron el código compartido (`uow.py`, `contratos/`, `fakes.py`, `api.py`), RES y las reglas de `hexagonal-guard`. Así se supo, por ejemplo, que `domain/` no puede importar `shared.contratos` y que la aplicación debe lanzar los errores del contrato.
+- **Prompt (de Kelly):**
+  > `/speckit-implement` (sin argumentos), tras acordar parar en el punto de parada 1.
+- **Respuesta obtenida:** 5 commits: dominio, puertos, repositorios y migración 001; la prueba de trazabilidad; `GestionInventario` real y `proveer`; publicación y «mis lotes»; las correcciones de la verificación.
+  - **Pruebas de DON:** 148 en total, de las cuales 13 son de integración; todas pasan contra PostgreSQL 16.
+  - **`test_trazabilidad.py`:** confirma los 29 escenarios de US1 y US2 con sus etiquetas.
+- **Verificación del punto de parada 1 (T034):**
+  - Ruff y el formato pasan; `hexagonal-guard` da 0 violaciones (los 2 avisos son de `main.py` y `shared/`, anteriores a DON).
+  - `uv run pytest`: 197 pasan y 2 fallan.
+  - `-m integracion`: 16 pasan y 1 falla.
+  - Las 3 fallas son de `tests/reservations_logistics/test_composicion.py` y son las previstas en T024.
+  - Se confirmó la causa: en un *worktree* del commit anterior a `composicion.py`, RES pasa 17 de 17.
+- **Quickstart §2, pasos 1 a 5 (T035), con uvicorn en memoria:**
+  - publicar da 201 (2 `Publicado` y 1 `Borrador`); el reintento, 200 con la misma donación; otro cuerpo con la misma clave, 409 `clave_idempotencia_reutilizada`;
+  - «mis lotes» muestra 3 lotes; otra organización ve 0;
+  - una reserva de RES sobre un lote de DON da 201 y deja disponible 10 y comprometido 30; pedir 11 da 409 `inventario_insuficiente`;
+  - `lote-demo-1` se puede reservar;
+  - el paso 4 (catálogo) es de US3 y no entra en la parada 1.
+- **Qué falló o quedó incompleto (errores de la IA en esta sesión):**
+  - **AT. `__init__.py` en las pruebas.** T001 decía «sin `__init__.py`», pero `test_composicion.py` y `test_integracion_postgres.py` ya existen en otras carpetas de `tests/`, y pytest no importa dos módulos con el mismo nombre. Se creó `tests/donations_inventory/__init__.py` y se corrigió T001.
+  - **AU. Tarea marcada sin hacer.** La IA marcó T002 como hecha sin haber escrito `test_trazabilidad.py`. Se dio cuenta al repasar las tareas y la escribió.
+  - **AV. Commit con un error de sintaxis.** El docstring de `test_trazabilidad.py` tenía comillas triples dentro de otro docstring. La cadena `pytest … | tail && git commit` siguió porque `tail` devolvió 0. Se corrigió y se rehizo el commit, que era local.
+  - **AW. Evento no serializable (error de código).** `LotePublicado` llevaba `fechaLimite` como `date`. El *outbox* SQL serializa con `json.dumps`, que no admite `date`; las pruebas en memoria no serializan, así que no lo veían. Lo detectó una prueba de integración nueva (publicación contra PostgreSQL). Se envía en texto ISO.
+  - **AX. Pruebas mal escritas, detectadas al correrlas.**
+    - Un `pytest.raises(match=…)` comparaba con el mensaje y no con el `codigo`.
+    - Cuatro pruebas esperaban un único motivo, pero un lote con la fecha límite pasada también tiene el plazo posterior a ella, y el dominio informa todos los motivos (research R3).
+    - Una prueba de integración buscaba su lote entre los primeros 50 de un donante compartido con corridas anteriores.
+  - **AY. Fecha mal calculada en el script del quickstart.** El script calculó «ayer» en UTC (cerca de la medianoche de Colombia). Por eso el lote no recibió `fecha_limite_vencida`: era la fecha de hoy en Colombia y vale hasta el final del día (FR-005). Con una fecha realmente pasada sí aparece el motivo.
+- **Decisiones de implementación que cambian `data-model.md` (actualizado en el mismo cambio):**
+  - `don.donacion.lotes text[]`, para devolver los lotes en el orden enviado.
+  - El `CHECK` de I-LOT-5 no se exige a los `Borrador`, porque un borrador guarda una cantidad inválida con su motivo; a cambio, un `Borrador` no puede tener movimientos. Hay otros `CHECK` de consistencia para los lotes publicados.
+- **Hallazgos para Kelly:**
+  - ESC-DON-42 en `scenarios.feature` termina con «el lote sigue en estado "Cerrado"», pero el escenario parte de un lote `Agotado`. La prueba verifica `Agotado`.
+  - `proveer` guarda los repositorios en `deps.extras["donations_inventory.repositorios"]` para pasárselos a `registrar` y a las pruebas. No es un puerto entre contextos.
+- **Pendiente:**
+  - T023: PR-1 con Jose.
+  - T024: siembra de las pruebas de RES, para decidir con Jose junto con F1.
+  - T036: PR a `develop`; lo bloquea T024.
+  - US3 a US6 y el cierre, desde T037.
+  - Decidir si AT–AW van a `skills/revision-humana.md` como RH-DON-NN.
+- **Resultado válido y cómo se verificó:** los comandos de AGENTS.md §8, la integración con PostgreSQL y el recorrido manual del quickstart, todo descrito arriba.
+- **Artefactos afectados:**
+  - `src/rescate/donations_inventory/` (dominio, aplicación, adaptadores, migración 001 y `composicion.py`);
+  - `tests/donations_inventory/` (10 módulos y `conftest.py`);
+  - `specs/002-donations-inventory/tasks.md` y `data-model.md`;
+  - esta bitácora.
