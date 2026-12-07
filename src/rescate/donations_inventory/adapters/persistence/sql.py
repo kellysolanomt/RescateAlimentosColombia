@@ -6,9 +6,15 @@ fila del lote con `FOR UPDATE`; liberar y consumir bloquean la asignación y des
 lote. El orden es siempre el mismo, así que no hay interbloqueos.
 """
 
+from datetime import datetime
+
 from sqlalchemy import text
 
-from rescate.donations_inventory.application.puertos import Repositorios
+from rescate.donations_inventory.application.puertos import (
+    FiltroCatalogo,
+    LoteEnCatalogo,
+    Repositorios,
+)
 from rescate.donations_inventory.domain.donacion import (
     Donacion,
     PuntoRecogida,
@@ -41,6 +47,25 @@ _LOTES_DEL_DONANTE = text(
         ORDER BY creado_en DESC, id DESC LIMIT :limite OFFSET :desplazamiento"""
 )
 _CONTAR_LOTES_DEL_DONANTE = text("SELECT count(*) FROM don.lote WHERE donante_id = :donante")
+# Elegible a :ahora (FR-005) con disponible > 0; el estado Publicado usa el índice parcial
+# lote_catalogo. Los filtros nulos no restringen.
+_CONDICION_CATALOGO = """
+    estado = 'Publicado' AND plazo_aprovechamiento > :ahora AND limite_utc > :ahora
+    AND disponible > 0
+    AND (CAST(:municipio AS text) IS NULL OR municipio = :municipio)
+    AND (CAST(:categoria AS text) IS NULL OR categoria = :categoria)
+    AND (CAST(:minimo AS numeric) IS NULL OR disponible >= :minimo)
+"""
+_CATALOGO = text(
+    "SELECT c.*, d.direccion FROM (SELECT "
+    + _COLUMNAS_LOTE
+    + " FROM don.lote WHERE "
+    + _CONDICION_CATALOGO
+    + """ ORDER BY limite_utc, id LIMIT :limite OFFSET :desplazamiento) AS c
+        JOIN don.donacion AS d ON d.id = c.donacion_id
+        ORDER BY c.limite_utc, c.id"""
+)
+_CONTAR_CATALOGO = text("SELECT count(*) FROM don.lote WHERE " + _CONDICION_CATALOGO)
 _GUARDAR_LOTE = text(
     """
     INSERT INTO don.lote (
@@ -229,6 +254,26 @@ class RepositorioLotesSql:
             _CONTAR_LOTES_DEL_DONANTE, {"donante": donante_id}
         ).scalar_one()
         return [_lote(fila) for fila in filas], total
+
+    def listar_catalogo(
+        self,
+        uow: UnidadDeTrabajo,
+        ahora: datetime,
+        filtro: FiltroCatalogo,
+        desplazamiento: int,
+        limite: int,
+    ) -> tuple[list[LoteEnCatalogo], int]:
+        condicion = {
+            "ahora": ahora,
+            "municipio": filtro.municipio,
+            "categoria": filtro.categoria,
+            "minimo": filtro.disponible_minimo,
+        }
+        filas = uow.conexion.execute(
+            _CATALOGO, {**condicion, "limite": limite, "desplazamiento": desplazamiento}
+        ).all()
+        total = uow.conexion.execute(_CONTAR_CATALOGO, condicion).scalar_one()
+        return [LoteEnCatalogo(_lote(fila), fila.direccion) for fila in filas], total
 
     def bloquear_clave(self, uow: UnidadDeTrabajo, reserva_id: str, clave: str) -> None:
         uow.conexion.execute(_CANDADO, {"llave": "don:" + reserva_id + ":" + clave})

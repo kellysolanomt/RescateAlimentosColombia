@@ -10,7 +10,10 @@ from decimal import Decimal
 from rescate.donations_inventory.adapters.api import crear_router
 from rescate.donations_inventory.adapters.persistence.memoria import repositorios_en_memoria
 from rescate.donations_inventory.adapters.persistence.sql import repositorios_sql
-from rescate.donations_inventory.application.consultas import ServicioLotesDonante
+from rescate.donations_inventory.application.consultas import (
+    ServicioCatalogo,
+    ServicioLotesDonante,
+)
 from rescate.donations_inventory.application.inventario import ServicioInventario
 from rescate.donations_inventory.application.publicacion import ServicioPublicacion
 from rescate.donations_inventory.application.puertos import Repositorios
@@ -82,4 +85,5 @@ def registrar(app, deps) -> None:
     reloj = lambda: deps.reloj()  # noqa: E731
     publicacion = ServicioPublicacion(deps.unidad_de_trabajo, deps.autorizacion, repos, reloj)
     propios = ServicioLotesDonante(deps.unidad_de_trabajo, repos.lotes, reloj)
-    app.include_router(crear_router(publicacion, propios, deps.obtener_actor))
+    catalogo = ServicioCatalogo(deps.unidad_de_trabajo, repos.lotes, reloj)
+    app.include_router(crear_router(publicacion, propios, catalogo, deps.obtener_actor))

@@ -15,12 +15,16 @@ from fastapi import APIRouter, Depends, Header, Query
 from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel, Field
 
-from rescate.donations_inventory.application.consultas import ServicioLotesDonante
+from rescate.donations_inventory.application.consultas import (
+    ServicioCatalogo,
+    ServicioLotesDonante,
+)
 from rescate.donations_inventory.application.publicacion import (
     ResultadoPublicacion,
     ServicioPublicacion,
     SolicitudDonacion,
 )
+from rescate.donations_inventory.application.puertos import FiltroCatalogo, LoteEnCatalogo
 from rescate.donations_inventory.domain.donacion import MUNICIPIOS
 from rescate.donations_inventory.domain.lote import DatosLote, Lote, VentanaRecogida
 from rescate.shared.contratos.autorizacion import Actor
@@ -120,13 +124,42 @@ def _lote_propio(lote: Lote, ahora: datetime) -> dict:
     }
 
 
+def _lote_en_catalogo(entrada: LoteEnCatalogo) -> dict:
+    lote = entrada.lote
+    return {
+        "loteId": lote.id,
+        "alimento": lote.alimento,
+        "categoria": lote.categoria,
+        "municipio": lote.municipio,
+        "direccion": entrada.direccion,
+        "disponible": _texto(lote.disponible),
+        "unidad": lote.unidad,
+        "pesoUnitarioKg": _texto(lote.peso_unitario_kg),
+        "fechaLimite": lote.fecha_limite.isoformat(),
+        "tipoFecha": lote.tipo_fecha,
+        "plazoAprovechamiento": _instante(lote.plazo_aprovechamiento),
+        "ventanaRecogida": {
+            "inicio": _instante(lote.ventana.inicio),
+            "fin": _instante(lote.ventana.fin),
+        },
+        "conservacion": lote.conservacion,
+        "donanteId": lote.donante_id,
+    }
+
+
 def crear_router(
-    publicacion: ServicioPublicacion, propios: ServicioLotesDonante, obtener_actor
+    publicacion: ServicioPublicacion,
+    propios: ServicioLotesDonante,
+    catalogo: ServicioCatalogo,
+    obtener_actor,
 ) -> APIRouter:
     router = APIRouter(tags=["Donaciones e inventario"])
     actor_dep = Depends(obtener_actor)
     pagina_dep = Query(default=1, ge=1)
     tamano_dep = Query(default=20, ge=1, le=50)
+    municipio_dep = Query(default=None)
+    categoria_dep = Query(default=None, pattern=r"^CAT-\d{2}$")
+    minimo_dep = Query(default=None, gt=0)
 
     @router.post(
         "/donaciones",
@@ -157,6 +190,24 @@ def crear_router(
             "tamanoPagina": tamanoPagina,
             "total": resultado.total,
             "lotes": [_lote_propio(lote, resultado.ahora) for lote in resultado.lotes],
+        }
+
+    @router.get("/lotes", operation_id="consultarCatalogo")
+    def consultar_catalogo(
+        municipio: Municipio | None = municipio_dep,
+        categoria: str | None = categoria_dep,
+        disponibleMinimo: Decimal | None = minimo_dep,
+        pagina: int = pagina_dep,
+        tamanoPagina: int = tamano_dep,
+        actor: Actor = actor_dep,  # solo exige que haya actor (401 si falta)
+    ):
+        filtro = FiltroCatalogo(municipio, categoria, disponibleMinimo)
+        resultado = catalogo.consultar(filtro, pagina, tamanoPagina)
+        return {
+            "pagina": pagina,
+            "tamanoPagina": tamanoPagina,
+            "total": resultado.total,
+            "lotes": [_lote_en_catalogo(entrada) for entrada in resultado.lotes],
         }
 
     return router

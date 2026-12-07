@@ -165,6 +165,63 @@ def test_paginacion_fuera_de_rango_da_422(cliente, consulta):
     assert cliente.get("/lotes/propios?" + consulta, headers=DONANTE).status_code == 422
 
 
+ADMINISTRADOR = {
+    "X-Actor-Usuario": "admin",
+    "X-Actor-Organizacion": "plataforma",
+    "X-Actor-Perfil": "ADMINISTRADOR",
+}
+
+
+@pytest.mark.parametrize("actor", [RECEPTORA, DONANTE, ADMINISTRADOR])
+def test_catalogo_por_http_para_cualquier_actor(cliente, actor):
+    publicar(cliente, cuerpo(lote(), lote(fechaLimite="2026-11-29")))
+    respuesta = cliente.get("/lotes?municipio=Funza&categoria=CAT-01", headers=actor)
+    assert respuesta.status_code == 200, respuesta.text
+    datos = respuesta.json()
+    assert (datos["pagina"], datos["tamanoPagina"], datos["total"]) == (1, 20, 1)
+    [elegible] = datos["lotes"]
+    assert elegible | {"loteId": ""} == {
+        "loteId": "",
+        "alimento": "pan tajado",
+        "categoria": "CAT-01",
+        "municipio": "Funza",
+        "direccion": "Cra 10 # 5-20",
+        "disponible": "40",
+        "unidad": "paquete",
+        "pesoUnitarioKg": "0.5",
+        "fechaLimite": "2026-12-09",
+        "tipoFecha": "duracionMinima",
+        "plazoAprovechamiento": "2026-12-08T23:00:00Z",
+        "ventanaRecogida": {"inicio": "2026-12-07T13:00:00Z", "fin": "2026-12-07T22:00:00Z"},
+        "conservacion": "lugar fresco y seco",
+        "donanteId": "org-espiga",
+    }
+
+
+def test_catalogo_filtra_por_minimo_y_pagina(cliente):
+    publicar(cliente, cuerpo(lote(cantidad="8"), lote(cantidad="25"), lote(cantidad="30")))
+    minimo = cliente.get("/lotes?disponibleMinimo=10", headers=RECEPTORA).json()
+    assert sorted(lote["disponible"] for lote in minimo["lotes"]) == ["25", "30"]
+    pagina = cliente.get("/lotes?pagina=2&tamanoPagina=2", headers=RECEPTORA).json()
+    assert (pagina["total"], len(pagina["lotes"])) == (3, 1)
+
+
+def test_catalogo_sin_actor_da_401(cliente):
+    respuesta = cliente.get("/lotes")
+    assert respuesta.status_code == 401
+    assert respuesta.json()["codigo"] == "actor_requerido"
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    ["municipio=Bogotá", "disponibleMinimo=0", "disponibleMinimo=-1", "tamanoPagina=51"],
+)
+def test_catalogo_con_parametro_invalido_da_422(cliente, consulta):
+    respuesta = cliente.get("/lotes?" + consulta, headers=RECEPTORA)
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "datos_invalidos"
+
+
 def test_paginacion_de_mis_lotes(cliente):
     for clave in ("a", "b", "c"):
         publicar(cliente, clave=clave)

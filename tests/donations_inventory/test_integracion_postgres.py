@@ -21,6 +21,7 @@ from rescate.donations_inventory.application.publicacion import (
     ServicioPublicacion,
     SolicitudDonacion,
 )
+from rescate.donations_inventory.application.puertos import FiltroCatalogo
 from rescate.donations_inventory.domain.donacion import (
     Donacion,
     PuntoRecogida,
@@ -360,3 +361,88 @@ def test_publicacion_reintento_y_mis_lotes_en_postgres(motor):
     borrador = next(lote for lote in pagina.lotes if lote.motivos)
     assert set(borrador.motivos) == {"unidad_no_admitida", "cantidad_invalida"}
     assert borrador.cantidad_total == -1  # un Borrador guarda el dato con su motivo
+
+
+# --- Historia 3 con PostgreSQL -------------------------------------------------------------
+
+
+class _Transaccion:
+    """Unidad de trabajo mínima sobre una transacción que la prueba revierte al final: así
+    el catálogo solo ve los lotes de esta prueba, aunque la base guarde los de otras."""
+
+    def __init__(self, conexion):
+        self.conexion = conexion
+
+
+def _lote_catalogo(uow, repos, fecha, *, municipio="Funza", **cambios):
+    vispera = datetime(fecha.year, fecha.month, fecha.day - 1, tzinfo=COLOMBIA)
+    plazo = cambios.pop("plazo", vispera.replace(hour=18))
+    datos = DatosLote(
+        "pan",
+        cambios.pop("categoria", "CAT-01"),
+        cambios.pop("cantidad", D(20)),
+        "unidad",
+        D("0.5"),
+        fecha,
+        "vencimiento",
+        plazo,
+        VentanaRecogida(plazo.replace(hour=8), plazo),
+        "seco",
+        True,
+    )
+    donacion_id, lote_id = _id("D"), _id("L")
+    lote = crear_lote(
+        datos,
+        lote_id=lote_id,
+        donacion_id=donacion_id,
+        donante_id="org-catalogo",
+        municipio=municipio,
+        ahora=datetime(2030, 3, 1, 7, tzinfo=COLOMBIA),
+        declarante="u",
+    )
+    repos.donaciones.guardar(
+        uow,
+        Donacion(
+            donacion_id,
+            "org-catalogo",
+            PuntoRecogida("Calle " + lote_id, municipio),
+            (lote_id,),
+            lote.creado_en,
+        ),
+    )
+    repos.lotes.guardar(uow, lote)
+    return lote
+
+
+def test_catalogo_en_postgres_filtra_ordena_pagina_y_trae_la_direccion(motor):
+    """T041: la consulta SQL del catálogo da lo mismo que la de memoria (test_catalogo.py)."""
+
+    repos = repositorios_sql()
+    with motor.connect() as conexion, conexion.begin() as transaccion:
+        uow = _Transaccion(conexion)
+        tarde = _lote_catalogo(uow, repos, date(2030, 3, 6))
+        pronto = _lote_catalogo(uow, repos, date(2030, 3, 4), cantidad=D("15.5"))
+        _lote_catalogo(uow, repos, date(2030, 3, 5), municipio="Mosquera")
+        _lote_catalogo(uow, repos, date(2030, 3, 5), categoria="CAT-02")
+        _lote_catalogo(uow, repos, date(2030, 3, 5), categoria="CAT-09")  # Borrador
+        _lote_catalogo(uow, repos, date(2030, 3, 5), cantidad=D(8))
+        _lote_catalogo(  # plazo cumplido a la hora de la consulta, aunque siga Publicado
+            uow, repos, date(2030, 3, 5), plazo=datetime(2030, 3, 1, 12, tzinfo=COLOMBIA)
+        )
+        agotado = _lote_catalogo(uow, repos, date(2030, 3, 5))
+        repos.lotes.guardar(uow, agotado.comprometer(agotado.disponible))
+
+        consulta = datetime(2030, 3, 1, 13, tzinfo=COLOMBIA)
+        filtro = FiltroCatalogo("Funza", "CAT-01", D(10))
+        entradas, total = repos.lotes.listar_catalogo(uow, consulta, filtro, 0, 20)
+        segunda, total_segunda = repos.lotes.listar_catalogo(uow, consulta, filtro, 1, 1)
+        sin_filtros, _ = repos.lotes.listar_catalogo(uow, consulta, FiltroCatalogo(), 0, 50)
+        transaccion.rollback()
+
+    assert [e.lote.id for e in entradas] == [pronto.id, tarde.id] and total == 2
+    assert entradas[0].direccion == "Calle " + pronto.id
+    assert entradas[0].lote.disponible == D("15.5")
+    assert ([e.lote.id for e in segunda], total_segunda) == ([tarde.id], 2)
+    assert (
+        len(sin_filtros) == 5
+    )  # Funza ×4 (uno con 8) y Mosquera; sin Borrador, agotado ni vencido

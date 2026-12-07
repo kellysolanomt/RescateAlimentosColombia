@@ -2,11 +2,28 @@
 llama y nunca leen la hora solos: `ahora` llega como parámetro (research R4)."""
 
 from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
 from typing import Protocol
 
 from rescate.donations_inventory.domain.donacion import Donacion, SolicitudPublicacion
 from rescate.donations_inventory.domain.lote import Asignacion, Lote
 from rescate.shared.contratos.unidad_de_trabajo import UnidadDeTrabajo
+
+
+@dataclass(frozen=True)
+class FiltroCatalogo:
+    """Filtros opcionales del catálogo (contracts/api.md, GET /lotes)."""
+
+    municipio: str | None = None
+    categoria: str | None = None
+    disponible_minimo: Decimal | None = None  # en la unidad de cada lote (ESC-DON-46)
+
+
+@dataclass(frozen=True)
+class LoteEnCatalogo:
+    lote: Lote
+    direccion: str  # del punto de recogida de su donación
 
 
 class RepositorioLotes(Protocol):
@@ -24,6 +41,18 @@ class RepositorioLotes(Protocol):
         self, uow: UnidadDeTrabajo, donante_id: str, desplazamiento: int, limite: int
     ) -> tuple[list[Lote], int]:
         """Todos los estados, por creación descendente; devuelve la página y el total."""
+        ...
+
+    def listar_catalogo(
+        self,
+        uow: UnidadDeTrabajo,
+        ahora: datetime,
+        filtro: FiltroCatalogo,
+        desplazamiento: int,
+        limite: int,
+    ) -> tuple[list[LoteEnCatalogo], int]:
+        """Lotes elegibles a `ahora` (Publicado y vigente por la hora, FR-005) con disponible
+        > 0, ordenados por `limite_utc` y luego por id; devuelve la página y el total."""
         ...
 
     def bloquear_clave(self, uow: UnidadDeTrabajo, reserva_id: str, clave: str) -> None:

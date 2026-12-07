@@ -24,7 +24,7 @@ ALCANCE: dict[str, tuple[int, ...]] = {
     "US4": (52,),
     "US6": (24, 25, 26, 40),
 }
-HISTORIAS_IMPLEMENTADAS: set[str] = {"US1", "US2"}
+HISTORIAS_IMPLEMENTADAS: set[str] = {"US1", "US2", "US3"}
 
 _ID = re.compile(r"^ESC-DON-\d{2}$")
 

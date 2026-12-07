@@ -7,12 +7,27 @@ concurrencia equivale al bloqueo de fila.
 """
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
-from rescate.donations_inventory.application.puertos import Repositorios
+from rescate.donations_inventory.application.puertos import (
+    FiltroCatalogo,
+    LoteEnCatalogo,
+    Repositorios,
+)
 from rescate.donations_inventory.domain.donacion import Donacion, SolicitudPublicacion
 from rescate.donations_inventory.domain.lote import Asignacion, Lote
 from rescate.shared.contratos.unidad_de_trabajo import UnidadDeTrabajo
+
+
+def _en_catalogo(lote: Lote, ahora: datetime, filtro: FiltroCatalogo) -> bool:
+    return (
+        lote.elegible(ahora)
+        and lote.disponible > 0
+        and filtro.municipio in (None, lote.municipio)
+        and filtro.categoria in (None, lote.categoria)
+        and (filtro.disponible_minimo is None or lote.disponible >= filtro.disponible_minimo)
+    )
 
 
 def _poner(uow: UnidadDeTrabajo, registros: dict, clave: Any, valor: Any) -> None:
@@ -59,6 +74,24 @@ class RepositorioLotesMemoria:
             reverse=True,
         )
         return propios[desplazamiento : desplazamiento + limite], len(propios)
+
+    def listar_catalogo(
+        self,
+        uow: UnidadDeTrabajo,
+        ahora: datetime,
+        filtro: FiltroCatalogo,
+        desplazamiento: int,
+        limite: int,
+    ) -> tuple[list[LoteEnCatalogo], int]:
+        elegibles = sorted(
+            (lote for lote in self._a.lotes.values() if _en_catalogo(lote, ahora, filtro)),
+            key=lambda lote: (lote.limite_utc, lote.id),
+        )
+        pagina = [
+            LoteEnCatalogo(lote, self._a.donaciones[lote.donacion_id].punto_recogida.direccion)
+            for lote in elegibles[desplazamiento : desplazamiento + limite]
+        ]
+        return pagina, len(elegibles)
 
     def bloquear_clave(self, uow: UnidadDeTrabajo, reserva_id: str, clave: str) -> None:
         """La unidad de trabajo en memoria ya serializa las transacciones."""
