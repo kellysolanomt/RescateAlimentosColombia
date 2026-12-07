@@ -549,3 +549,45 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 - **Cambios adicionales:** FR-013 de la spec de E2 cita también RF-DON-11.
 - **Resultado válido y cómo se verificó:** `audit_rtm.py` con 0 errores y 6 avisos `CONSOLIDADA_*` (RF-DON-01, 05, 10 y 11), esperados porque `rtm.csv` lo regenera Jose; 13 requisitos y 52 escenarios en DON.
 - **Artefactos afectados:** `docs/specs/donations-inventory/scenarios.feature`, `requirements.md`, `traceability.csv`, `specs/002-donations-inventory/spec.md` y esta bitácora.
+
+## PL-DON-19 — Plan técnico de DON con `/speckit-plan` y artefactos de arquitectura (Entrega 2, K2-01, K2-02 y K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (comando `/speckit-plan` de Spec Kit)
+- **Objetivo:** plan técnico de DON sobre `specs/002-donations-inventory/spec.md`, con el formato de `specs/004-compliance-traceability/` (rama de CUM), más el OpenAPI y el modelo de datos del informe, sin escribir código en `src/`.
+- **Técnica aplicada y por qué:** el comando de Spec Kit con un prompt de contexto cerrado. El prompt pedía:
+  - leer y reutilizar lo existente (`AGENTS.md` §8, contratos-frontera, ADR-001/002/003/005, `shared/`, RES y la rama de CUM);
+  - justificar siete decisiones nombradas;
+  - ordenar el plan por prioridad (P1 → P2 → P3).
+
+  Además, un punto de control humano: la IA debía mostrar las decisiones de `research.md` y esperar la aprobación antes de escribir los archivos, para que ninguna decisión de arquitectura quedara cerrada solo por la IA (`AGENTS.md` §5, regla 3).
+- **Prompt (de Kelly, resumido):**
+  > `/speckit-plan` Plan técnico de DON para la Entrega 2, en español, sobre `specs/002-donations-inventory/`. Sigue la constitución y usa como modelo de formato `specs/004-compliance-traceability/` de la rama de CUM. Antes de escribir los archivos, muéstrame las decisiones técnicas de `research.md` y espera mi aprobación. Lee y reutiliza lo que ya existe […]. Decisiones que el plan debe tomar y justificar: (1) estructura hexagonal y `proveer(deps)`; (2) esquema `don`, bloqueo, clave de idempotencia y cálculo del disponible; (3) endpoints y puerto `CatalogoCategorias`; (4) vigencia con `deps.reloj` y la hora de Colombia; (5) revisión horaria sin editar `main.py` ni `shared/`; (6) pruebas sin pytest-bdd; (7) dependencias con `shared/` por PR. Genera también `docs/architecture/openapi/donations-inventory.json` (que pase `contract-checker` si aplica) y `modelo-datos-don.md` y `.mmd`. Ordena el plan por P1, P2 y P3; las P3 deben poder quedar fuera. No escribas código en `src/` todavía. Registra PL-DON-19 y haz commit; no hagas push.
+- **Respuesta obtenida (extracto):** nueve decisiones (R1–R9). Kelly aprobó todas, junto con las tres preguntas abiertas: «Apruebo las sugerencias».
+  - **I-LOT-5 en la base:** `disponible` es una columna generada a partir de los contadores, con `CHECK (disponible >= 0)`.
+  - **Orden de `comprometer`:** candado consultivo por clave, luego `FOR UPDATE` del lote, con el mismo orden de validación del *fake*.
+  - **Hora de Colombia:** desfase fijo UTC−5, porque `zoneinfo` necesitaría `tzdata` en Windows.
+  - **Revisión horaria:** en el *lifespan* del router, el patrón que RES ya usa en `develop`, con actualización condicional y `SKIP LOCKED`.
+  - **Trazabilidad de pruebas sin pytest-bdd:** nombres `test_esc_don_NN`, docstring con las etiquetas y una prueba que lee `scenarios.feature`.
+  - **Dos PR a `shared/`:** el código `clave_idempotencia_reutilizada` y el puerto `CatalogoCategorias`, cada uno con un sustituto local mientras tanto.
+  - **Preguntas abiertas resueltas por Kelly:**
+    1. `POST /donaciones` exige `Idempotency-Key`.
+    2. Un plazo de aprovechamiento ya cumplido se rechaza al publicar (motivo `plazo_vencido`).
+    3. `tipoAlerta` toma los valores `alertaVencimiento` y `recordatorioFinal`.
+- **Qué falló o quedó incompleto:**
+  - **AO. Contrato de idempotencia entre RES y DON.** Al revisar el código de RES, la IA vio que `ServicioReservas.crear` pasa a `comprometer` la `Idempotency-Key` del cliente tal cual (`reservations_logistics/application/service.py:142`). Con la clave única global de I-LOT-7, dos receptoras con la misma clave chocarían en DON. No es un error de esta sesión: queda como hallazgo para Jose en research R2, con la propuesta de acotar la clave por organización.
+  - **AP. Diferencia entre el *fake* y la regla.** `InventarioFake` devuelve la asignación original aunque cambie la cantidad, y la regla (FR-007) dice que se rechace. Si no se corrige en el *fake* (PR-1), las pruebas de RES contra el *fake* y contra el adaptador real darían resultados distintos (SC-005).
+  - El primer intento de generar el OpenAPI con un *heredoc* de Bash falló por las comillas. Se generó con un script de Python en el directorio temporal.
+  - `contract-checker` compara el contrato con el OpenAPI que exporta la app. Como aún no hay código, solo se comprobó que el script procesa el contrato (0 diferencias contra sí mismo en `/donaciones`, `/lotes` y `/avisos`) y que es OpenAPI 3.0.3 válido (`openapi-spec-validator`). La comparación real queda para la implementación.
+  - El diagrama `.mmd` no se renderizó en esta sesión.
+- **Cambios en la spec de E1 (decisión 2, principio I de la constitución):**
+  - `domain.md`: I-LOT-3 y la condición de T1;
+  - `requirements.md`: RF-DON-01 y la tabla resumen;
+  - `scenarios.feature`: ESC-DON-53, nuevo, con `@RF-DON-01 @RN-05`;
+  - `traceability.csv`: RF-DON-01.
+
+  En la spec de E2 cambiaron FR-001, el escenario 12 de la historia 2 y el supuesto de `Idempotency-Key`.
+- **Resultado válido y cómo se verificó:** `audit_rtm.py` da 0 errores y 6 avisos `CONSOLIDADA_*`, esperados porque `rtm.csv` lo regenera Jose; DON queda con 13 requisitos y 53 escenarios. Todas las referencias `$ref` del OpenAPI resuelven. El Constitution Check del plan no tiene violaciones. No se escribió código en `src/`.
+- **Artefactos afectados:**
+  - `specs/002-donations-inventory/`: `plan.md`, `research.md`, `data-model.md`, `quickstart.md`, `contracts/api.md`, `contracts/eventos.md`, `contracts/puertos.md` y `spec.md`;
+  - `docs/architecture/`: `openapi/donations-inventory.json`, `modelo-datos-don.md` y `modelo-datos-don.mmd`;
+  - los cuatro archivos de E1 nombrados arriba y esta bitácora.

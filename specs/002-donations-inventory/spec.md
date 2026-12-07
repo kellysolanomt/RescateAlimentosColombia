@@ -102,6 +102,8 @@ rechazo y el evento `LotePublicado`, sin CUM.
     `Borrador` por fecha límite pasada, **Cuando** consulta sus lotes, **Entonces** ve los dos con su
     estado, el primero con 10 disponibles y 30 comprometidas y el segundo con su motivo; no ve lotes
     de otras organizaciones.
+12. ESC-DON-53: **Dado** un lote cuyo plazo de aprovechamiento ya se cumplió al publicar, **Cuando** el
+    donante lo publica, **Entonces** queda en `Borrador` con el motivo de plazo vencido (I-LOT-3).
 
 ---
 
@@ -243,7 +245,8 @@ contar los avisos en la bandeja y los eventos registrados.
   con su motivo, sin impedir la publicación de los demás lotes de la donación. La respuesta DEBE
   informar el estado y el motivo de cada lote. Para I-LOT-4, la ventana de recogida DEBE tener
   inicio anterior al fin y un fin que no supere el plazo de aprovechamiento; si no, se rechaza sin
-  recortarla. La unidad DEBE ser una de `unidad`, `kg`, `litro` o `paquete`; otra se rechaza con
+  recortarla. Para I-LOT-3, el plazo de aprovechamiento DEBE ser posterior a la hora de
+  publicación. La unidad DEBE ser una de `unidad`, `kg`, `litro` o `paquete`; otra se rechaza con
   su motivo.
 - **FR-002** (I-DON-2, P-DON-01): El sistema DEBE consultar a IAM si el actor puede publicar por la
   organización donante y negar la publicación si no.
@@ -368,6 +371,10 @@ contar los avisos en la bandeja y los eventos registrados.
   salir al catálogo, el donante lo ve con su motivo en sus lotes (FR-019) y corrige enviándolo en
   una donación nueva.
 - La autorización de IAM (FR-002) se evalúa para toda la donación: si se niega, no se crea nada.
+- La publicación exige la cabecera `Idempotency-Key`, como las operaciones de RES (ADR-005): un
+  reintento con la misma clave y el mismo contenido devuelve la donación original y, con otro
+  contenido, se rechaza como conflicto; así un reintento tras un 503 no duplica la donación
+  (decisión de Kelly en `/speckit-plan`, PL-DON-19).
 - La habilitación del donante la da el puerto de autorización de IAM con la acción `PUBLICAR` (en E2,
   su *fake* hasta la integración); la titularidad de la organización la decide IAM.
 - Unidades admitidas en E2: `unidad`, `kg`, `litro` y `paquete` (`domain.md` §3.1, ya actualizado).

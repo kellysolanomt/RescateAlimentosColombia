@@ -1,0 +1,953 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Donaciones e inventario",
+    "version": "0.1.0-draft",
+    "description": "Contrato HTTP de DON para la entrega 2 (specs/002-donations-inventory/contracts/api.md). Las cantidades se envían y devuelven como cadenas decimales. GestionInventario y CatalogoCategorias son puertos en proceso y no tienen ruta HTTP."
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/donaciones": {
+      "post": {
+        "operationId": "publicarDonacion",
+        "summary": "Publica una donación con sus lotes",
+        "description": "RF-DON-01 y RF-DON-06 (alerta al publicar). IAM debe autorizar PUBLICAR. Cada lote se evalúa por separado: queda Publicado si cumple I-LOT-1 a 4 e I-LOT-11, o Borrador con sus motivos, sin impedir los demás. No consulta a CUM (RN-09). La donación, los lotes, los avisos y los eventos se guardan en la misma transacción.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicarDonacion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Primera publicación. Informa el estado y los motivos de cada lote.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPublicacion"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Reintento con la misma clave y el mismo cuerpo. Devuelve la donación original.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPublicacion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Identidad sin autenticar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "IAM no autoriza al actor a publicar por la organización; no se crea nada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La clave de idempotencia ya se usó con otro cuerpo (clave_idempotencia_reutilizada).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Cuerpo fuera de esquema, sin lotes o con municipio fuera del piloto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependencia no disponible (base de datos o IAM).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lotes": {
+      "get": {
+        "operationId": "consultarCatalogo",
+        "summary": "Consulta el catálogo de lotes disponibles",
+        "description": "RF-DON-05. Cualquier actor autenticado. Solo lotes elegibles por la hora (Publicado, con plazo de aprovechamiento y fecha límite vigentes) con disponible mayor que cero, ordenados por fecha límite ascendente.",
+        "parameters": [
+          {
+            "name": "municipio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Funza",
+                "Mosquera",
+                "Madrid"
+              ]
+            }
+          },
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^CAT-\\d{2}$"
+            }
+          },
+          {
+            "name": "disponibleMinimo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?$",
+              "description": "Cantidad mínima disponible, comparada en la unidad de cada lote; mayor que cero."
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Pagina"
+          },
+          {
+            "$ref": "#/components/parameters/TamanoPagina"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página del catálogo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaCatalogo"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Identidad sin autenticar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Parámetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependencia no disponible (base de datos o IAM).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lotes/propios": {
+      "get": {
+        "operationId": "consultarLotesPropios",
+        "summary": "Consulta los lotes de la organización donante",
+        "description": "RF-DON-10. Solo perfil DONANTE. Lotes de la organización del actor en todos los estados, con sus cantidades y los motivos de los que quedaron en Borrador. Solo lectura.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Pagina"
+          },
+          {
+            "$ref": "#/components/parameters/TamanoPagina"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de lotes propios.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaLotesPropios"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Identidad sin autenticar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El actor no tiene perfil DONANTE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Parámetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependencia no disponible (base de datos o IAM).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/avisos": {
+      "get": {
+        "operationId": "consultarAvisos",
+        "summary": "Consulta la bandeja de avisos de vencimiento",
+        "description": "RF-DON-06. El donante ve los avisos de sus lotes; el administrador autorizado por IAM (ADMINISTRAR) ve todos. Orden: más recientes primero.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Pagina"
+          },
+          {
+            "$ref": "#/components/parameters/TamanoPagina"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de avisos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaAvisos"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Identidad sin autenticar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El actor no es donante ni administrador autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Parámetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependencia no disponible (base de datos o IAM).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Acotada a la organización autenticada y al tipo de operación."
+      },
+      "Pagina": {
+        "name": "pagina",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        }
+      },
+      "TamanoPagina": {
+        "name": "tamanoPagina",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        }
+      }
+    },
+    "schemas": {
+      "PuntoRecogida": {
+        "type": "object",
+        "required": [
+          "direccion",
+          "municipio"
+        ],
+        "properties": {
+          "direccion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "municipio": {
+            "type": "string",
+            "enum": [
+              "Funza",
+              "Mosquera",
+              "Madrid"
+            ]
+          }
+        }
+      },
+      "VentanaRecogida": {
+        "type": "object",
+        "required": [
+          "inicio",
+          "fin"
+        ],
+        "properties": {
+          "inicio": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fin": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LoteNuevo": {
+        "type": "object",
+        "required": [
+          "alimento",
+          "categoria",
+          "cantidad",
+          "unidad",
+          "pesoUnitarioKg",
+          "fechaLimite",
+          "tipoFecha",
+          "plazoAprovechamiento",
+          "ventanaRecogida",
+          "conservacion",
+          "declaracionAptitud"
+        ],
+        "properties": {
+          "alimento": {
+            "type": "string",
+            "minLength": 1
+          },
+          "categoria": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Código de categoría. Uno fuera de CAT-01..CAT-06 deja el lote en Borrador (categoria_no_admitida)."
+          },
+          "cantidad": {
+            "type": "string",
+            "description": "Decimal en texto. Si no es mayor que cero, el lote queda en Borrador (cantidad_invalida)."
+          },
+          "unidad": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Admitidas: unidad, kg, litro, paquete. Otra deja el lote en Borrador (unidad_no_admitida)."
+          },
+          "pesoUnitarioKg": {
+            "type": "string",
+            "description": "Decimal en texto, mayor que cero."
+          },
+          "fechaLimite": {
+            "type": "string",
+            "format": "date"
+          },
+          "tipoFecha": {
+            "type": "string",
+            "enum": [
+              "vencimiento",
+              "duracionMinima",
+              "estimada"
+            ]
+          },
+          "plazoAprovechamiento": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ventanaRecogida": {
+            "$ref": "#/components/schemas/VentanaRecogida"
+          },
+          "conservacion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "declaracionAptitud": {
+            "type": "boolean",
+            "description": "Declaración de aptitud para consumo humano (I-LOT-11). Falso deja el lote en Borrador."
+          }
+        }
+      },
+      "PublicarDonacion": {
+        "type": "object",
+        "required": [
+          "puntoRecogida",
+          "lotes"
+        ],
+        "properties": {
+          "puntoRecogida": {
+            "$ref": "#/components/schemas/PuntoRecogida"
+          },
+          "lotes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/LoteNuevo"
+            }
+          }
+        }
+      },
+      "LotePublicacion": {
+        "type": "object",
+        "required": [
+          "loteId",
+          "estado",
+          "motivos",
+          "alertaVencimiento"
+        ],
+        "properties": {
+          "loteId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identificador de dominio."
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Publicado",
+              "Borrador"
+            ]
+          },
+          "motivos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "fecha_limite_vencida",
+                "categoria_no_admitida",
+                "plazo_posterior_a_fecha_limite",
+                "plazo_vencido",
+                "ventana_invalida",
+                "unidad_no_admitida",
+                "cantidad_invalida",
+                "declaracion_requerida"
+              ]
+            }
+          },
+          "alertaVencimiento": {
+            "type": "boolean",
+            "description": "Si se generó la alerta de vencimiento al publicar."
+          }
+        }
+      },
+      "ResultadoPublicacion": {
+        "type": "object",
+        "required": [
+          "donacionId",
+          "publicadaEn",
+          "lotes"
+        ],
+        "properties": {
+          "donacionId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identificador de dominio."
+          },
+          "publicadaEn": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Nulo si todos los lotes quedaron en Borrador."
+          },
+          "lotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LotePublicacion"
+            }
+          }
+        }
+      },
+      "LoteCatalogo": {
+        "type": "object",
+        "required": [
+          "loteId",
+          "alimento",
+          "categoria",
+          "municipio",
+          "direccion",
+          "disponible",
+          "unidad",
+          "pesoUnitarioKg",
+          "fechaLimite",
+          "tipoFecha",
+          "plazoAprovechamiento",
+          "ventanaRecogida",
+          "conservacion",
+          "donanteId"
+        ],
+        "properties": {
+          "loteId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identificador de dominio."
+          },
+          "alimento": {
+            "type": "string"
+          },
+          "categoria": {
+            "type": "string",
+            "pattern": "^CAT-\\d{2}$"
+          },
+          "municipio": {
+            "type": "string",
+            "enum": [
+              "Funza",
+              "Mosquera",
+              "Madrid"
+            ]
+          },
+          "direccion": {
+            "type": "string"
+          },
+          "disponible": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Cantidad en la unidad del lote."
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "pesoUnitarioKg": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Peso por unidad en kg."
+          },
+          "fechaLimite": {
+            "type": "string",
+            "format": "date"
+          },
+          "tipoFecha": {
+            "type": "string",
+            "enum": [
+              "vencimiento",
+              "duracionMinima",
+              "estimada"
+            ]
+          },
+          "plazoAprovechamiento": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ventanaRecogida": {
+            "$ref": "#/components/schemas/VentanaRecogida"
+          },
+          "conservacion": {
+            "type": "string"
+          },
+          "donanteId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identificador de dominio."
+          }
+        }
+      },
+      "LotePropio": {
+        "type": "object",
+        "required": [
+          "loteId",
+          "donacionId",
+          "alimento",
+          "categoria",
+          "estado",
+          "motivos",
+          "unidad",
+          "cantidadTotal",
+          "disponible",
+          "comprometida",
+          "entregada",
+          "faltante",
+          "noAprovechada",
+          "fechaLimite",
+          "tipoFecha",
+          "plazoAprovechamiento",
+          "vigente"
+        ],
+        "properties": {
+          "loteId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identificador de dominio."
+          },
+          "donacionId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identificador de dominio."
+          },
+          "alimento": {
+            "type": "string"
+          },
+          "categoria": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Borrador",
+              "Publicado",
+              "Agotado"
+            ]
+          },
+          "motivos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "fecha_limite_vencida",
+                "categoria_no_admitida",
+                "plazo_posterior_a_fecha_limite",
+                "plazo_vencido",
+                "ventana_invalida",
+                "unidad_no_admitida",
+                "cantidad_invalida",
+                "declaracion_requerida"
+              ]
+            }
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "cantidadTotal": {
+            "type": "string",
+            "description": "Cantidad en la unidad del lote."
+          },
+          "disponible": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Cantidad en la unidad del lote."
+          },
+          "comprometida": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Cantidad en la unidad del lote."
+          },
+          "entregada": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Cantidad en la unidad del lote."
+          },
+          "faltante": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Cantidad en la unidad del lote."
+          },
+          "noAprovechada": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Cantidad en la unidad del lote."
+          },
+          "fechaLimite": {
+            "type": "string",
+            "format": "date"
+          },
+          "tipoFecha": {
+            "type": "string",
+            "enum": [
+              "vencimiento",
+              "duracionMinima",
+              "estimada"
+            ]
+          },
+          "plazoAprovechamiento": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vigente": {
+            "type": "boolean",
+            "description": "Calculado con la hora de la consulta."
+          }
+        }
+      },
+      "Aviso": {
+        "type": "object",
+        "required": [
+          "avisoId",
+          "tipo",
+          "loteId",
+          "donanteId",
+          "fechaLimite",
+          "tipoFecha",
+          "disponible",
+          "creadoEn"
+        ],
+        "properties": {
+          "avisoId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identificador de dominio."
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "alertaVencimiento",
+              "recordatorioFinal"
+            ]
+          },
+          "loteId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identificador de dominio."
+          },
+          "donanteId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identificador de dominio."
+          },
+          "fechaLimite": {
+            "type": "string",
+            "format": "date"
+          },
+          "tipoFecha": {
+            "type": "string",
+            "enum": [
+              "vencimiento",
+              "duracionMinima",
+              "estimada"
+            ]
+          },
+          "disponible": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Disponible al momento del aviso."
+          },
+          "creadoEn": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PaginaCatalogo": {
+        "type": "object",
+        "required": [
+          "pagina",
+          "tamanoPagina",
+          "total",
+          "lotes"
+        ],
+        "properties": {
+          "pagina": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tamanoPagina": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoteCatalogo"
+            }
+          }
+        }
+      },
+      "PaginaLotesPropios": {
+        "type": "object",
+        "required": [
+          "pagina",
+          "tamanoPagina",
+          "total",
+          "lotes"
+        ],
+        "properties": {
+          "pagina": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tamanoPagina": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LotePropio"
+            }
+          }
+        }
+      },
+      "PaginaAvisos": {
+        "type": "object",
+        "required": [
+          "pagina",
+          "tamanoPagina",
+          "total",
+          "avisos"
+        ],
+        "properties": {
+          "pagina": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tamanoPagina": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "avisos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Aviso"
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensaje",
+          "requestId"
+        ],
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "Identificador de dominio.",
+            "minLength": 1
+          },
+          "mensaje": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "detalles": {
+            "oneOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

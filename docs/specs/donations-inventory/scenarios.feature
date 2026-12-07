@@ -107,6 +107,15 @@ Característica: Donaciones e inventario
     Y no se crea la donación ni ninguno de sus lotes
     Y no se emite el evento "LotePublicado"
 
+  @RF-DON-01 @RN-05 @ESC-DON-53
+  Escenario: Se rechaza un lote cuyo plazo de aprovechamiento ya se cumplió
+    Dado que son las "2026-12-06 15:00"
+    Y un lote en borrador de la categoría "CAT-02" con fecha límite "2026-12-20" de tipo "duracionMinima"
+    Y con plazo de aprovechamiento "2026-12-06 12:00" y ventana de recogida de "2026-12-06 08:00" a "2026-12-06 12:00"
+    Cuando el donante publica el lote
+    Entonces la publicación se rechaza con el motivo "plazo de aprovechamiento vencido"
+    Y el lote sigue en estado "Borrador"
+
   # ---------- RF-DON-02: comprometer inventario ----------
 
   @RF-DON-02 @RN-02 @RN-08 @ESC-DON-08

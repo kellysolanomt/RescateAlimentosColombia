@@ -8,7 +8,7 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 
 | ID | Requisito | Prioridad | Reglas | Escenarios |
 |---|---|---|---|---|
-| RF-DON-01 | Publicar un lote | MVP | RN-03, RN-05, RN-09, RN-12 | ESC-DON-01 a 07, 44, 45, 48, 49 |
+| RF-DON-01 | Publicar un lote | MVP | RN-03, RN-05, RN-09, RN-12 | ESC-DON-01 a 07, 44, 45, 48, 49, 53 |
 | RF-DON-02 | Comprometer inventario para una reserva | MVP | RN-02, RN-05, RN-07, RN-08 | ESC-DON-08 a 13 |
 | RF-DON-03 | Liberar inventario de una reserva cancelada o expirada | MVP | RN-04, RN-07, RN-08 | ESC-DON-14 a 17 |
 | RF-DON-04 | Consumir inventario al registrar una recogida | MVP | RN-07, RN-08 | ESC-DON-18 a 20, 41, 42 |
@@ -29,7 +29,7 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 - **Enunciado:** el donante debe poder publicar un lote en `Borrador` (T1). El sistema lo pasa a `Publicado` solo si se cumplen todas estas condiciones:
   - la fecha límite no ha pasado, sea cual sea su tipo (I-LOT-1);
   - la categoría es una de las admitidas, CAT-01 a CAT-06 (I-LOT-2);
-  - el plazo de aprovechamiento no supera la fecha límite (I-LOT-3);
+  - el plazo de aprovechamiento es posterior a la hora de publicación y no supera la fecha límite (I-LOT-3);
   - la ventana de recogida es válida: empieza antes de terminar y su fin no supera el plazo de aprovechamiento; si no, se rechaza sin recortarla (I-LOT-4);
   - la unidad es una de las admitidas: `unidad`, `kg`, `litro` o `paquete` (`domain.md` §3.1);
   - el donante aceptó la declaración de aptitud para consumo humano (I-LOT-11).
@@ -38,7 +38,7 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 - **Justificación:** RN-03 es la invariante de producto que impide donar alimentos vencidos o de categorías no admitidas. Lo que declara el donante no es una certificación (RN-12, Ley 1990 art. 18). La exigencia de la declaración de aptitud se apoya en una regla candidata (RN-13, PL-DON-01) que no se etiqueta hasta que el equipo la agregue a `propuesta.md` §7.
 - **Reglas:** RN-03, RN-05, RN-09, RN-12.
 - **Prioridad:** MVP.
-- **Criterios de aceptación:** ESC-DON-01 a ESC-DON-07, ESC-DON-44, ESC-DON-45, ESC-DON-48 y ESC-DON-49.
+- **Criterios de aceptación:** ESC-DON-01 a ESC-DON-07, ESC-DON-44, ESC-DON-45, ESC-DON-48, ESC-DON-49 y ESC-DON-53.
 
 ### RF-DON-02 — Comprometer inventario para una reserva
 

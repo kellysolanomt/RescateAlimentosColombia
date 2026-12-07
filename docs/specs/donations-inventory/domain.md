@@ -88,7 +88,7 @@ Es el agregado transaccional: cada reserva compromete unidades de **un** lote, a
 
 - I-LOT-1: no se publica un lote cuya fecha límite ya pasó, sea cual sea su tipo (RN-03; para `duracionMinima`, decisión del MVP P-DON-02).
 - I-LOT-2: no se publica un lote fuera de las categorías admitidas (RN-03; decisión c de PL-DON-02).
-- I-LOT-3: `plazoAprovechamiento ≤ fechaLimite` (decisión a de PL-DON-02; `fechas-consumo.md` §4.2).
+- I-LOT-3: `plazoAprovechamiento ≤ fechaLimite` (decisión a de PL-DON-02; `fechas-consumo.md` §4.2), y al publicar el plazo es posterior a la hora actual: un lote con el plazo ya cumplido quedaría `Publicado` sin poder aparecer nunca en el catálogo (decisión de Kelly, 6-dic, PL-DON-19).
 - I-LOT-4: `inicio < fin` en la ventana de recogida, y el fin no supera el plazo de aprovechamiento. Respaldo: RN-05 y el contrato de RES («la expiración no supera el cierre de la ventana ni el plazo de aprovechamiento»). Si no se cumple, la publicación se rechaza y la ventana no se recorta (decisión de Kelly, 6-dic, PL-DON-17). RES ya limita la reserva al menor de los dos, así que no cambia.
 - I-LOT-5: `cantidad disponible = total − Σ comprometidas − Σ consumidas − no aprovechada − faltante`, y nunca es negativa. La fórmula se corrigió en PL-DON-03 (unidades que salen del catálogo) y en PL-DON-06, caso 2 (faltantes). Una asignación nueva no puede superar la cantidad disponible, ni siquiera con solicitudes concurrentes (RN-02).
 - I-LOT-6: solo un lote elegible acepta una asignación nueva; un lote inelegible ofrece cantidad disponible cero (RN-05; contrato de RES).
@@ -145,7 +145,7 @@ Generado con PL-DON-03. Como en RES, la elegibilidad se calcula con la hora del 
 
 | # | Estado antes | Evento o comando | Condición | Estado después | Protege |
 |---|---|---|---|---|---|
-| T1 | `Borrador` | publicar | Fecha límite vigente, categoría admitida, plazo ≤ fecha límite, ventana válida, declaración aceptada y donante habilitado por IAM | `Publicado` (+ alerta si faltan menos de 5 días) | I-LOT-1, 2, 3, 4, 10, 11; P-DON-01 |
+| T1 | `Borrador` | publicar | Fecha límite vigente, categoría admitida, plazo futuro y ≤ fecha límite, ventana válida, declaración aceptada y donante habilitado por IAM | `Publicado` (+ alerta si faltan menos de 5 días) | I-LOT-1, 2, 3, 4, 10, 11; P-DON-01 |
 | T2 | `Publicado` | comprometer | La cantidad pedida ≤ disponible y el lote es elegible; deja el disponible en 0 | `Agotado` | I-LOT-5, 6 |
 | T3 | `Publicado` | comprometer | La cantidad pedida ≤ disponible y el lote es elegible; queda disponible > 0 | `Publicado` | I-LOT-5, 6 |
 | T4 | `Agotado` | liberar | El lote sigue vigente | `Publicado` (la cantidad vuelve al disponible) | I-LOT-8 (RN-04) |
