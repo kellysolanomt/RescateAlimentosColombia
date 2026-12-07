@@ -39,3 +39,11 @@ Se agregan 15 casos unitarios de dominio para RF-IAM-04/05: revisión por admini
 Resultado actual: 96 pruebas aprobadas en la rama IAM con PostgreSQL 16 (incluye las pruebas SQL previas de cuenta/sesión), Ruff/formato correctos, guard 0 violaciones/2 avisos conocidos, sin errores del editor. Las aclaraciones administrativas siguen pendientes y no se habilitaron nuevos endpoints de organizaciones.
 
 Separadamente se revisaron #12/#13 en copia aislada: 128 pruebas aprobadas. Es otra composición de código; no se suman esos conteos ni se afirma integrar CUM en la rama IAM.
+
+## Incremento de expedientes: aplicación, SQL y API
+
+Solicitud sin membresía, consulta aislada, evidencias con revisor, corrección de nombre/contacto/municipio, decisión/reenvío/suspensión e historial local. El estado, la decisión y el evento se guardan en una UoW. Se verificó rollback por fallo inyectado en outbox y concurrencia: una confirmación y un conflicto, sin segundo evento.
+
+Resultado: 110 pruebas aprobadas sin skips con PostgreSQL 16; IAM 42 casos, siete SQL. Ruff/formato correctos, tres OpenAPI válidos, guard 0 violaciones/2 avisos conocidos, RTM 0 errores/0 avisos; editor sin errores. La respuesta administrativa también se contrasta con su esquema. Persiste el aviso TestClient/httpx de la base.
+
+Fixtures de administradores y miembros no constituyen aprovisionamiento operativo. No se habilitó autorización intercontextos: en modo iam sigue el 503 conservador; en fake se conserva el simulador. Faltan altas acordadas, autorización DON/RES, Skill/pytest-bdd y NFR medidos. El fallo real de evidencia propia se registra como RH-IAM-01, detección automática pendiente de revisión humana.

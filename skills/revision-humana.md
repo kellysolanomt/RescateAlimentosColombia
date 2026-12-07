@@ -82,3 +82,16 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió a la IA detectar `schema=` en llamadas (`SQL-PY-AJENO` si es un literal ajeno, `AVISO-SQL-DINAMICO` si es calculado) y avisar los f-strings con SQL que interpolan algo. Se sembró una ronda nueva (S15–S18 y controles C06–C08) y se comprobó que la ronda anterior da una salida idéntica.
 - **Evidencia:** `skills/hexagonal-guard/evidence/defectos-sembrados.md` (ronda 2) y `defectos-sembrados-ronda2.patch`.
 - **Lección / límite de la IA:** una herramienta de verificación generada por IA hereda los puntos ciegos de su propio diseño; 0 violaciones no prueba ausencia de problemas si los casos no cubiertos no se avisan. Los límites se convierten en avisos visibles, no en notas al pie.
+
+### RH-IAM-01 — Administrador miembro podía aceptar evidencia propia
+
+- **Fecha / autor del aporte:** 2026-12-06 · Yeiner.
+- **Herramienta/modelo:** Codex, GPT-6 (variante no expuesta).
+- **Estado humano:** pendiente de validación del integrante/revisor; detección automática en esta sesión, sin afirmar inspección humana independiente.
+- **Qué se pidió:** expedientes con revisión ajena según RF-IAM-04/I-IAM-10 y P-DON-01.
+- **Qué generó mal:** se impedía aprobar la organización propia pero no aceptar sus evidencias previamente.
+- **Categoría:** regla-negocio-rota.
+- **Detección:** test_admin_miembro_no_revisa_su_propia_evidencia falló con Failed: DID NOT RAISE NoAutorizado.
+- **Refinamiento:** comprobar conflicto de interés también al consignar un resultado documental distinto de Pendiente; fijar revisor desde sesión, nunca desde el cliente.
+- **Evidencia:** tests/identity_access/test_expedientes.py, ServicioOrganizaciones.agregar_evidencia y PL-IAM-12; suite final 110 pruebas con PostgreSQL.
+- **Lección:** revisar la transición final no cubre los pasos que la alimentan; separar prueba automática de aprobación humana pendiente.

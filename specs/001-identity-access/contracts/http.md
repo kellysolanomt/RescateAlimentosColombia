@@ -1,6 +1,6 @@
 # Contrato HTTP IAM — propuesta
 
-Prefijo /iam. Registro/inicio/cierre implementados y su OpenAPI inicial validado; el resto de la tabla sigue siendo diseño pendiente de ampliar en OpenAPI antes de integrar.
+Prefijo /iam. Cuenta/sesión y expedientes implementados. Contratos previos: openapi.yaml y organizaciones.openapi.yaml; exportación real en docs/architecture/openapi/identity-access.json. El alta de membresías y el primer administrador no están expuestos.
 
 | Método/ruta | Entrada y acceso | Respuesta | Fuente |
 |---|---|---|---|
@@ -14,7 +14,9 @@ Prefijo /iam. Registro/inicio/cierre implementados y su OpenAPI inicial validado
 | POST /organizaciones/{id}/reenvios | Miembro titular, expediente Rechazado corregido | 200 Pendiente | RF-IAM-04 |
 | POST /organizaciones/{id}/suspensiones | Administrador: versionEsperada y motivo | 201 Suspendida y evento | RF-IAM-05 |
 
-Faltan los contratos de modificación del expediente, membresías y bootstrap; no declarar ESC-IAM-28 cubierto solo por reenvío. No exponer estos caminos con privilegios implícitos.
+PATCH /organizaciones/{id} corrige nombre, municipio y contacto en Pendiente/Rechazada para miembro activo o administrador; no cambia identificación/perfil ni evidencia histórica. La solicitud inicial no concede representación: incluso su solicitante necesita membresía activa para consultar/corregir el expediente. Membresías y bootstrap siguen pendientes y no se exponen con privilegios implícitos.
+
+Un miembro aporta evidencias Pendiente; solo administrador ajeno puede consignar Aceptada/Rechazada. El servidor fija revisadaPor desde la sesión. No se presumen documentos jurídicos universales ni se certifica evidencia por cargarla.
 
 Propuesta de selección: X-Organizacion-Id validada contra sesión y membresía; debe acordarse al conectar ProveedorActor. No confiar en X-Actor-* en modo real. ADMINISTRAR reconoce rol global. PuertoAutorizacion sigue en proceso, sin inventar endpoint adicional.
 

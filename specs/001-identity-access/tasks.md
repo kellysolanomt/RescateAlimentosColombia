@@ -27,10 +27,10 @@ Prueba independiente: cuenta, inicio, límite exacto y cierre sin DON/RES/CUM.
 
 Prueba independiente: expediente sintético y administrador controlado, sin inventario.
 
-- [ ] T011 [US2] Completar contracts/openapi.yaml con organizaciones, modificación, evidencias, decisiones/reenvío y suspensión antes de esos endpoints. Depende T002.
-- [ ] T012 [US2] Preparar tests/identity_access/test_verificacion.py para ESC-IAM-01/04/16 a 19/27/28/31 a 35 y fallo de outbox ESC-IAM-22. Depende T011.
+- [x] T011 [US2] Completar contrato administrativo previo en contracts/organizaciones.openapi.yaml y exportación real en docs/architecture/openapi/identity-access.json. Alta operativa de membresías pendiente T002 y no expuesta.
+- [x] T012 [US2] Preparar tests/identity_access/test_verificacion.py para ESC-IAM-01/04/16 a 19/27/28/31 a 35 y fallo de outbox ESC-IAM-22. Depende T011.
 - [ ] T013 [US2] Implementar domain/organizaciones.py y application/organizaciones.py: estados de data-model.md, organizaciones.identificacion_tipo/valor únicos; membresias.usuario_id/organizacion_id únicos y FK locales; evidencias.vigencia nullable y referencias históricas sin sobrescribir; decisiones.motivo no vacío y decisiones_evidencias con FK locales. Depende T002/T012.
-- [ ] T014 [US2] Crear migración adapters/persistence/migraciones/002_organizaciones.sql y repositorios para tablas de T013; decisión, versión, estado y outbox atómicos. Probar concurrencia SQL. Depende T013.
+- [x] T014 [US2] Crear migración adapters/persistence/migraciones/002_organizaciones.sql y repositorios para tablas de T013; decisión, versión, estado y outbox atómicos. Probar concurrencia SQL. Depende T013.
 
 ## Phase 5: US3 - Habilitación vigente
 

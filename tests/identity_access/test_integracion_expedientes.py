@@ -1,0 +1,194 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, date, datetime
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import create_engine, text
+
+from rescate.identity_access.adapters.persistence.identidad import RepositorioIdentidadSql
+from rescate.identity_access.adapters.persistence.organizaciones import RepositorioOrganizacionesSql
+from rescate.identity_access.adapters.security.credenciales import SeguridadIdentidad
+from rescate.identity_access.application.identidad import ServicioIdentidad
+from rescate.identity_access.application.organizaciones import ServicioOrganizaciones
+from rescate.identity_access.domain.organizaciones import (
+    Criterio,
+    DatosOrganizacion,
+    Evidencia,
+    PerfilOrganizacion,
+)
+from rescate.shared.errores import Conflicto
+from rescate.shared.migraciones import aplicar
+from rescate.shared.uow import UnidadDeTrabajoSql
+
+pytestmark = pytest.mark.integracion
+
+
+@pytest.fixture
+def expediente_sql(url_bd, request):
+    motor = create_engine(url_bd)
+    aplicar(motor)
+    fabrica = lambda: UnidadDeTrabajoSql(motor)  # noqa: E731
+    identidades = RepositorioIdentidadSql()
+    reloj = lambda: datetime.now(UTC)  # noqa: E731
+    acceso = ServicioIdentidad(
+        fabrica,
+        identidades,
+        SeguridadIdentidad("clave-sintetica-integracion-12345678901234567890"),
+        reloj,
+    )
+    admin = acceso.registrar(f"admin-{uuid4()}@example.org", "Admin sintética", "secreto-sintetico")
+    persona = acceso.registrar(
+        f"persona-{uuid4()}@example.org", "Persona sintética", "secreto-sintetico"
+    )
+    with motor.begin() as c:
+        c.execute(
+            text("UPDATE iam.usuarios SET administrador_global=true WHERE id=:id"), {"id": admin.id}
+        )
+    servicio = ServicioOrganizaciones(fabrica, identidades, RepositorioOrganizacionesSql(), reloj)
+    perfil = getattr(request, "param", PerfilOrganizacion.RECEPTORA)
+    org = servicio.solicitar(
+        persona.id,
+        "Organización sintética",
+        perfil,
+        DatosOrganizacion("SINTETICA", str(uuid4()), "Funza", "Contacto sintético"),
+    )
+    # Aprovisionamiento solo de fixture: no implementa una política administrativa pendiente.
+    with motor.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO iam.membresias (usuario_id,organizacion_id,rol,activa) "
+                "VALUES (:u,:o,:r,true)"
+            ),
+            {"u": persona.id, "o": org.id, "r": perfil.value},
+        )
+    yield servicio, motor, admin.id, persona.id, org
+    with motor.begin() as c:
+        c.execute(
+            text("DELETE FROM shared.outbox WHERE contexto='IAM' AND agregado_id=:id"),
+            {"id": org.id},
+        )
+        c.execute(
+            text(
+                "DELETE FROM iam.decisiones_evidencias WHERE decision_id IN "
+                "(SELECT id FROM iam.decisiones WHERE organizacion_id=:id)"
+            ),
+            {"id": org.id},
+        )
+        for consulta in (
+            "DELETE FROM iam.decisiones WHERE organizacion_id=:id",
+            "DELETE FROM iam.movimientos_organizacion WHERE organizacion_id=:id",
+            "DELETE FROM iam.evidencias WHERE organizacion_id=:id",
+            "DELETE FROM iam.membresias WHERE organizacion_id=:id",
+            "DELETE FROM iam.organizaciones WHERE id=:id",
+        ):
+            c.execute(text(consulta), {"id": org.id})
+        for usuario_id in (admin.id, persona.id):
+            c.execute(text("DELETE FROM iam.sesiones WHERE usuario_id=:id"), {"id": usuario_id})
+            c.execute(text("DELETE FROM iam.usuarios WHERE id=:id"), {"id": usuario_id})
+    motor.dispose()
+
+
+def preparar(servicio, admin, org, persona, donante=False):
+    ids = []
+    criterios = (
+        (Criterio.IDENTIDAD, Criterio.REPRESENTACION)
+        if donante
+        else (Criterio.ESAL, Criterio.OBJETO_SOCIAL, Criterio.LOGISTICA)
+    )
+    for criterio in criterios:
+        e = Evidencia(
+            str(uuid4()),
+            criterio,
+            "ref-sintetica",
+            "tipo-sintetico",
+            "emisor-sintetico",
+            date(2026, 12, 1),
+            "Aceptada",
+            persona if criterio is Criterio.REPRESENTACION else None,
+        )
+        org = servicio.agregar_evidencia(admin, org.id, org.version, e)
+        ids.append(e.id)
+    return org, tuple(ids)
+
+
+def test_rf_iam_04_estado_decision_evidencias_y_evento_sql(expediente_sql):
+    servicio, motor, admin, persona, org = expediente_sql
+    org, ids = preparar(servicio, admin, org, persona)
+    nueva, decision = servicio.decidir(admin, org.id, org.version, True, "Revisión sintética", ids)
+    recargada = servicio.consultar(persona, org.id)
+    assert recargada.estado == "Verificada" and recargada.version == nueva.version
+    assert {e.revisada_por for e in recargada.evidencias} == {admin}
+    with motor.connect() as c:
+        assert (
+            c.execute(
+                text("SELECT count(*) FROM iam.decisiones_evidencias WHERE decision_id=:id"),
+                {"id": decision.id},
+            ).scalar_one()
+            == 3
+        )
+        assert (
+            c.execute(
+                text("SELECT count(*) FROM shared.outbox WHERE id_evento=:id"), {"id": decision.id}
+            ).scalar_one()
+            == 1
+        )
+
+
+def test_rf_iam_05_esc_iam_22_rollback_sql(expediente_sql, monkeypatch):
+    servicio, motor, admin, persona, org = expediente_sql
+    org, ids = preparar(servicio, admin, org, persona)
+
+    def fallar(*_):
+        raise RuntimeError("outbox-sql-inyectado")
+
+    monkeypatch.setattr(UnidadDeTrabajoSql, "registrar_evento", fallar)
+    with pytest.raises(RuntimeError, match="outbox-sql-inyectado"):
+        servicio.decidir(admin, org.id, org.version, True, "Revisión", ids)
+    assert servicio.consultar(persona, org.id).estado == "Pendiente"
+    with motor.connect() as c:
+        assert (
+            c.execute(
+                text("SELECT count(*) FROM iam.decisiones WHERE organizacion_id=:id"),
+                {"id": org.id},
+            ).scalar_one()
+            == 0
+        )
+        assert (
+            c.execute(
+                text("SELECT count(*) FROM shared.outbox WHERE agregado_id=:id"), {"id": org.id}
+            ).scalar_one()
+            == 0
+        )
+
+
+def test_decisiones_concurrentes_no_emiten_dos_eventos(expediente_sql):
+    servicio, motor, admin, persona, org = expediente_sql
+    org, ids = preparar(servicio, admin, org, persona)
+
+    def decidir(_):
+        try:
+            servicio.decidir(admin, org.id, org.version, True, "Revisión", ids)
+            return "confirmada"
+        except Conflicto:
+            return "conflicto"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(decidir, range(2))) == ["confirmada", "conflicto"]
+    with motor.connect() as c:
+        assert (
+            c.execute(
+                text("SELECT count(*) FROM iam.decisiones WHERE organizacion_id=:id"),
+                {"id": org.id},
+            ).scalar_one()
+            == 1
+        )
+
+
+@pytest.mark.parametrize("expediente_sql", [PerfilOrganizacion.DONANTE], indirect=True)
+def test_rf_iam_04_esc_iam_33_representacion_persistida(expediente_sql):
+    servicio, _, admin, persona, org = expediente_sql
+    org, ids = preparar(servicio, admin, org, persona, donante=True)
+    nueva, _ = servicio.decidir(admin, org.id, org.version, True, "Revisión", ids)
+    assert nueva.estado == "Verificada"
+    recargada = servicio.consultar(persona, org.id)
+    assert any(e.usuario_representado_id == persona for e in recargada.evidencias)

@@ -1,0 +1,230 @@
+openapi: 3.1.0
+info:
+  title: IAM - expedientes y decisiones
+  version: 0.2.0
+  description: Contrato previo a los adaptadores HTTP del segundo incremento. Alta de membresías y bootstrap administrativo no están expuestos; los datos de prueba se aprovisionan de forma controlada. El solicitante no recibe representación automáticamente.
+servers: [{url: /iam}]
+security: [{bearer: []}]
+paths:
+  /organizaciones:
+    post:
+      operationId: solicitarOrganizacion
+      x-requisito: RF-IAM-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Solicitud'}
+      responses:
+        '201': {description: Solicitud Pendiente sin membresía, content: {application/json: {schema: {$ref: '#/components/schemas/Organizacion'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /organizaciones/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      operationId: consultarOrganizacion
+      x-requisito: RF-IAM-03
+      responses:
+        '200': {$ref: '#/components/responses/Organizacion'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: corregirOrganizacion
+      x-requisito: RF-IAM-04
+      description: Solo miembro activo titular o administrador. Corrige nombre/municipio/contacto en Pendiente o Rechazada; no cambia identidad ni perfil ni decide verificación.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Correccion'}
+      responses:
+        '200': {$ref: '#/components/responses/Organizacion'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /organizaciones/{id}/evidencias:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    post:
+      operationId: agregarEvidencia
+      x-requisito: RF-IAM-04
+      description: Solo administrador puede consignar Aceptada/Rechazada; miembro activo solo Pendiente. Nueva evidencia, nunca sobrescribe la histórica. No presume documentos jurídicos universales.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EvidenciaEntrada'}
+      responses:
+        '201': {$ref: '#/components/responses/Organizacion'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /organizaciones/{id}/decisiones:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    post:
+      operationId: decidirOrganizacion
+      x-requisito: RF-IAM-04
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DecisionEntrada'}
+      responses:
+        '201': {$ref: '#/components/responses/Decision'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /organizaciones/{id}/reenvios:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    post:
+      operationId: reenviarOrganizacion
+      x-requisito: RF-IAM-04
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Version'}
+      responses:
+        '200': {$ref: '#/components/responses/Organizacion'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /organizaciones/{id}/suspensiones:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    post:
+      operationId: suspenderOrganizacion
+      x-requisito: RF-IAM-05
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Suspension'}
+      responses:
+        '201': {$ref: '#/components/responses/Decision'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer}
+  parameters:
+    Id: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+  responses:
+    Error:
+      description: Error común, sin secretos; 404 también oculta expediente no visible.
+      content: {application/json: {schema: {$ref: './openapi.yaml#/components/schemas/Error'}}}
+    Organizacion:
+      description: Expediente autorizado y versión vigente.
+      content: {application/json: {schema: {$ref: '#/components/schemas/Organizacion'}}}
+    Decision:
+      description: Estado y decisión confirmados junto al evento durable; el publicador puede reintentar.
+      content: {application/json: {schema: {$ref: '#/components/schemas/DecisionRespuesta'}}}
+  schemas:
+    Solicitud:
+      type: object
+      additionalProperties: false
+      required: [nombre, perfil, identificacionTipo, identificacionValor, municipio, contacto]
+      properties:
+        nombre: {type: string, minLength: 1}
+        perfil: {type: string, enum: [DONANTE, RECEPTORA]}
+        identificacionTipo: {type: string, minLength: 1}
+        identificacionValor: {type: string, minLength: 1}
+        municipio: {type: string, minLength: 1}
+        contacto: {type: string, minLength: 1}
+    Version:
+      type: object
+      additionalProperties: false
+      required: [versionEsperada]
+      properties:
+        versionEsperada: {type: integer, minimum: 1}
+    Correccion:
+      type: object
+      additionalProperties: false
+      required: [versionEsperada, nombre, municipio, contacto]
+      properties:
+        versionEsperada: {type: integer, minimum: 1}
+        nombre: {type: string, minLength: 1}
+        municipio: {type: string, minLength: 1}
+        contacto: {type: string, minLength: 1}
+    EvidenciaEntrada:
+      type: object
+      additionalProperties: false
+      required: [versionEsperada, criterio, referencia, tipo, emisor, fechaEmision, resultado]
+      properties:
+        versionEsperada: {type: integer, minimum: 1}
+        criterio: {type: string, enum: [ESAL, OBJETO_SOCIAL, LOGISTICA, IDENTIDAD, REPRESENTACION]}
+        referencia: {type: string, minLength: 1}
+        tipo: {type: string, minLength: 1}
+        emisor: {type: string, minLength: 1}
+        fechaEmision: {type: string, format: date}
+        resultado: {type: string, enum: [Pendiente, Aceptada, Rechazada]}
+        usuarioRepresentadoId: {type: [string, 'null'], format: uuid}
+        vigencia: {type: [string, 'null'], format: date}
+    DecisionEntrada:
+      type: object
+      additionalProperties: false
+      required: [versionEsperada, aprobar, motivo, evidenciaIds]
+      properties:
+        versionEsperada: {type: integer, minimum: 1}
+        aprobar: {type: boolean}
+        motivo: {type: string, minLength: 1}
+        evidenciaIds: {type: array, items: {type: string, format: uuid}, uniqueItems: true}
+    Suspension:
+      type: object
+      additionalProperties: false
+      required: [versionEsperada, motivo]
+      properties:
+        versionEsperada: {type: integer, minimum: 1}
+        motivo: {type: string, minLength: 1}
+    Organizacion:
+      type: object
+      additionalProperties: false
+      required: [id, nombre, perfil, estado, version, identificacionTipo, identificacionValor, municipio, contacto, evidencias]
+      properties:
+        id: {type: string, format: uuid}
+        nombre: {type: string}
+        perfil: {type: string, enum: [DONANTE, RECEPTORA]}
+        estado: {type: string, enum: [Pendiente, Verificada, Rechazada, Suspendida]}
+        version: {type: integer, minimum: 1}
+        identificacionTipo: {type: string}
+        identificacionValor: {type: string}
+        municipio: {type: string}
+        contacto: {type: string}
+        evidencias: {type: array, items: {$ref: '#/components/schemas/EvidenciaRespuesta'}}
+    EvidenciaRespuesta:
+      type: object
+      additionalProperties: false
+      required: [id, criterio, referencia, tipo, emisor, fechaEmision, resultado, usuarioRepresentadoId, vigencia, revisadaPor]
+      properties:
+        id: {type: string, format: uuid}
+        criterio: {type: string}
+        referencia: {type: string}
+        tipo: {type: string}
+        emisor: {type: string}
+        fechaEmision: {type: string, format: date}
+        resultado: {type: string}
+        usuarioRepresentadoId: {type: [string, 'null'], format: uuid}
+        vigencia: {type: [string, 'null'], format: date}
+        revisadaPor: {type: [string, 'null'], format: uuid}
+    DecisionRespuesta:
+      type: object
+      additionalProperties: false
+      required: [organizacion, decisionId]
+      properties:
+        organizacion: {$ref: '#/components/schemas/Organizacion'}
+        decisionId: {type: string, format: uuid}

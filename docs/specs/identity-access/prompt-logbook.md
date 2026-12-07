@@ -132,3 +132,12 @@
 - **Implementación:** reglas puras de verificación/rechazo/reenvío/suspensión, criterios por perfil y control de versión; sin endpoints ni persistencia nueva de expedientes.
 - **Pruebas:** fallo previo por importación ausente; después 15 nuevos casos, suite IAM y base 96 passed con PostgreSQL. Ruff/formato correctos, guard 0 violaciones/2 avisos de base; editor sin errores.
 - **Límites:** alta de representantes y continuidad bajo suspensión siguen abiertas. La decisión devuelta aún no se persiste/publica; no declarar atomicidad de expediente implementada ni revisión humana ficticia.
+
+## PL-IAM-12 — Expedientes, atomicidad y HTTP
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt y refinamientos:** [solicitud y resultados](./prompts/PL-IAM-12.md); pruebas previas, invariantes y SQL real.
+- **Defecto:** aceptación de evidencia propia por administrador miembro; prueba falló y se corrigió el servicio. RH-IAM-01 queda como detección automática pendiente de revisión humana.
+- **Resultado:** solicitudes sin membresía, consulta aislada, evidencias, corrección/reenvío, decisiones/suspensión e historial/outbox atómicos; contrato previo y OpenAPI exportado.
+- **Verificación:** 110 pruebas con PostgreSQL, sin skips; Ruff/formato correctos, tres OpenAPI válidos, guard 0 violaciones/2 avisos, RTM 0 errores/0 avisos, editor sin errores.
+- **Límites:** altas, autorización intercontextos, Skill/pytest-bdd y NFR pendientes; fixtures no se presentan como procedimiento administrativo aprobado.

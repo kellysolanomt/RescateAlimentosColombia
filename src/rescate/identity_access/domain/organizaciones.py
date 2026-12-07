@@ -22,6 +22,26 @@ class Criterio(StrEnum):
 
 
 @dataclass(frozen=True)
+class DatosOrganizacion:
+    identificacion_tipo: str
+    identificacion_valor: str
+    municipio: str
+    contacto: str
+
+    def __post_init__(self):
+        if not all(
+            v.strip()
+            for v in (
+                self.identificacion_tipo,
+                self.identificacion_valor,
+                self.municipio,
+                self.contacto,
+            )
+        ):
+            raise DatosInvalidos("datos_organizacion_invalidos")
+
+
+@dataclass(frozen=True)
 class Membresia:
     usuario_id: str
     rol: str
@@ -38,6 +58,8 @@ class Evidencia:
     fecha_emision: date
     resultado: str
     usuario_representado_id: str | None = None
+    vigencia: date | None = None
+    revisada_por: str | None = None
 
     def __post_init__(self):
         if (
@@ -77,6 +99,7 @@ class Organizacion:
     version: int = 1
     evidencias: tuple[Evidencia, ...] = ()
     membresias: tuple[Membresia, ...] = ()
+    datos: DatosOrganizacion | None = None
 
     def __post_init__(self):
         if (

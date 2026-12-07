@@ -11,6 +11,16 @@ from rescate.shared.errores import NoAutenticado
 _bearer = HTTPBearer(auto_error=False)
 
 
+class ErrorRespuesta(BaseModel):
+    codigo: str
+    mensaje: str
+    requestId: str
+    detalles: dict | list | None = None
+
+
+RESPUESTAS_ERROR = {estado: {"model": ErrorRespuesta} for estado in (401, 403, 404, 409, 422, 503)}
+
+
 class Registro(BaseModel):
     model_config = ConfigDict(extra="forbid")
     correo: str = Field(min_length=1)
@@ -38,7 +48,7 @@ class SesionPublica(BaseModel):
 
 
 def crear_router(servicio: ServicioIdentidad) -> APIRouter:
-    router = APIRouter(prefix="/iam", tags=["IAM"])
+    router = APIRouter(prefix="/iam", tags=["IAM"], responses=RESPUESTAS_ERROR)
 
     @router.post(
         "/usuarios", status_code=201, response_model=UsuarioPublico, operation_id="registrarUsuario"

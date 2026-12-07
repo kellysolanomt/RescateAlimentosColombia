@@ -1,0 +1,1918 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Identidad y acceso - E2",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/iam/usuarios": {
+      "post": {
+        "tags": [
+          "IAM"
+        ],
+        "summary": "Registrar",
+        "operationId": "registrarUsuario",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Registro"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioPublico"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/iam/sesiones": {
+      "post": {
+        "tags": [
+          "IAM"
+        ],
+        "summary": "Iniciar",
+        "operationId": "iniciarSesion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credenciales"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionPublica"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/iam/sesiones/actual": {
+      "delete": {
+        "tags": [
+          "IAM"
+        ],
+        "summary": "Cerrar",
+        "operationId": "cerrarSesion",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/iam/organizaciones": {
+      "post": {
+        "tags": [
+          "IAM"
+        ],
+        "summary": "Solicitar",
+        "operationId": "solicitarOrganizacion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Solicitud"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizacionRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/iam/organizaciones/{id}": {
+      "get": {
+        "tags": [
+          "IAM"
+        ],
+        "summary": "Consultar",
+        "operationId": "consultarOrganizacion",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizacionRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "IAM"
+        ],
+        "summary": "Corregir",
+        "operationId": "corregirOrganizacion",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Correccion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizacionRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/iam/organizaciones/{id}/evidencias": {
+      "post": {
+        "tags": [
+          "IAM"
+        ],
+        "summary": "Agregar",
+        "operationId": "agregarEvidencia",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenciaEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizacionRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/iam/organizaciones/{id}/decisiones": {
+      "post": {
+        "tags": [
+          "IAM"
+        ],
+        "summary": "Decidir",
+        "operationId": "decidirOrganizacion",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/iam/organizaciones/{id}/reenvios": {
+      "post": {
+        "tags": [
+          "IAM"
+        ],
+        "summary": "Reenviar",
+        "operationId": "reenviarOrganizacion",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Version"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizacionRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/iam/organizaciones/{id}/suspensiones": {
+      "post": {
+        "tags": [
+          "IAM"
+        ],
+        "summary": "Suspender",
+        "operationId": "suspenderOrganizacion",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Suspension"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ConfirmarRecepcion": {
+        "properties": {
+          "cantidadRecibida": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cantidadrecibida"
+          },
+          "costoTransporte": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Costotransporte"
+          },
+          "versionAvisoAceptada": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Versionavisoaceptada"
+          },
+          "novedad": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Novedad"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "cantidadRecibida",
+          "costoTransporte",
+          "versionAvisoAceptada"
+        ],
+        "title": "ConfirmarRecepcion"
+      },
+      "Correccion": {
+        "properties": {
+          "versionEsperada": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Versionesperada"
+          },
+          "nombre": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "municipio": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Municipio"
+          },
+          "contacto": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contacto"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "versionEsperada",
+          "nombre",
+          "municipio",
+          "contacto"
+        ],
+        "title": "Correccion"
+      },
+      "CrearReserva": {
+        "properties": {
+          "loteId": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Loteid"
+          },
+          "cantidad": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cantidad"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loteId",
+          "cantidad"
+        ],
+        "title": "CrearReserva"
+      },
+      "Credenciales": {
+        "properties": {
+          "correo": {
+            "type": "string",
+            "title": "Correo"
+          },
+          "contrasena": {
+            "type": "string",
+            "title": "Contrasena",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "correo",
+          "contrasena"
+        ],
+        "title": "Credenciales"
+      },
+      "Criterio": {
+        "type": "string",
+        "enum": [
+          "ESAL",
+          "OBJETO_SOCIAL",
+          "LOGISTICA",
+          "IDENTIDAD",
+          "REPRESENTACION"
+        ],
+        "title": "Criterio"
+      },
+      "DecisionEntrada": {
+        "properties": {
+          "versionEsperada": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Versionesperada"
+          },
+          "aprobar": {
+            "type": "boolean",
+            "title": "Aprobar"
+          },
+          "motivo": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Motivo"
+          },
+          "evidenciaIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Evidenciaids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "versionEsperada",
+          "aprobar",
+          "motivo",
+          "evidenciaIds"
+        ],
+        "title": "DecisionEntrada"
+      },
+      "DecisionRespuesta": {
+        "properties": {
+          "organizacion": {
+            "$ref": "#/components/schemas/OrganizacionRespuesta"
+          },
+          "decisionId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Decisionid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "organizacion",
+          "decisionId"
+        ],
+        "title": "DecisionRespuesta"
+      },
+      "ErrorRespuesta": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          },
+          "requestId": {
+            "type": "string",
+            "title": "Requestid"
+          },
+          "detalles": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensaje",
+          "requestId"
+        ],
+        "title": "ErrorRespuesta"
+      },
+      "EvidenciaEntrada": {
+        "properties": {
+          "versionEsperada": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Versionesperada"
+          },
+          "criterio": {
+            "$ref": "#/components/schemas/Criterio"
+          },
+          "referencia": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Referencia"
+          },
+          "tipo": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Tipo"
+          },
+          "emisor": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Emisor"
+          },
+          "fechaEmision": {
+            "type": "string",
+            "format": "date",
+            "title": "Fechaemision"
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "Pendiente",
+              "Aceptada",
+              "Rechazada"
+            ],
+            "title": "Resultado"
+          },
+          "usuarioRepresentadoId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuariorepresentadoid"
+          },
+          "vigencia": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vigencia"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "versionEsperada",
+          "criterio",
+          "referencia",
+          "tipo",
+          "emisor",
+          "fechaEmision",
+          "resultado"
+        ],
+        "title": "EvidenciaEntrada"
+      },
+      "EvidenciaRespuesta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "criterio": {
+            "type": "string",
+            "title": "Criterio"
+          },
+          "referencia": {
+            "type": "string",
+            "title": "Referencia"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "emisor": {
+            "type": "string",
+            "title": "Emisor"
+          },
+          "fechaEmision": {
+            "type": "string",
+            "format": "date",
+            "title": "Fechaemision"
+          },
+          "resultado": {
+            "type": "string",
+            "title": "Resultado"
+          },
+          "usuarioRepresentadoId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuariorepresentadoid"
+          },
+          "vigencia": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vigencia"
+          },
+          "revisadaPor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revisadapor"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "criterio",
+          "referencia",
+          "tipo",
+          "emisor",
+          "fechaEmision",
+          "resultado",
+          "usuarioRepresentadoId",
+          "vigencia",
+          "revisadaPor"
+        ],
+        "title": "EvidenciaRespuesta"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Novedad": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Tipo"
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Descripcion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "descripcion"
+        ],
+        "title": "Novedad"
+      },
+      "OrganizacionRespuesta": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "perfil": {
+            "$ref": "#/components/schemas/PerfilOrganizacion"
+          },
+          "identificacionTipo": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Identificaciontipo"
+          },
+          "identificacionValor": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Identificacionvalor"
+          },
+          "municipio": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Municipio"
+          },
+          "contacto": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contacto"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "Pendiente",
+              "Verificada",
+              "Rechazada",
+              "Suspendida"
+            ],
+            "title": "Estado"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "evidencias": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenciaRespuesta"
+            },
+            "type": "array",
+            "title": "Evidencias"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nombre",
+          "perfil",
+          "identificacionTipo",
+          "identificacionValor",
+          "municipio",
+          "contacto",
+          "id",
+          "estado",
+          "version",
+          "evidencias"
+        ],
+        "title": "OrganizacionRespuesta"
+      },
+      "PerfilOrganizacion": {
+        "type": "string",
+        "enum": [
+          "DONANTE",
+          "RECEPTORA"
+        ],
+        "title": "PerfilOrganizacion"
+      },
+      "RegistrarRecogida": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Codigo"
+          },
+          "cantidadEntregada": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cantidadentregada"
+          },
+          "condicionesConfirmadas": {
+            "type": "boolean",
+            "const": true,
+            "title": "Condicionesconfirmadas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "cantidadEntregada",
+          "condicionesConfirmadas"
+        ],
+        "title": "RegistrarRecogida"
+      },
+      "Registro": {
+        "properties": {
+          "correo": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Correo"
+          },
+          "nombre": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "contrasena": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contrasena",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "correo",
+          "nombre",
+          "contrasena"
+        ],
+        "title": "Registro"
+      },
+      "ReservaCreadaRespuesta": {
+        "properties": {
+          "reservaId": {
+            "type": "string",
+            "title": "Reservaid"
+          },
+          "loteId": {
+            "type": "string",
+            "title": "Loteid"
+          },
+          "cantidadReservada": {
+            "type": "string",
+            "title": "Cantidadreservada"
+          },
+          "unidad": {
+            "type": "string",
+            "title": "Unidad"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "activa",
+              "cancelada",
+              "expirada",
+              "recogida",
+              "cerrada"
+            ],
+            "title": "Estado"
+          },
+          "venceEn": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Venceen"
+          },
+          "cantidadEntregada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidadentregada"
+          },
+          "cantidadFaltante": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidadfaltante"
+          },
+          "cantidadRecibida": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidadrecibida"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reservaId",
+          "loteId",
+          "cantidadReservada",
+          "unidad",
+          "estado",
+          "venceEn",
+          "codigo"
+        ],
+        "title": "ReservaCreadaRespuesta"
+      },
+      "RespuestaReserva": {
+        "properties": {
+          "reservaId": {
+            "type": "string",
+            "title": "Reservaid"
+          },
+          "loteId": {
+            "type": "string",
+            "title": "Loteid"
+          },
+          "cantidadReservada": {
+            "type": "string",
+            "title": "Cantidadreservada"
+          },
+          "unidad": {
+            "type": "string",
+            "title": "Unidad"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "activa",
+              "cancelada",
+              "expirada",
+              "recogida",
+              "cerrada"
+            ],
+            "title": "Estado"
+          },
+          "venceEn": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Venceen"
+          },
+          "cantidadEntregada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidadentregada"
+          },
+          "cantidadFaltante": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidadfaltante"
+          },
+          "cantidadRecibida": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidadrecibida"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reservaId",
+          "loteId",
+          "cantidadReservada",
+          "unidad",
+          "estado",
+          "venceEn"
+        ],
+        "title": "RespuestaReserva"
+      },
+      "SesionPublica": {
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "title": "Accesstoken"
+          },
+          "tokenType": {
+            "type": "string",
+            "title": "Tokentype",
+            "default": "bearer"
+          },
+          "expiraEn": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expiraen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accessToken",
+          "expiraEn"
+        ],
+        "title": "SesionPublica"
+      },
+      "Solicitud": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "perfil": {
+            "$ref": "#/components/schemas/PerfilOrganizacion"
+          },
+          "identificacionTipo": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Identificaciontipo"
+          },
+          "identificacionValor": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Identificacionvalor"
+          },
+          "municipio": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Municipio"
+          },
+          "contacto": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Contacto"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nombre",
+          "perfil",
+          "identificacionTipo",
+          "identificacionValor",
+          "municipio",
+          "contacto"
+        ],
+        "title": "Solicitud"
+      },
+      "Suspension": {
+        "properties": {
+          "versionEsperada": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Versionesperada"
+          },
+          "motivo": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Motivo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "versionEsperada",
+          "motivo"
+        ],
+        "title": "Suspension"
+      },
+      "UsuarioPublico": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "correo": {
+            "type": "string",
+            "title": "Correo"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "estado": {
+            "type": "string",
+            "title": "Estado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "correo",
+          "nombre",
+          "estado"
+        ],
+        "title": "UsuarioPublico"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Version": {
+        "properties": {
+          "versionEsperada": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Versionesperada"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "versionEsperada"
+        ],
+        "title": "Version"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
