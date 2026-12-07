@@ -14,8 +14,15 @@ MODULOS_PERMITIDOS = [
     "rescate.shared.contratos.unidad_de_trabajo",
     "rescate.shared.errores",
     "rescate.shared.eventos",
+    # domain/ y application/ de los contextos (ADR-001 reglas 1 y 2)
+    "rescate.compliance_traceability.domain.auditoria",
+    "rescate.compliance_traceability.domain.prevalidacion",
+    "rescate.compliance_traceability.domain.reglas",
+    "rescate.compliance_traceability.application.puertos",
+    "rescate.compliance_traceability.application.auditoria",
+    "rescate.compliance_traceability.application.prevalidacion",
 ]
-FRAMEWORKS = ["sqlalchemy", "fastapi", "starlette", "pydantic", "psycopg"]
+FRAMEWORKS = ["sqlalchemy", "fastapi", "starlette", "pydantic", "psycopg", "google.genai"]
 
 
 def test_contratos_de_shared_no_cargan_frameworks():

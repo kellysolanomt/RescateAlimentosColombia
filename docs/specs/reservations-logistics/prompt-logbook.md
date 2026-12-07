@@ -42,3 +42,10 @@
 - **Hallazgo:** los escenarios se referenciaban por título. El aviso se mostraba, pero la aceptación y el costo no estaban definidos como datos de la confirmación.
 - **Refinamiento autorizado:** «vale avancemos», después de revisar con José los cambios pendientes.
 - **Resultado:** 7 requisitos, 18 escenarios y 7 filas del módulo, con 0 errores en rtm-auditor. Los 13 avisos corresponden a otros contextos sin especificación en esta rama, reglas globales y la matriz consolidada.
+
+### PL-RES-05 - Documentación posterior a la implementación de RES
+
+- **Fecha / herramienta y modelo:** 7 de diciembre de 2026 COT / ChatGPT Work, Codex GPT-6.
+- **Solicitud:** «Realicemos la parte pendiente que mencionas», referida al modelo físico y la especificación E2 de RES.
+- **Hallazgo y corrección:** el modelo previo describía recogida y confirmación como tablas separadas. La migración crea solo `res.reserva` y `res.reintento`. Se ajustaron el modelo y el diagrama y se enlazaron los requisitos y escenarios de E1 con la evidencia existente.
+- **Verificación:** 17 pruebas de RES aprobadas y una omitida por falta de PostgreSQL en la copia de trabajo basada en `28d96be`. Pendientes de integración y medición en [tareas E2](../../../specs/003-reservations-logistics/tasks.md).
