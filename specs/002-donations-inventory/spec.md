@@ -75,7 +75,7 @@ punta a punta.
 **Prueba independiente**: publicar con el *fake* de autorización de IAM y verificar estado, motivos de
 rechazo y el evento `LotePublicado`, sin CUM.
 
-**Escenarios de aceptación** (RF-DON-01):
+**Escenarios de aceptación** (RF-DON-01, RF-DON-10):
 
 1. ESC-DON-01: **Dado** un donante habilitado y un lote válido, **Cuando** publica, **Entonces** el lote
    queda `Publicado` y se registra `LotePublicado` (T1).
@@ -92,13 +92,24 @@ rechazo y el evento `LotePublicado`, sin CUM.
    **Cuando** el donante la publica, **Entonces** el primero y el tercero quedan `Publicado` con su
    `LotePublicado`, el segundo queda en `Borrador` con el motivo (I-LOT-1) y no aparece en el
    catálogo, y la respuesta informa el estado de cada lote (T1 lote por lote).
+9. ESC-DON-44: **Dado** un lote con plazo de aprovechamiento "2026-12-08 18:00" y ventana de recogida de
+   "2026-12-08 08:00" a "2026-12-08 20:00", **Cuando** el donante lo publica, **Entonces** el lote
+   queda en `Borrador` con el motivo de ventana inválida (I-LOT-4); lo mismo si el inicio de la
+   ventana no es anterior a su fin.
+10. ESC-DON-45: **Dado** un lote con unidad "kilos", **Cuando** el donante lo publica, **Entonces** queda en
+    `Borrador` con el motivo de unidad no admitida; con unidad "kg" se publica.
+11. ESC-DON-47 (RF-DON-10): **Dado** un donante con un lote `Publicado` de 40 unidades, 30 comprometidas, y otro en
+    `Borrador` por fecha límite pasada, **Cuando** consulta sus lotes, **Entonces** ve los dos con su
+    estado, el primero con 10 disponibles y 30 comprometidas y el segundo con su motivo; no ve lotes
+    de otras organizaciones.
 
 ---
 
 ### Historia de usuario 3 - La receptora consulta el catálogo priorizado (Prioridad: P2)
 
-Receptoras y administradores ven los lotes elegibles con disponible mayor que cero, filtrando por
-municipio, categoría y disponibilidad, ordenados por la fecha límite más próxima.
+Cualquier usuario autenticado (receptora, donante o administrador) ve los lotes elegibles con
+disponible mayor que cero, filtrando por municipio, categoría y cantidad mínima disponible, ordenados por la
+fecha límite más próxima.
 
 **Por qué esta prioridad**: es la entrada a la reserva, pero RES puede probarse con identificadores de
 lote conocidos; por eso va después del puerto y la publicación.
@@ -113,6 +124,10 @@ resultado y su orden.
 2. ESC-DON-22: lotes `Cerrado`, `Vencido`, `Retirado` y `Borrador` no aparecen.
 3. **Dado** un lote `Publicado` cuyo plazo ya se cumplió aunque su estado guardado no cambió,
    **Cuando** se consulta, **Entonces** no aparece (elegibilidad por la hora, `domain.md` §3.4).
+4. **Dado** un donante autenticado que acaba de publicar un lote válido, **Cuando** consulta el
+   catálogo, **Entonces** ve su lote; una petición sin autenticar se rechaza.
+5. ESC-DON-46: **Dado** dos lotes elegibles en "Funza" con 8 y 25 unidades disponibles, **Cuando** una
+   receptora filtra por disponibilidad con un mínimo de 10, **Entonces** solo ve el de 25.
 
 ---
 
@@ -226,13 +241,18 @@ contar los avisos en la bandeja y los eventos registrados.
   donación con punto de recogida (municipio del piloto) y al menos un lote (I-DON-1). Cada lote DEBE
   evaluarse por separado: pasa a `Publicado` si cumple las invariantes y, si no, queda en `Borrador`
   con su motivo, sin impedir la publicación de los demás lotes de la donación. La respuesta DEBE
-  informar el estado y el motivo de cada lote.
+  informar el estado y el motivo de cada lote. Para I-LOT-4, la ventana de recogida DEBE tener
+  inicio anterior al fin y un fin que no supere el plazo de aprovechamiento; si no, se rechaza sin
+  recortarla. La unidad DEBE ser una de `unidad`, `kg`, `litro` o `paquete`; otra se rechaza con
+  su motivo.
 - **FR-002** (I-DON-2, P-DON-01): El sistema DEBE consultar a IAM si el actor puede publicar por la
   organización donante y negar la publicación si no.
 - **FR-003** (I-LOT-12, RN-09): La publicación NO DEBE invocar ni esperar la prevalidación de CUM.
-- **FR-004** (RF-DON-05, I-LOT-10 "priorizar"): El sistema DEBE ofrecer a receptoras y
-  administradores el catálogo de lotes elegibles con disponible > 0, con filtros por municipio,
-  categoría y disponibilidad, ordenado por fecha límite ascendente sin importar su tipo, y paginado.
+- **FR-004** (RF-DON-05, I-LOT-10 "priorizar"): El sistema DEBE ofrecer a cualquier usuario
+  autenticado (receptora, donante o administrador) el catálogo de lotes elegibles con disponible
+  > 0, con filtros opcionales por municipio, por categoría y por disponibilidad (cantidad mínima de
+  unidades disponibles, comparada en la unidad de cada lote), ordenado por fecha límite ascendente
+  sin importar su tipo, y paginado.
 - **FR-005** (§3.4): La elegibilidad y la vigencia DEBEN calcularse con la hora del momento (fechas
   límite en hora de Colombia, al final del día) y no con el estado guardado.
 - **FR-006** (RF-DON-02, RN-02, I-LOT-5, I-LOT-6): DON DEBE implementar `comprometer` del contrato
@@ -278,6 +298,10 @@ contar los avisos en la bandeja y los eventos registrados.
 - **FR-018** (`domain.md` §5.1, reglas de envío): No se DEBEN generar alertas ni recordatorios de
   lotes no elegibles por la hora (plazo de aprovechamiento cumplido o fecha límite pasada) ni de
   lotes con disponible cero.
+- **FR-019** (RF-DON-10, I-DON-2): El donante DEBE poder consultar los lotes de su organización en
+  todos los estados, con cantidad total, disponible, comprometida, entregada, faltante y no
+  aprovechada, y el motivo de los que están en `Borrador`. NO DEBE ver lotes de otras
+  organizaciones. Es solo lectura: editar o eliminar un `Borrador` sigue siendo `Posterior`.
 
 ### Entidades clave
 
@@ -341,12 +365,13 @@ contar los avisos en la bandeja y los eventos registrados.
 - Publicación lote por lote (RF-DON-01, T1): en una donación se publican los lotes válidos y los
   inválidos quedan en `Borrador` con su motivo. Editar, volver a publicar o eliminar un lote en
   `Borrador` es `Posterior` (`domain.md` §3.1 y §3.4), así que en E2 ese lote queda guardado sin
-  salir al catálogo y el donante corrige enviando el lote en una donación nueva.
+  salir al catálogo, el donante lo ve con su motivo en sus lotes (FR-019) y corrige enviándolo en
+  una donación nueva.
 - La autorización de IAM (FR-002) se evalúa para toda la donación: si se niega, no se crea nada.
 - La habilitación del donante la da el puerto de autorización de IAM con la acción `PUBLICAR` (en E2,
   su *fake* hasta la integración); la titularidad de la organización la decide IAM.
-- La unidad es la que declara el donante; la lista de unidades admitidas sigue `[PENDIENTE]` en
-  `domain.md` §3.1. Las cantidades son decimales > 0.
+- Unidades admitidas en E2: `unidad`, `kg`, `litro` y `paquete` (`domain.md` §3.1, ya actualizado).
+  Las cantidades son decimales > 0.
 - El rechazo por reutilizar una clave con otro contenido requiere un código nuevo en el contrato
   `GestionInventario` y su *fake*; se propone por PR a `shared/` revisado por Jose (constitución,
   principio IV). Igual para el puerto `CatalogoCategorias`.
@@ -367,3 +392,18 @@ contar los avisos en la bandeja y los eventos registrados.
   documentados como futuro (`Posterior` en E1).
 - P: Si en una donación unos lotes cumplen las invariantes y otros no, ¿qué se publica? → R: Los
   válidos; los inválidos quedan en `Borrador` con su motivo, como dice T1 para cada lote (opción B).
+- P: Si la ventana de recogida termina después del plazo de aprovechamiento, ¿se rechaza el lote o
+  se publica igual? → R: Se rechaza (I-LOT-4, opción A): el fin de la ventana no puede superar el
+  plazo; no se recorta (I-LOT-4 y ESC-DON-44 en E1). Falta informarlo a Jose (P-DON-05, punto 2);
+  RES ya limita la reserva al menor de los dos, así que no cambia.
+- P: ¿Quién puede consultar el catálogo de lotes disponibles? → R: Cualquier usuario autenticado
+  (opción B): receptora, donante o administrador. Reservar sigue exigiendo la autorización
+  `RESERVAR` de IAM, que valida RES. Se actualizó RF-DON-05 de E1, que decía «receptoras y
+  administradores».
+- P: ¿Qué significa en el catálogo el filtro «por disponibilidad»? → R: Una cantidad mínima de
+  unidades disponibles (opción A): solo se muestran los lotes cuyo disponible la alcanza.
+- P: ¿La unidad de un lote se elige de una lista cerrada o el donante la escribe libremente? → R:
+  Lista cerrada (opción A): `unidad`, `kg`, `litro` y `paquete`; cualquier otra se rechaza.
+- P: ¿El donante tiene en E2 una consulta de «mis lotes», con el estado, el disponible y el motivo
+  de los que quedaron en `Borrador`? → R: Sí (opción A): solo lectura y solo los lotes de su
+  organización (FR-019, RF-DON-10 nuevo en E1).

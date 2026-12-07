@@ -69,6 +69,22 @@ Característica: Donaciones e inventario
     Entonces el lote queda en estado "Publicado"
     Y la publicación no espera ni exige el resultado de la prevalidación
 
+  @RF-DON-01 @RN-05 @ESC-DON-44
+  Escenario: Se rechaza una ventana de recogida que termina después del plazo de aprovechamiento
+    Dado un lote en borrador de la categoría "CAT-02" con fecha límite "2026-12-20" de tipo "duracionMinima"
+    Y con plazo de aprovechamiento "2026-12-08 18:00" y ventana de recogida de "2026-12-08 08:00" a "2026-12-08 20:00"
+    Cuando el donante publica el lote
+    Entonces la publicación se rechaza con el motivo "la ventana de recogida termina después del plazo de aprovechamiento"
+    Y el lote sigue en estado "Borrador"
+    Y la ventana de recogida no se recorta
+
+  @RF-DON-01 @ESC-DON-45
+  Escenario: Se rechaza un lote con una unidad no admitida
+    Dado un lote en borrador válido de 30 "kilos" de "arroz" de la categoría "CAT-02"
+    Cuando el donante publica el lote
+    Entonces la publicación se rechaza con el motivo "unidad no admitida"
+    Y el lote sigue en estado "Borrador"
+
   # ---------- RF-DON-02: comprometer inventario ----------
 
   @RF-DON-02 @RN-02 @RN-08 @ESC-DON-08
@@ -210,6 +226,15 @@ Característica: Donaciones e inventario
     Cuando una receptora consulta el catálogo con municipio "Funza"
     Entonces ninguno de esos lotes aparece en el catálogo
 
+  @RF-DON-05 @RN-05 @ESC-DON-46
+  Escenario: Catálogo filtrado por cantidad mínima disponible
+    Dado los lotes publicados y elegibles en "Funza":
+      | lote | disponibles |
+      | L-05 | 8           |
+      | L-06 | 25          |
+    Cuando el donante "Panadería La Espiga" consulta el catálogo con municipio "Funza" y un mínimo de 10 unidades disponibles
+    Entonces el catálogo muestra solo el lote "L-06"
+
   # ---------- RF-DON-06: alertas y avisos ----------
 
   @RF-DON-06 @RN-10 @RN-08 @ESC-DON-23
@@ -318,6 +343,18 @@ Característica: Donaciones e inventario
     Cuando el donante extiende el plazo de aprovechamiento a "2026-12-11 18:00"
     Entonces la extensión se rechaza
     Y el lote sigue en estado "Cerrado"
+
+  # ---------- RF-DON-10: lotes del donante ----------
+
+  @RF-DON-10 @ESC-DON-47
+  Escenario: El donante consulta sus lotes con el estado del inventario
+    Dado que "Panadería La Espiga" tiene el lote "L-20" publicado de 40 unidades con una asignación "Comprometida" de 30 unidades
+    Y el lote "L-21" en borrador, rechazado con el motivo "fecha límite vencida"
+    Y que otro donante tiene el lote "L-22" publicado
+    Cuando el donante "Panadería La Espiga" consulta sus lotes
+    Entonces ve el lote "L-20" en estado "Publicado" con 10 unidades disponibles y 30 comprometidas
+    Y ve el lote "L-21" en estado "Borrador" con el motivo "fecha límite vencida"
+    Y no ve el lote "L-22"
 
   # ---------- NFR-DON-01: desempeño ----------
 

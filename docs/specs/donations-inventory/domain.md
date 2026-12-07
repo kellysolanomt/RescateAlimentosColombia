@@ -80,7 +80,7 @@ Es el agregado transaccional: cada reserva compromete unidades de **un** lote, a
 
 **Value Objects**
 
-- `Cantidad`: valor decimal > 0 y unidad. Dos cantidades solo se suman o comparan si tienen la misma unidad. `[PENDIENTE: lista de unidades admitidas; ninguna fuente la fija]`.
+- `Cantidad`: valor decimal > 0 y unidad. Dos cantidades solo se suman o comparan si tienen la misma unidad. Unidades admitidas: `unidad`, `kg`, `litro` y `paquete`; cualquier otra se rechaza al publicar (decisión de Kelly, 6-dic, PL-DON-17; ninguna fuente externa la fija).
 - `FechaLimite`: fecha y tipo. Si el rótulo solo trae mes y año (Res. 5109, num. 5.6.3 b, vida útil mayor de 3 meses), se registra el último día de ese mes, en línea con la leyenda «antes del final de…» (num. 5.6.3 e). Las fechas se comparan en hora de Colombia (UTC−5) al final del día. `[PENDIENTE: confirmar con el equipo]`.
 - `VentanaRecogida`, `CondicionConservacion`, `DeclaracionDonante` y `CategoriaRef`, descritos en la tabla.
 
@@ -89,7 +89,7 @@ Es el agregado transaccional: cada reserva compromete unidades de **un** lote, a
 - I-LOT-1: no se publica un lote cuya fecha límite ya pasó, sea cual sea su tipo (RN-03; para `duracionMinima`, decisión del MVP P-DON-02).
 - I-LOT-2: no se publica un lote fuera de las categorías admitidas (RN-03; decisión c de PL-DON-02).
 - I-LOT-3: `plazoAprovechamiento ≤ fechaLimite` (decisión a de PL-DON-02; `fechas-consumo.md` §4.2).
-- I-LOT-4: `inicio < fin` en la ventana de recogida, y el fin no supera el plazo de aprovechamiento. Respaldo: RN-05 y el contrato de RES («la expiración no supera el cierre de la ventana ni el plazo de aprovechamiento»). *Propuesta del modelo.*
+- I-LOT-4: `inicio < fin` en la ventana de recogida, y el fin no supera el plazo de aprovechamiento. Respaldo: RN-05 y el contrato de RES («la expiración no supera el cierre de la ventana ni el plazo de aprovechamiento»). Si no se cumple, la publicación se rechaza y la ventana no se recorta (decisión de Kelly, 6-dic, PL-DON-17). RES ya limita la reserva al menor de los dos, así que no cambia.
 - I-LOT-5: `cantidad disponible = total − Σ comprometidas − Σ consumidas − no aprovechada − faltante`, y nunca es negativa. La fórmula se corrigió en PL-DON-03 (unidades que salen del catálogo) y en PL-DON-06, caso 2 (faltantes). Una asignación nueva no puede superar la cantidad disponible, ni siquiera con solicitudes concurrentes (RN-02).
 - I-LOT-6: solo un lote elegible acepta una asignación nueva; un lote inelegible ofrece cantidad disponible cero (RN-05; contrato de RES).
 - I-LOT-7: al comprometer, la misma `claveIdempotencia` con el mismo contenido devuelve la asignación ya creada; con otro contenido se rechaza (RN-07). Liberar o consumir una asignación que ya no está `Comprometida` se rechaza como conflicto (`asignacion_no_comprometida`), así que nunca mueve el inventario dos veces; la idempotencia de esos reintentos la garantiza RES con su propia clave («una sola transición efectiva»). Alineado con el contrato `GestionInventario` de la Fase 0 de E2 (PL-DON-09).
@@ -227,7 +227,8 @@ DON no se suscribe a eventos. RES le pide los cambios de inventario por el puert
 | Puerto | Dirección | Contexto | Descripción |
 |---|---|---|---|
 | `GestionInventario` | Entrada | RES | `comprometer(loteId, reservaId, cantidad, claveIdempotencia) → Asignacion` · `liberar(asignacionId)` · `consumir(asignacionId, cantidadEntregada)`. Devuelven la cantidad, la unidad y la referencia estable. Se ejecutan en la misma transacción PostgreSQL que la operación de RES (monolito), y DON valida elegibilidad, ventana y saldo al comprometer. Al consumir, valida que el lote esté vigente. La recogida en RES y el cierre de la asignación en DON son atómicos: si uno falla, se revierte todo (acordado con Jose el 30-nov). Parte de lo que RES ya propuso |
-| `ConsultaCatalogo` | Entrada | API, RES | Lotes elegibles con cantidad disponible > 0, con filtros por municipio, categoría y disponibilidad (propuesta §5) |
+| `ConsultaCatalogo` | Entrada | API, RES | Lotes elegibles con cantidad disponible > 0, con filtros por municipio, categoría y disponibilidad (cantidad mínima disponible) (propuesta §5). La consulta cualquier usuario autenticado (PL-DON-17) |
+| `ConsultaLotesDonante` | Entrada | API | Lotes de la organización del donante en todos los estados, con sus cantidades y el motivo de los `Borrador` (RF-DON-10) |
 | `CatalogoCategorias` | Entrada (solo lectura) | CUM | Categorías admitidas y si requieren cadena de frío. Es el puerto que CUM ya definió |
 | `HabilitacionDonante` | Salida | IAM | Indica si un usuario puede publicar en nombre de una organización. El criterio está pendiente (P-DON-01). Mientras tanto se simula con un *mock* (`plan-general.md`, Trabajo paralelo) |
 | `Prevalidador` | Salida (opcional) | CUM | `prevalidar(loteDeclarado)`. Es consultivo: su resultado no bloquea y su falla no impide publicar (RN-09) |
@@ -276,7 +277,7 @@ DON no se suscribe a eventos. RES le pide los cambios de inventario por el puert
 
 - P-DON-05, punto 1 **resuelto** (30-nov, Kelly y Jose): la cantidad no entregada en una recogida parcial va a `cantidadFaltante` y no vuelve al catálogo (I-LOT-9). Se aplicó con la Skill `spec-writer`, caso 2.
 - Resueltos con Jose el 30-nov: la recogida y el cierre de la asignación son atómicos; el retiro con reservas activas se rechaza (caso 6); la carga del compromiso queda en 20 RPS, igual que en RES.
-- `[PENDIENTE: acordar con Jose]` Resto de P-DON-05: confirmar I-LOT-4, la firma de `GestionInventario` y los casos borde 4 y 5 de §3.4. Registrar el motivo del faltante queda `Posterior`.
+- `[PENDIENTE: acordar con Jose]` Resto de P-DON-05: la firma de `GestionInventario` y los casos borde 4 y 5 de §3.4. I-LOT-4 lo decidió Kelly el 6-dic (rechazar sin recortar, PL-DON-17); falta informarlo a Jose, aunque no cambia RES. Registrar el motivo del faltante queda `Posterior`.
 - `[PENDIENTE: IAM]` P-DON-01: si el donante debe estar verificado para publicar.
-- `[PENDIENTE: equipo]` Lista de unidades admitidas; hora de corte de la fecha límite.
+- `[PENDIENTE: equipo]` Hora de corte de la fecha límite. La lista de unidades admitidas quedó decidida el 6-dic (§3.1, PL-DON-17).
 - `[PENDIENTE: David]` P-DON-04: que CUM consuma los eventos de inventario nuevos (§4.1) y que use `fechaLimite` con su tipo, en lugar de una sola «fecha de vencimiento», en `LoteDeclarado` y en R-PRE-1/R-PRE-3.
