@@ -127,10 +127,12 @@ Característica: Donaciones e inventario
 
   @RF-DON-03 @RN-04 @ESC-DON-15
   Escenario: Se libera una asignación de un lote cerrado
-    Dado un lote "Cerrado" con una asignación "Comprometida" de 10 unidades y fecha límite "2026-12-10"
+    Dado un lote "Cerrado" con 5 unidades en su disponible, 0 unidades no aprovechadas, fecha límite "2026-12-10" y una asignación "Comprometida" de 10 unidades
     Cuando RES libera esa asignación
-    Entonces el lote sigue en estado "Cerrado" con 10 unidades en su disponible
-    Y el catálogo no ofrece esas unidades
+    Entonces la asignación queda "Liberada"
+    Y el lote sigue en estado "Cerrado" con 5 unidades en su disponible
+    Y el lote registra 10 unidades no aprovechadas
+    Y se emite el evento "InventarioLiberado" indicando que la cantidad no volvió al disponible
 
   @RF-DON-03 @RN-04 @ESC-DON-16
   Escenario: Se libera una asignación de un lote vencido
@@ -142,9 +144,10 @@ Característica: Donaciones e inventario
   @RF-DON-03 @RN-07 @ESC-DON-17
   Escenario: Liberación repetida
     Dado que RES liberó una asignación de 10 unidades y el lote quedó con 10 unidades disponibles
-    Cuando RES repite la liberación de la misma asignación con la misma clave
-    Entonces se devuelve el mismo resultado
+    Cuando RES intenta liberar de nuevo la misma asignación
+    Entonces la operación se rechaza como conflicto "asignacion_no_comprometida"
     Y el lote sigue con 10 unidades disponibles
+    Y no se emite un nuevo evento "InventarioLiberado"
 
   # ---------- RF-DON-04: consumir inventario ----------
 
