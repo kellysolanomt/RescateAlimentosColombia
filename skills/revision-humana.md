@@ -59,6 +59,42 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Evidencia:** PR del ajuste (`feature/uow-sin-frameworks`).
 - **Lección / límite de la IA:** la IA cumple la letra de una regla de capas (sin imports directos) y pasa por alto las dependencias indirectas. Hace falta una verificación que cargue el módulo de verdad, no solo una lectura de los imports.
 
+### RH-CUM-01 — Prueba de "nunca aprueba ni rechaza" que revisaba los mensajes en lugar de los estados
+
+- **Fecha / autor:** 2026-12-06 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** pruebas para ESC-CUM-10 / I-PRE-1: el resultado de la prevalidación no tiene un estado "aprobado" ni "rechazado".
+- **Qué generó mal:** la prueba buscaba las palabras "aprobad" y "rechazad" en todo el JSON de la respuesta. Falló con el mensaje correcto de R-PRE-1 ("la publicación será rechazada"), que informa lo que hará DON (domain.md §4) y no es un estado de CUM. Una versión que "arreglara" el mensaje habría ocultado información útil al donante, y la prueba seguiría sin verificar la estructura.
+- **Categoría:** `prueba-enganosa`
+- **Cómo se detectó:** al correr las pruebas: 4 fallos en ESC-CUM-11, revisados uno por uno.
+- **Corrección:** se pidió que la prueba verifique la estructura: el enum `Estado` solo tiene `Completada` y `Degradada`, y ninguna clave de la respuesta contiene "aprob" ni "rechaz". Se conservó el mensaje de R-PRE-1.
+- **Evidencia:** `tests/compliance_traceability/test_prevalidacion.py::assert_nunca_aprueba_ni_rechaza`, rama `feature/compliance-traceability-e2`.
+- **Lección / límite de la IA:** la IA tradujo la regla de negocio a una búsqueda de texto, que es frágil y confunde un estado con una explicación. Una prueba debe verificar el invariante, no palabras.
+
+### RH-CUM-02 — Tabla de auditoría distinta de la que fijaba el modelo de datos del plan
+
+- **Fecha / autor:** 2026-12-06 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** implementar `cum.registro_auditoria` según `specs/004-compliance-traceability/data-model.md`.
+- **Qué generó mal:** el plan definía columnas sueltas (`tipo`, `datos`, `ocurrido_en`, …). La implementación guardó todo en una columna `contenido jsonb`, que es mejor: la huella se recalcula desde el mismo JSON que se guardó y no depende de cómo PostgreSQL devuelva las fechas. Pero no actualizó el modelo de datos ni el `UPDATE` de ejemplo de `quickstart.md`, que seguía alterando una columna `datos` inexistente.
+- **Categoría:** `perdida-contexto`
+- **Cómo se detectó:** revisión humana del cierre (T030–T033), al contrastar el código con `data-model.md` y `quickstart.md`.
+- **Corrección:** se pidió actualizar `data-model.md` y `quickstart.md`. La prueba de integración usa el `UPDATE` correcto sobre `contenido` y comprueba que la consulta detecta la alteración.
+- **Evidencia:** `tests/compliance_traceability/test_integracion_postgres.py`, rama `feature/compliance-traceability-e2`.
+- **Lección / límite de la IA:** la IA mejora el diseño al implementar, pero no propaga el cambio a los artefactos de la spec. Es justo lo que `/speckit-analyze` debe revisar cuando esté la constitución.
+
+### RH-SHA-04 — Modelo de Gemini por defecto ya retirado por Google
+
+- **Fecha / autor:** 2026-12-06 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** en la Fase 0, la configuración compartida con la clave y el modelo de Gemini para la prevalidación de CUM.
+- **Qué generó mal:** puso `gemini-2.0-flash` como modelo por defecto en `shared/config.py`, `.env.example` y `docker-compose.yml`. Google lo retiró el 1 de junio de 2026 (página de retiros de la API de Gemini). Con una clave real, cada llamada habría fallado y la prevalidación habría quedado siempre `Degradada` por `ErrorProveedor`, sin que ninguna prueba lo notara.
+- **Categoría:** `api-inventada` (dato desactualizado del modelo de IA)
+- **Cómo se detectó:** Kelly lo marcó como `[POR VERIFICAR]` en la revisión del PR #13; se confirmó en la documentación oficial de modelos y retiros.
+- **Corrección:** se pidió cambiar el valor por defecto a `gemini-3.8-flash`, que la documentación lista como estable, con entrada de imagen y salida estructurada, y sin fecha de retiro anunciada.
+- **Evidencia:** PR #12 (`feature/compliance-traceability-e2`).
+- **Lección / límite de la IA:** los nombres de modelos y de versiones de API salen del entrenamiento de la IA y caducan. Hay que verificarlos en la documentación vigente; las pruebas con un cliente simulado no lo detectan. El diseño limitó el daño: un modelo retirado degrada a `Reglas` y no bloquea (RN-09).
+
 ### RH-SHA-03 — Los consumidores de eventos registraban sus logs sin el requestId
 
 - **Fecha / autor:** 2026-12-06 · David

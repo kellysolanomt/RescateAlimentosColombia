@@ -103,6 +103,18 @@ Responsable: David. Plantilla: `../prompt-logbook.md`.
   - **Lección:** la auditoría estructural es necesaria pero no suficiente; la revisión cruzada humana encontró lo que el auditor no puede ver.
 - **Artefactos afectados:** `domain.md` (§2, §3.3, §3.5, §4, §5, §7, §8), `requirements.md` (RF-CUM-03, 05, 06, NFR-CUM-03), `scenarios.feature` (ESC-CUM-08, 09, 11, 12, 13, 25, 26, 27, 30, 31), `traceability.csv`, `domain-model.mmd`.
 
+### PL-CUM-07 — Implementación de CUM para la Entrega 2 con Spec Kit
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / David / Claude Code (Claude Opus 5.5) con los comandos de Spec Kit instalados como skills (`/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`)
+- **Objetivo:** construir la parte de CUM del prototipo (auditoría, expediente y prevalidación) a partir de las specs de E1, sin *vibe coding*.
+- **Técnica aplicada y por qué:** SDD con Spec Kit. Primero la spec, que referencia los RF de E1 sin copiarlos y lleva 2 preguntas de alcance resueltas por el humano (soporte para E3; IA sobre la imagen). Después el plan, con 9 decisiones justificadas y alternativas; luego 33 tareas ordenadas por relato, con una prueba por escenario. Cada paso deja un artefacto versionado que el siguiente usa como contexto, lo que reduce la pérdida de contexto entre sesiones.
+- **Prompt inicial:** "/speckit-specify CUM para la Entrega 2: auditoría de los eventos de los demás contextos con cadena de huellas, expediente consultable de la donación y prevalidación consultiva de un lote con IA y respaldo de reglas. Referencia los RF-CUM de la Entrega 1 sin copiarlos."
+- **Respuesta obtenida:** `specs/004-compliance-traceability/spec.md` con 4 relatos y 2 marcadores `[NEEDS CLARIFICATION]`; luego el plan, el modelo de datos, los contratos y las tareas; y la implementación con 63 pruebas.
+- **Qué falló o quedó ambiguo:** ver `RH-CUM-01` y `RH-CUM-02` en `skills/revision-humana.md`: una prueba que fallaba por buscar palabras en mensajes, y un desvío entre el modelo de datos del plan y la tabla implementada.
+- **Prompt refinado:** las correcciones de RH-CUM-01 y RH-CUM-02. Además, la decisión de diseño de R6, pedida explícitamente: que la IA solo extraiga datos con esquema y que el dominio genere los hallazgos, para que no haya afirmaciones normativas que alucinar.
+- **Resultado válido y cómo se verificó:** 127 pruebas pasan con PostgreSQL (63 de CUM, 6 de integración), Ruff limpio, y la prueba de capas confirma que `domain/` y `application/` de CUM no cargan frameworks. El flujo reserva → *outbox* → auditoría → expediente se probó por HTTP con la app compartida.
+- **Artefactos afectados:** `specs/004-compliance-traceability/*`, `src/rescate/compliance_traceability/*`, `tests/compliance_traceability/*`, `docs/architecture/openapi/compliance-traceability.json`.
+
 ### PL-CUM-08 — ADR-004 (modelo de IA) y ADR-007 (observabilidad) en formato MADR
 
 - **Fecha / autor / herramienta y modelo:** 2026-12-06 / David / Claude Code (Claude Opus 5.5)
@@ -114,3 +126,4 @@ Responsable: David. Plantilla: `../prompt-logbook.md`.
 - **Prompt refinado:** "Cita solo nombres que existan en el código o en las specs de E1, con su archivo. Si el plan y el código no coinciden, busca la definición en el dominio de E1 antes de explicar la diferencia. No cierres decisiones de otro dueño: márcalas como [PENDIENTE: acordar con …]. No des un NFR por cumplido sin una medición: separa lo probado de lo pendiente de medir."
 - **Resultado válido y cómo se verificó:** las dos ADR corregidas; la prueba del *outbox* falló antes del arreglo y pasa después; `uv run pytest` da 65 pasan y 4 se omiten; Ruff limpio.
 - **Artefactos afectados:** `docs/architecture/adr/ADR-004.md`, `docs/architecture/adr/ADR-007.md`, `docs/architecture/contratos-frontera.md`, `docs/plan/plan-entrega-2.md`, `src/rescate/shared/outbox.py`, `skills/revision-humana.md`.
+
