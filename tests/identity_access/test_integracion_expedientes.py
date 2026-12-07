@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, text
 from rescate.identity_access.adapters.persistence.identidad import RepositorioIdentidadSql
 from rescate.identity_access.adapters.persistence.organizaciones import RepositorioOrganizacionesSql
 from rescate.identity_access.adapters.security.credenciales import SeguridadIdentidad
+from rescate.identity_access.application.autorizacion import ServicioAutorizacion
 from rescate.identity_access.application.identidad import ServicioIdentidad
 from rescate.identity_access.application.organizaciones import ServicioOrganizaciones
 from rescate.identity_access.domain.organizaciones import (
@@ -16,6 +17,7 @@ from rescate.identity_access.domain.organizaciones import (
     Evidencia,
     PerfilOrganizacion,
 )
+from rescate.shared.contratos.autorizacion import Accion, Actor, Motivo, Perfil, Resultado
 from rescate.shared.errores import Conflicto
 from rescate.shared.migraciones import aplicar
 from rescate.shared.uow import UnidadDeTrabajoSql
@@ -109,6 +111,29 @@ def preparar(servicio, admin, org, persona, donante=False):
         org = servicio.agregar_evidencia(admin, org.id, org.version, e)
         ids.append(e.id)
     return org, tuple(ids)
+
+
+def test_rf_iam_03_05_esc_iam_13_20_autorizacion_sql_vigente(expediente_sql):
+    servicio, motor, admin, persona, org = expediente_sql
+    org, ids = preparar(servicio, admin, org, persona)
+    org, _ = servicio.decidir(admin, org.id, org.version, True, "Revisión sintética", ids)
+    autorizacion = ServicioAutorizacion(
+        servicio.fabrica, RepositorioIdentidadSql(), RepositorioOrganizacionesSql(), servicio.reloj
+    )
+    actor = Actor(persona, org.id, Perfil.RECEPTORA)
+    assert autorizacion.autorizar(actor, Accion.RESERVAR).resultado is Resultado.PERMITIDO
+    suspendida, _ = servicio.suspender(admin, org.id, org.version, "Suspensión sintética")
+    decision = autorizacion.autorizar(actor, Accion.RESERVAR)
+    assert decision.resultado is Resultado.DENEGADO
+    assert decision.motivo is Motivo.ORGANIZACION_NO_VERIFICADA
+    assert decision.version_autorizacion == suspendida.version
+    with motor.connect() as c:
+        assert (
+            c.execute(
+                text("SELECT count(*) FROM shared.outbox WHERE agregado_id=:id"), {"id": org.id}
+            ).scalar_one()
+            == 2
+        )
 
 
 def test_rf_iam_04_estado_decision_evidencias_y_evento_sql(expediente_sql):

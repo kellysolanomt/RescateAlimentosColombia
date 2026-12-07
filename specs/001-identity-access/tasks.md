@@ -1,6 +1,6 @@
 # Tasks: IAM E2
 
-Estado: cuenta/sesiones implementadas y validadas. Marcadas solo las tareas terminadas de ese incremento; el resto permanece pendiente. Cada ruta se refiere a la raíz del repositorio.
+Estado: cuenta/sesiones y expedientes validados; autorización PUBLICAR/RESERVAR/ADMINISTRAR probada como servicio, sin conexión HTTP intercontextos. Cada ruta se refiere a la raíz del repositorio.
 
 ## Phase 1: Setup
 
@@ -36,8 +36,9 @@ Prueba independiente: expediente sintético y administrador controlado, sin inve
 
 Prueba independiente: PuertoAutorizacion sobre usuarios/membresías/organizaciones sintéticos, sin mutar inventario.
 
-- [ ] T015 [US3] Crear tests/identity_access/test_autorizacion.py: ESC-IAM-10 a 15/20/21/29; administrador global sin membresía ficticia. Depende T013.
+- [x] T015 [US3] Crear tests/identity_access/test_autorizacion.py: ESC-IAM-10 a 15/20/21/29; administrador global sin membresía ficticia. Fixtures controlados, sin resolver T002: 19 casos y un caso SQL de suspensión vigente.
 - [ ] T016 [US3] Implementar application/autorizacion.py conforme a shared/contratos/autorizacion.py; resolver permisos de recogida/recepción solo tras T003. Depende T015/T003.
+  Avance 2026-12-07: PUBLICAR/RESERVAR/ADMINISTRAR implementados; operaciones existentes NO_DISPONIBLE hasta T003. Tarea completa aún abierta.
 - [ ] T017 [US3] Conectar obtener_actor y autorizacion desde src/rescate/identity_access/composicion.py, sin editar main/shared; modo real rechaza identidad X-Actor-*. Probar DON/RES con IAM real. Depende T009/T014/T016.
 
 ## Phase 6: Polish

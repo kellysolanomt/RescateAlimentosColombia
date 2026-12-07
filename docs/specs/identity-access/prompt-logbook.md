@@ -141,3 +141,12 @@
 - **Resultado:** solicitudes sin membresía, consulta aislada, evidencias, corrección/reenvío, decisiones/suspensión e historial/outbox atómicos; contrato previo y OpenAPI exportado.
 - **Verificación:** 110 pruebas con PostgreSQL, sin skips; Ruff/formato correctos, tres OpenAPI válidos, guard 0 violaciones/2 avisos, RTM 0 errores/0 avisos, editor sin errores.
 - **Límites:** altas, autorización intercontextos, Skill/pytest-bdd y NFR pendientes; fixtures no se presentan como procedimiento administrativo aprobado.
+
+## PL-IAM-13 — Autorización vigente y comprobación remota
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-07 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Solicitud y refinamiento:** [registro literal y evidencia](./prompts/PL-IAM-13.md); pruebas previas y contraste memoria/SQL.
+- **Remoto:** develop ya contenido en IAM; no hay nuevos comentarios que pidan cambios a IAM. #13 sigue pendiente del ajuste documental del autor.
+- **Resultado:** PUBLICAR/RESERVAR/ADMINISTRAR como servicio; permisos vigentes y administrador global, sin conexión HTTP todavía.
+- **Defecto:** comparación de rol no compatible con SQL, detectada por prueba real y corregida; RH-IAM-02 pendiente de validación humana.
+- **Validación:** 130 pruebas con PostgreSQL sin omisiones, Ruff/formato correctos, guard 0 violaciones/2 avisos conocidos. Sin NFR medidos ni integración intercontextos acreditada.

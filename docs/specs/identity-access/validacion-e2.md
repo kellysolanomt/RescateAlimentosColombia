@@ -47,3 +47,10 @@ Solicitud sin membresía, consulta aislada, evidencias con revisor, corrección 
 Resultado: 110 pruebas aprobadas sin skips con PostgreSQL 16; IAM 42 casos, siete SQL. Ruff/formato correctos, tres OpenAPI válidos, guard 0 violaciones/2 avisos conocidos, RTM 0 errores/0 avisos; editor sin errores. La respuesta administrativa también se contrasta con su esquema. Persiste el aviso TestClient/httpx de la base.
 
 Fixtures de administradores y miembros no constituyen aprovisionamiento operativo. No se habilitó autorización intercontextos: en modo iam sigue el 503 conservador; en fake se conserva el simulador. Faltan altas acordadas, autorización DON/RES, Skill/pytest-bdd y NFR medidos. El fallo real de evidencia propia se registra como RH-IAM-01, detección automática pendiente de revisión humana.
+# Incremento de autorización — 2026-12-07
+
+Servicio PUBLICAR/RESERVAR/ADMINISTRAR sobre puertos actuales; proveedor Actor y activación HTTP intercontextos siguen pendientes. Pruebas nuevas: 19 casos en memoria y uno PostgreSQL (receptora aprobada, permiso, suspensión confirmada, denegación con versión nueva; no modifica outbox).
+
+La primera ejecución SQL detectó una comparación incorrecta de roles, oculta por la fixture en memoria. Corregida y conservada como regresión. Suite completa en el contenedor Linux de validación con PostgreSQL 16: **130 passed**, sin omisiones, un aviso de deprecación existente de TestClient/httpx. Ruff check y format --check correctos; hexagonal-guard 0 violaciones/2 avisos conocidos de la base común.
+
+NO_DISPONIBLE se prueba con fallo explícito inyectado, sin afirmar recuperación real de PostgreSQL en plazo. Sin mediciones NFR ni ejecución de todos los escenarios Gherkin. La evaluación no garantiza serialización con una operación futura. Recogida/recepción mantienen NO_DISPONIBLE en este servicio hasta acuerdo con RES. Composición real conserva su bloqueo previo.

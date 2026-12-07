@@ -95,3 +95,16 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Refinamiento:** comprobar conflicto de interés también al consignar un resultado documental distinto de Pendiente; fijar revisor desde sesión, nunca desde el cliente.
 - **Evidencia:** tests/identity_access/test_expedientes.py, ServicioOrganizaciones.agregar_evidencia y PL-IAM-12; suite final 110 pruebas con PostgreSQL.
 - **Lección:** revisar la transición final no cubre los pasos que la alimentan; separar prueba automática de aprobación humana pendiente.
+
+### RH-IAM-02 — Fixture ocultaba formato de rol incompatible con SQL
+
+- **Fecha / autor:** 2026-12-07 · Yeiner.
+- **Herramienta/modelo:** Codex, GPT-6 (variante no expuesta).
+- **Estado humano:** pendiente de revisión; detectado automáticamente, sin atribuirlo a inspección humana.
+- **Qué se pidió:** autorización vigente RF-IAM-03/05 compatible con repositorios existentes.
+- **Qué falló:** servicio y fixture compartían Donante/Receptora; SQL guarda DONANTE/RECEPTORA. Los 19 casos en memoria pasaron, pero el caso SQL denegó una reserva válida.
+- **Categoría:** contrato-incompatible / prueba-enganosa.
+- **Detección:** test_rf_iam_03_05_esc_iam_13_20_autorizacion_sql_vigente esperaba PERMITIDO y obtuvo DENEGADO/PERFIL_INCOMPATIBLE.
+- **Corrección:** comparar el valor canónico del contrato y alinear fixture, manteniendo la prueba SQL de autorización seguida de suspensión confirmada.
+- **Evidencia:** PL-IAM-13, application/autorizacion.py y tests/identity_access/test_integracion_expedientes.py; 130 pruebas con PostgreSQL.
+- **Lección:** pruebas y productor generados juntos pueden compartir el mismo error; contrastar con el formato persistido real.
