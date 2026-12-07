@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor Solicitante
+    actor Administrador
+    participant HTTP as Adaptador HTTP IAM
+    participant IAM as Aplicacion IAM
+    participant DB as PostgreSQL iam y outbox
+    participant Publicador
+    Solicitante->>HTTP: Registrar cuenta y solicitar organizacion
+    HTTP->>IAM: Validar sesion y solicitud
+    IAM->>DB: Guardar organizacion Pendiente
+    IAM-->>Solicitante: Identificador, sin habilitacion
+    Note over Solicitante,Administrador: Alta de representante pendiente de acuerdo
+    Administrador->>HTTP: Decidir con evidencias y versionEsperada
+    HTTP->>IAM: Actor administrador autenticado
+    IAM->>DB: UoW, comprobar version y conflicto de interes
+    alt Aprobacion autorizada y criterios completos
+        IAM->>DB: Verificada, decision y evento
+        DB-->>IAM: Commit atomico
+        IAM-->>Administrador: Decision confirmada
+        Publicador->>DB: Leer outbox confirmado
+        Note over Publicador: Al menos una vez, mismo idEvento en reintento
+    else Criterios incompletos o actor no autorizado
+        IAM-->>Administrador: Error sin transicion ni evento de aprobacion
+    end

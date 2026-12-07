@@ -93,3 +93,12 @@
 - **Ambigüedades:** alta administrativa pendiente; autorización de recogida/recepción bajo suspensión no definida; versión de evaluación no garantiza serialización.
 - **Resultado:** spec/checklist y aclaraciones en specs/001-identity-access. No se cerraron pendientes ni se generó producto.
 - **Validación:** script resolve-template ejecutado; extensiones ausentes, sin hooks; diff revisado. Sin pruebas de aplicación ni métricas medidas. El primer intento del resolvedor falló por permisos de Git Bash; se ejecutó con autorización del entorno.
+
+## PL-IAM-08 — Diseño preliminar IAM E2
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt y técnica:** [literal y reformulación](./prompts/PL-IAM-08.md); rol con restricciones y comparación con contratos reales.
+- **Hallazgo:** JWT sin estado no cumple revocación inmediata; se propone sesión persistida. No se resuelven por analogía membresías ni continuidad bajo suspensión.
+- **Artefactos:** plan/research/data-model/contracts/quickstart/secuencia de specs/001-identity-access y ADR-006 propuesta.
+- **Verificación:** setup-plan.sh ejecutado con el resolvedor del proyecto; rama Git real comprobada (feature/identity-access-e2, aunque el script informa el nombre de carpeta 001-identity-access). Revisión documental y git diff --check. No se ejecutaron pruebas de aplicación ni render del diagrama.
+- **Límites:** aclaraciones, investigación externa de bibliotecas, OpenAPI completo y tasks/analyze pendientes; sin implementación y sin afirmar métricas o revisión humana independientes.
