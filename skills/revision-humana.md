@@ -82,3 +82,15 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió actualizar `data-model.md` y `quickstart.md`. La prueba de integración usa el `UPDATE` correcto sobre `contenido` y comprueba que la consulta detecta la alteración.
 - **Evidencia:** `tests/compliance_traceability/test_integracion_postgres.py`, rama `feature/compliance-traceability-e2`.
 - **Lección / límite de la IA:** la IA mejora el diseño al implementar, pero no propaga el cambio a los artefactos de la spec. Es justo lo que `/speckit-analyze` debe revisar cuando esté la constitución.
+
+### RH-SHA-04 — Modelo de Gemini por defecto ya retirado por Google
+
+- **Fecha / autor:** 2026-12-06 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** en la Fase 0, la configuración compartida con la clave y el modelo de Gemini para la prevalidación de CUM.
+- **Qué generó mal:** puso `gemini-2.0-flash` como modelo por defecto en `shared/config.py`, `.env.example` y `docker-compose.yml`. Google lo retiró el 1 de junio de 2026 (página de retiros de la API de Gemini). Con una clave real, cada llamada habría fallado y la prevalidación habría quedado siempre `Degradada` por `ErrorProveedor`, sin que ninguna prueba lo notara.
+- **Categoría:** `api-inventada` (dato desactualizado del modelo de IA)
+- **Cómo se detectó:** Kelly lo marcó como `[POR VERIFICAR]` en la revisión del PR #13; se confirmó en la documentación oficial de modelos y retiros.
+- **Corrección:** se pidió cambiar el valor por defecto a `gemini-3.8-flash`, que la documentación lista como estable, con entrada de imagen y salida estructurada, y sin fecha de retiro anunciada.
+- **Evidencia:** PR #12 (`feature/compliance-traceability-e2`).
+- **Lección / límite de la IA:** los nombres de modelos y de versiones de API salen del entrenamiento de la IA y caducan. Hay que verificarlos en la documentación vigente; las pruebas con un cliente simulado no lo detectan. El diseño limitó el daño: un modelo retirado degrada a `Reglas` y no bloquea (RN-09).
