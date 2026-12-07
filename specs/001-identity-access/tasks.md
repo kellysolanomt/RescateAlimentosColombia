@@ -1,0 +1,55 @@
+# Tasks: IAM E2
+
+Estado: plan de ejecución, ninguna tarea de implementación completada. Cada ruta se refiere a la raíz del repositorio.
+
+## Phase 1: Setup
+
+- [ ] T001 Verificar bibliotecas y parámetros de credenciales/sesión desde documentación primaria y completar specs/001-identity-access/research.md y docs/architecture/adr/ADR-006.md antes del código.
+- [ ] T002 Resolver la política administrativa de representantes y bootstrap en specs/001-identity-access/clarifications.md; bloquear solo los caminos afectados mientras no haya acuerdo.
+- [ ] T003 Acordar con DON/RES continuidad bajo suspensión y serialización en specs/001-identity-access/clarifications.md; no cambiar shared unilateralmente.
+
+## Phase 2: Foundational
+
+- [ ] T004 Definir puertos de repositorio, reloj, hash y sesión en src/rescate/identity_access/application/puertos.py; sin frameworks. Depende T001.
+- [ ] T005 Preparar migraciones en src/rescate/identity_access/adapters/persistence/migraciones/001_identidad.sql: usuarios.correo_normalizado UNIQUE, usuarios.administrador_global no autorregistrable; sesiones.usuario_id FK local y creada_en/expira_en/revocada_en UTC según data-model.md, tablas usuarios/sesiones. Depende T004.
+
+## Phase 3: US1 - Registro y sesión
+
+Prueba independiente: cuenta, inicio, límite exacto y cierre sin DON/RES/CUM.
+
+- [ ] T006 [US1] Crear pruebas primero en tests/identity_access/test_registro_sesiones.py: ESC-IAM-02/03/05 a 09; comprobar fallos antes de implementar.
+- [ ] T007 [US1] Implementar cuenta y sesión en src/rescate/identity_access/domain/identidad.py y application/identidad.py conforme a data-model.md: correo normalizado, usuario activo, rol no editable, expiración absoluta y revocación. Depende T004/T006.
+- [ ] T008 [US1] Implementar adaptadores de credenciales y persistencia en src/rescate/identity_access/adapters/security/ y adapters/persistence/; ningún secreto en logs/eventos/respuestas. Depende T001/T005/T007.
+- [ ] T009 [US1] Exponer registro/inicio/cierre en src/rescate/identity_access/adapters/api.py conforme a contracts/openapi.yaml, con cuerpo de error compartido y validación estricta de campos. Depende T008.
+- [ ] T010 [US1] Probar PostgreSQL real en tests/identity_access/test_integracion_sesiones.py: duplicado concurrente, hash persistido sin contraseña y revocación tras recargar repositorio. Depende T009.
+
+## Phase 4: US2 - Organizaciones y decisiones
+
+Prueba independiente: expediente sintético y administrador controlado, sin inventario.
+
+- [ ] T011 [US2] Completar contracts/openapi.yaml con organizaciones, modificación, evidencias, decisiones/reenvío y suspensión antes de esos endpoints. Depende T002.
+- [ ] T012 [US2] Preparar tests/identity_access/test_verificacion.py para ESC-IAM-01/04/16 a 19/27/28/31 a 35 y fallo de outbox ESC-IAM-22. Depende T011.
+- [ ] T013 [US2] Implementar domain/organizaciones.py y application/organizaciones.py: estados de data-model.md, organizaciones.identificacion_tipo/valor únicos; membresias.usuario_id/organizacion_id únicos y FK locales; evidencias.vigencia nullable y referencias históricas sin sobrescribir; decisiones.motivo no vacío y decisiones_evidencias con FK locales. Depende T002/T012.
+- [ ] T014 [US2] Crear migración adapters/persistence/migraciones/002_organizaciones.sql y repositorios para tablas de T013; decisión, versión, estado y outbox atómicos. Probar concurrencia SQL. Depende T013.
+
+## Phase 5: US3 - Habilitación vigente
+
+Prueba independiente: PuertoAutorizacion sobre usuarios/membresías/organizaciones sintéticos, sin mutar inventario.
+
+- [ ] T015 [US3] Crear tests/identity_access/test_autorizacion.py: ESC-IAM-10 a 15/20/21/29; administrador global sin membresía ficticia. Depende T013.
+- [ ] T016 [US3] Implementar application/autorizacion.py conforme a shared/contratos/autorizacion.py; resolver permisos de recogida/recepción solo tras T003. Depende T015/T003.
+- [ ] T017 [US3] Conectar obtener_actor y autorizacion desde src/rescate/identity_access/composicion.py, sin editar main/shared; modo real rechaza identidad X-Actor-*. Probar DON/RES con IAM real. Depende T009/T014/T016.
+
+## Phase 6: Polish
+
+- [ ] T018 Crear skills/spec-to-tests con instrucciones, evidencia y cobertura real de etiquetas MVP; pytest-bdd por cambio explícito de dependencias. No equiparar cinco RF cubiertos con 35 escenarios ejecutados.
+- [ ] T019 Ejecutar Ruff check/format, pytest y guard; actualizar bitácora y registrar errores reales detectados en skills/revision-humana.md. Medir NFR solo con método y entorno de E1.
+- [ ] T020 Ejecutar quickstart.md con PostgreSQL y revisar el PR con Kelly, sin afirmar pruebas pendientes como aprobadas.
+
+## Dependencies & Execution Order
+
+T001 → T004/T005 → US1; T002 → US2; US2 más T003 → US3. El acuerdo de suspensión no bloquea la primera iteración de registro y sesiones. Pruebas T006 y documentación T011 pueden prepararse separadamente; no se delega trabajo en este incremento. Cada historia entrega un commit coherente con su evidencia y pruebas, seguido de integración.
+
+## Implementation Strategy
+
+Primero registro/sesiones, luego expedientes, después autorización integrada y Skill. Nunca activar una autorización real incompleta que conceda permisos por defecto. Los datos sintéticos no sustituyen el mecanismo operativo administrativo ni resuelven normas pendientes.

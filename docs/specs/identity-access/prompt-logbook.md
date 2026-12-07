@@ -102,3 +102,13 @@
 - **Artefactos:** plan/research/data-model/contracts/quickstart/secuencia de specs/001-identity-access y ADR-006 propuesta.
 - **Verificación:** setup-plan.sh ejecutado con el resolvedor del proyecto; rama Git real comprobada (feature/identity-access-e2, aunque el script informa el nombre de carpeta 001-identity-access). Revisión documental y git diff --check. No se ejecutaron pruebas de aplicación ni render del diagrama.
 - **Límites:** aclaraciones, investigación externa de bibliotecas, OpenAPI completo y tasks/analyze pendientes; sin implementación y sin afirmar métricas o revisión humana independientes.
+
+## PL-IAM-09 — Contratos y tareas dependientes
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt:** [literal, reformulación y resultados](./prompts/PL-IAM-09.md).
+- **Técnica:** contraste código/spec y descomposición por dependencias.
+- **Hallazgo:** fake bloquea operaciones existentes con organización no verificada; RES delega, pero esto no prueba una política acordada. Mantener aclaración.
+- **Artefactos:** OpenAPI inicial de cuenta/sesiones y tasks.md con 20 tareas; ninguna implementación completada.
+- **Verificación:** setup-tasks y check-prerequisites ejecutados; auditor E1 0 errores/0 avisos; diff sin errores. OpenAPI requiere validador especializado, aún no ejecutado.
+- **Límites:** investigación criptográfica y aclaraciones pendientes; no completar ficticiamente fases Spec Kit ni declarar producto probado.
