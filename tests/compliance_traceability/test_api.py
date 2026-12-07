@@ -20,31 +20,44 @@ def actor(perfil, organizacion):
 @pytest.fixture
 def app_cum(cfg):
     deps = construir(cfg)
-    deps.inventario.agregar_lote("lote-1", 40, donante_id="panaderia", unidad="pan")
     with TestClient(create_app(cfg, deps)) as cliente:
         yield cliente, deps
 
 
-def reservar(cliente, deps):
+@pytest.fixture
+def lote_id(app_cum, publicar_lote):
+    """Lote publicado por la API de DON (inventario real; T024 de DON)."""
+    cliente, _ = app_cum
+    return publicar_lote(cliente, "40", donante="panaderia").lote_id
+
+
+def reservar(cliente, deps, lote_id):
     creada = cliente.post(
         "/reservas",
         headers={**actor("RECEPTORA", "fundacion"), "Idempotency-Key": "k-1"},
-        json={"loteId": "lote-1", "cantidad": "6"},
+        json={"loteId": lote_id, "cantidad": "6"},
     )
     assert creada.status_code == 201, creada.text
     deps.publicador.publicar_pendientes()  # el outbox entrega los eventos a CUM
     return creada.json()["reservaId"]
 
 
-def test_expediente_de_punta_a_punta_desde_una_reserva(app_cum):
+def test_expediente_de_punta_a_punta_desde_una_reserva(app_cum, lote_id):
     cliente, deps = app_cum
-    reserva_id = reservar(cliente, deps)
-    r = cliente.get("/auditoria/expedientes/lote-1", headers=actor("ADMINISTRADOR", "plataforma"))
+    reserva_id = reservar(cliente, deps, lote_id)
+    r = cliente.get(
+        f"/auditoria/expedientes/{lote_id}", headers=actor("ADMINISTRADOR", "plataforma")
+    )
     assert r.status_code == 200, r.text
     cuerpo = r.json()
-    assert [x["tipo"] for x in cuerpo["registros"]] == ["InventarioComprometido", "ReservaCreada"]
-    assert cuerpo["integridad"] == {"integra": True, "primerRegistroRoto": None, "verificados": 2}
-    assert cuerpo["registros"][1]["agregadoId"] == reserva_id
+    # LotePublicado viene de publicar el lote por la API de DON.
+    assert [x["tipo"] for x in cuerpo["registros"]] == [
+        "LotePublicado",
+        "InventarioComprometido",
+        "ReservaCreada",
+    ]
+    assert cuerpo["integridad"] == {"integra": True, "primerRegistroRoto": None, "verificados": 3}
+    assert cuerpo["registros"][2]["agregadoId"] == reserva_id
     # la receptora titular ve su reserva; el código de recogida nunca aparece
     propia = cliente.get(
         f"/auditoria/expedientes/{reserva_id}", headers=actor("RECEPTORA", "fundacion")
@@ -53,10 +66,10 @@ def test_expediente_de_punta_a_punta_desde_una_reserva(app_cum):
     assert "codigo" not in str(propia.json())
 
 
-def test_expediente_ajeno_403_y_sin_registros_404(app_cum):
+def test_expediente_ajeno_403_y_sin_registros_404(app_cum, lote_id):
     cliente, deps = app_cum
-    reservar(cliente, deps)
-    ajena = cliente.get("/auditoria/expedientes/lote-1", headers=actor("RECEPTORA", "otra"))
+    reservar(cliente, deps, lote_id)
+    ajena = cliente.get(f"/auditoria/expedientes/{lote_id}", headers=actor("RECEPTORA", "otra"))
     assert ajena.status_code == 403
     assert ajena.json()["codigo"] == "no_participante" and ajena.json()["requestId"]
     vacio = cliente.get("/auditoria/expedientes/nada", headers=actor("ADMINISTRADOR", "plataforma"))
