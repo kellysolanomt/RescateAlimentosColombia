@@ -7,7 +7,7 @@ Implementar cinco RF MVP desde E1, sin importar contextos ajenos. Diseño prelim
 
 ## Technical Context
 - Language/Version: Python 3.12, conforme a pyproject.toml.
-- Primary Dependencies: FastAPI, SQLAlchemy y psycopg existentes; hash y JWT por evaluar con documentación primaria antes del código.
+- Primary Dependencies: FastAPI, SQLAlchemy y psycopg existentes; pwdlib/Argon2 y PyJWT verificados para el primer incremento en research.md.
 - Storage: PostgreSQL, esquema iam; memoria solo para pruebas.
 - Testing: pytest; pytest-bdd necesita dependencia revisada. PostgreSQL con marca integracion.
 - Target Platform: Docker Compose del proyecto.
@@ -19,7 +19,7 @@ Implementar cinco RF MVP desde E1, sin importar contextos ajenos. Diseño prelim
 ## Constitution Check
 I: spec previa al código; clarify pendiente y después tasks/analyze. II: domain puro, application con puertos, adaptadores HTTP/SQL/seguridad. III: solo tablas iam, sin joins ni FK cruzadas. IV: preservar PuertoAutorizacion y eventos, conectar por composicion.py. V: IAM no aprueba con IA. VI: Ruff/pytest/guard y pruebas SQL planificados, no ejecutados aquí. VII: registro PL-IAM-08 sin inventar revisión humana.
 
-Gate posterior: condicionado a aclaraciones y elección verificable de bibliotecas. Este diseño no declara completadas las fases de Spec Kit.
+Gate posterior: bibliotecas resueltas para cuenta/sesiones. El resto sigue condicionado a aclaraciones. Este diseño no declara completadas todas las fases de Spec Kit.
 
 ## Project Structure
 Documentación: research.md, data-model.md, contracts/http.md, quickstart.md, verification-sequence.mmd y ADR-006 propuesta. Código previsto: src/rescate/identity_access con domain, application, adapters/api, adapters/persistence, adapters/security y composicion.py. Pruebas propias en tests/identity_access. tasks.md se genera después de aclarar los caminos afectados.

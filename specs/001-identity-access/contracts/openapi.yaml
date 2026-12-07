@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: IAM - primer incremento E2
   version: 0.1.0
-  description: Contrato propuesto de cuenta y sesiones; no acredita endpoints implementados. Organizaciones y decisiones administrativas se especifican en http.md y requieren ampliar este contrato antes de implementarlas.
+  description: Contrato inicial de cuenta y sesiones implementado en el primer incremento E2. Organizaciones y decisiones administrativas se especifican en http.md y requieren ampliar este contrato antes de implementarlas.
 servers:
   - url: /iam
 paths:

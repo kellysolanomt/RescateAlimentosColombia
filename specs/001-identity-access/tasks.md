@@ -1,27 +1,27 @@
 # Tasks: IAM E2
 
-Estado: plan de ejecución, ninguna tarea de implementación completada. Cada ruta se refiere a la raíz del repositorio.
+Estado: cuenta/sesiones implementadas y validadas. Marcadas solo las tareas terminadas de ese incremento; el resto permanece pendiente. Cada ruta se refiere a la raíz del repositorio.
 
 ## Phase 1: Setup
 
-- [ ] T001 Verificar bibliotecas y parámetros de credenciales/sesión desde documentación primaria y completar specs/001-identity-access/research.md y docs/architecture/adr/ADR-006.md antes del código.
+- [x] T001 Verificar bibliotecas y parámetros de credenciales/sesión desde documentación primaria y completar specs/001-identity-access/research.md y docs/architecture/adr/ADR-006.md antes del código.
 - [ ] T002 Resolver la política administrativa de representantes y bootstrap en specs/001-identity-access/clarifications.md; bloquear solo los caminos afectados mientras no haya acuerdo.
 - [ ] T003 Acordar con DON/RES continuidad bajo suspensión y serialización en specs/001-identity-access/clarifications.md; no cambiar shared unilateralmente.
 
 ## Phase 2: Foundational
 
-- [ ] T004 Definir puertos de repositorio, reloj, hash y sesión en src/rescate/identity_access/application/puertos.py; sin frameworks. Depende T001.
-- [ ] T005 Preparar migraciones en src/rescate/identity_access/adapters/persistence/migraciones/001_identidad.sql: usuarios.correo_normalizado UNIQUE, usuarios.administrador_global no autorregistrable; sesiones.usuario_id FK local y creada_en/expira_en/revocada_en UTC según data-model.md, tablas usuarios/sesiones. Depende T004.
+- [x] T004 Definir puertos de repositorio, reloj, hash y sesión en src/rescate/identity_access/application/puertos.py; sin frameworks. Depende T001.
+- [x] T005 Preparar migraciones en src/rescate/identity_access/adapters/persistence/migraciones/001_identidad.sql: usuarios.correo_normalizado UNIQUE, usuarios.administrador_global no autorregistrable; sesiones.usuario_id FK local y creada_en/expira_en/revocada_en UTC según data-model.md, tablas usuarios/sesiones. Depende T004.
 
 ## Phase 3: US1 - Registro y sesión
 
 Prueba independiente: cuenta, inicio, límite exacto y cierre sin DON/RES/CUM.
 
-- [ ] T006 [US1] Crear pruebas primero en tests/identity_access/test_registro_sesiones.py: ESC-IAM-02/03/05 a 09; comprobar fallos antes de implementar.
-- [ ] T007 [US1] Implementar cuenta y sesión en src/rescate/identity_access/domain/identidad.py y application/identidad.py conforme a data-model.md: correo normalizado, usuario activo, rol no editable, expiración absoluta y revocación. Depende T004/T006.
-- [ ] T008 [US1] Implementar adaptadores de credenciales y persistencia en src/rescate/identity_access/adapters/security/ y adapters/persistence/; ningún secreto en logs/eventos/respuestas. Depende T001/T005/T007.
-- [ ] T009 [US1] Exponer registro/inicio/cierre en src/rescate/identity_access/adapters/api.py conforme a contracts/openapi.yaml, con cuerpo de error compartido y validación estricta de campos. Depende T008.
-- [ ] T010 [US1] Probar PostgreSQL real en tests/identity_access/test_integracion_sesiones.py: duplicado concurrente, hash persistido sin contraseña y revocación tras recargar repositorio. Depende T009.
+- [x] T006 [US1] Crear pruebas primero en tests/identity_access/test_registro_sesiones.py: ESC-IAM-02/03/05 a 09; comprobar fallos antes de implementar.
+- [x] T007 [US1] Implementar cuenta y sesión en src/rescate/identity_access/domain/identidad.py y application/identidad.py conforme a data-model.md: correo normalizado, usuario activo, rol no editable, expiración absoluta y revocación. Depende T004/T006.
+- [x] T008 [US1] Implementar adaptadores de credenciales y persistencia en src/rescate/identity_access/adapters/security/ y adapters/persistence/; ningún secreto en logs/eventos/respuestas. Depende T001/T005/T007.
+- [x] T009 [US1] Exponer registro/inicio/cierre en src/rescate/identity_access/adapters/api.py conforme a contracts/openapi.yaml, con cuerpo de error compartido y validación estricta de campos. Depende T008.
+- [x] T010 [US1] Probar PostgreSQL real en tests/identity_access/test_integracion_sesiones.py: duplicado concurrente, hash persistido sin contraseña y revocación tras recargar repositorio. Depende T009.
 
 ## Phase 4: US2 - Organizaciones y decisiones
 

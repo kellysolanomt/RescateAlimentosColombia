@@ -112,3 +112,14 @@
 - **Artefactos:** OpenAPI inicial de cuenta/sesiones y tasks.md con 20 tareas; ninguna implementación completada.
 - **Verificación:** setup-tasks y check-prerequisites ejecutados; auditor E1 0 errores/0 avisos; diff sin errores. OpenAPI requiere validador especializado, aún no ejecutado.
 - **Límites:** investigación criptográfica y aclaraciones pendientes; no completar ficticiamente fases Spec Kit ni declarar producto probado.
+
+## PL-IAM-10 — Primer incremento ejecutable de cuenta y sesiones
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt y refinamiento:** [solicitud literal, reformulación y ajuste de entorno](./prompts/PL-IAM-10.md).
+- **Técnica:** fuentes primarias, pruebas de efectos previas al módulo y validación con persistencia real.
+- **Entradas:** RF-IAM-01/02, contrato OpenAPI inicial, tareas T001/T004 a T010, puertos/UoW reales del repositorio.
+- **Resultado:** registro, inicio/cierre, hash Argon2, JWT con sesión persistida revocable, duplicado concurrente y límite exacto; composición conserva fail-closed para autorización organizacional pendiente.
+- **Verificación:** suite completa en Linux con PostgreSQL 16: 81 passed sin skips; Ruff/formato correctos; guard 0 violaciones/2 avisos conocidos; RTM 0 errores/0 avisos; OpenAPI válido. Evidencia y límites en validacion-e2.md.
+- **Fallos de entorno:** Control de aplicaciones bloquea extensiones Windows; se usó Docker y TLS con raíces públicas, sin desactivar seguridad. No se atribuyen estos fallos a revisión humana de código.
+- **Límites:** registro de organizaciones, autorización real, Skill/pytest-bdd y NFR siguen pendientes. No hay aprobación de PR ni revisión humana independiente de este incremento.

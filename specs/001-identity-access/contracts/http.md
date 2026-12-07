@@ -1,6 +1,6 @@
 # Contrato HTTP IAM — propuesta
 
-Prefijo /iam. No implementado ni validado como OpenAPI: la tabla es diseño inicial; falta el OpenAPI con esquemas antes de integrar.
+Prefijo /iam. Registro/inicio/cierre implementados y su OpenAPI inicial validado; el resto de la tabla sigue siendo diseño pendiente de ampliar en OpenAPI antes de integrar.
 
 | Método/ruta | Entrada y acceso | Respuesta | Fuente |
 |---|---|---|---|
