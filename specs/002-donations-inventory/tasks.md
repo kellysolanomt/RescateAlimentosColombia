@@ -30,7 +30,8 @@ de otro dueño va como **tarea de coordinación** (sin código en esta rama), co
 que definió el plan (research R7).
 
 **Organización:** por historia de usuario, en el orden de construcción del plan. Hay dos puntos de
-parada; US4 y US6 (P3) se pueden omitir sin romper nada de lo anterior.
+parada. US4 (P3) va antes del punto de parada 2 porque RF-DON-11 es `MVP`; US6 (P3) se puede omitir
+sin romper nada de lo anterior.
 
 ## Formato: `[ID] [P?] [Historia] Descripción`
 
@@ -70,7 +71,7 @@ construcción», fase 1).
 - [ ] T007 [P] Crear `src/rescate/donations_inventory/domain/categorias.py`: dataclass congelada `Categoria(codigo, nombre, requiere_cadena_frio)` y la constante CAT-01..CAT-06 con los nombres de `docs/specs/donations-inventory/domain.md` §3.3 (data-model.md → `Categoria.codigo`, `Categoria.nombre`, `Categoria.requiereCadenaFrio`).
 - [ ] T008 [P] Crear `src/rescate/donations_inventory/domain/errores.py`: `ClaveIdempotenciaReutilizada(Conflicto)` con código `clave_idempotencia_reutilizada` (sustituto local del PR-1, research R7), con un comentario que diga que se borra al fusionarse el PR-1. Los demás errores del puerto se importan de `rescate.shared.contratos.inventario`, no se duplican.
 - [ ] T009 [P] Crear `src/rescate/donations_inventory/domain/donacion.py`: `PuntoRecogida`, municipios del piloto y `Donacion` (data-model.md → `Donacion.id`, `Donacion.donanteId`, `Donacion.puntoRecogida`, `Donacion.lotes`, `Donacion.publicadaEn`), con I-DON-1 (al menos un lote).
-- [ ] T010 Crear `src/rescate/donations_inventory/domain/lote.py` (depende de T006–T008): `Lote` y `Asignacion` con sus value objects (`Cantidad`, `FechaLimite`, `VentanaRecogida`) y los campos de data-model.md → `Lote.*` y `Asignacion.*` (en especial `Lote.unidad`, `Lote.categoria`, `Lote.tipoFecha`, `Lote.estado`, `Lote.plazoAprovechamiento`, `Lote.ventanaRecogida`, `Lote.declaracion`, `Lote.motivos`, los contadores `Lote.comprometida`/`consumida`/`noAprovechada`/`faltante`, `Lote.disponible` derivado, `Asignacion.claveIdempotencia`, `Asignacion.cantidad`, `Asignacion.estado`); `publicar(ahora)` con los motivos de research R3 y la regla de alerta de R8; `vigente`/`elegible`; `comprometer`, `liberar` y `consumir` según la tabla de transiciones. Python puro: los métodos devuelven el resultado y los datos de los eventos; las cantidades son `Decimal`.
+- [ ] T010 Crear `src/rescate/donations_inventory/domain/lote.py` (depende de T006–T008): `Lote` y `Asignacion` con sus value objects (`Cantidad`, `FechaLimite`, `VentanaRecogida`) y los campos de data-model.md → `Lote.*` y `Asignacion.*` (en especial `Lote.unidad`, `Lote.categoria`, `Lote.alimento`, `Lote.cantidadTotal`, `Lote.pesoUnitarioKg`, `Lote.fechaLimite`, `Lote.tipoFecha`, `Lote.estado`, `Lote.plazoAprovechamiento`, `Lote.ventanaRecogida`, `Lote.declaracion`, `Lote.motivos`, los contadores `Lote.comprometida`/`consumida`/`noAprovechada`/`faltante`, `Lote.disponible` derivado, `Asignacion.claveIdempotencia`, `Asignacion.cantidad`, `Asignacion.estado`); `publicar(ahora)` con los motivos de research R3 y la regla de alerta de R8; `vigente`/`elegible`; `comprometer`, `liberar` y `consumir` según la tabla de transiciones. Python puro: los métodos devuelven el resultado y los datos de los eventos; las cantidades son `Decimal`.
 - [ ] T011 [P] Escribir `src/rescate/donations_inventory/adapters/persistence/migraciones/001_don.sql` con las cinco tablas de data-model.md «Tablas»: `don.donacion`, `don.lote` (columna generada `disponible` y sus `CHECK`, índice parcial del catálogo, índice `(donante_id, creado_en)` e índice parcial de la revisión), `don.asignacion` (`UNIQUE (reserva_id, clave_idempotencia)`), `don.aviso` (`UNIQUE (lote_id, tipo)`) y `don.solicitud_publicacion`. Incluye desde ya `don.aviso` y el índice de la revisión, porque un archivo aplicado no se edita (AGENTS.md §8). Sin FK fuera de `don`.
 - [ ] T012 Crear `src/rescate/donations_inventory/application/puertos.py` (depende de T009, T010): `RepositorioLotes` (el agregado `Lote` con sus `Asignacion`: obtener, obtener para actualizar, guardar, buscar una asignación por `(reserva_id, clave)` y por id para actualizar, y listar por donante), `RepositorioDonaciones` y `RepositorioSolicitudes` para `SolicitudPublicacion`; son los tres repositorios de research R1 más la idempotencia de la publicación. Todos reciben la `uow` de quien llama y la hora `ahora` como parámetro, nunca la leen solos. `RepositorioAvisos` y la consulta de catálogo se agregan en US5 y US3.
 - [ ] T013 Implementar los puertos de T012 en `src/rescate/donations_inventory/adapters/persistence/memoria.py` sobre el `AlmacenEnMemoria` de la Fase 0: copias inmutables y `uow.al_revertir` para deshacer (como CUM). Hace pasar T004.
@@ -94,13 +95,13 @@ PostgreSQL.
 
 - [ ] T016 [P] [US1] Escribir en `tests/donations_inventory/test_inventario.py` las pruebas de `comprometer` con `UnidadDeTrabajoEnMemoria`: ESC-DON-08, 09 (dos hilos sobre el almacén en memoria), 10, 11, 12, 13 y 54; los casos borde `cantidad_invalida` (0 y negativa) y `lote_no_encontrado`; el orden de validación de contracts/puertos.md; y, en cada una, I-LOT-5 tras la operación (SC-003) y exactamente un `InventarioComprometido` o ninguno en el rechazo y el reintento (SC-002, SC-004). El conflicto de ESC-DON-13 se verifica por el código `clave_idempotencia_reutilizada`, no por la clase.
 - [ ] T017 [US1] Escribir en `tests/donations_inventory/test_inventario.py` (después de T016, mismo archivo) las pruebas de `liberar` y `consumir`: ESC-DON-14, 15 y 16 (los dos últimos con el lote no vigente por la hora y el estado guardado aún `Publicado`/`Agotado`, porque E2 no tiene `Cerrado` ni `Vencido`), 17, 18, 19, 20, 41 y 42 (falla de quien llama después de consumir: se revierte y la asignación sigue `Comprometida`, sin evento); los casos borde `asignacion_no_encontrada`, lote `Agotado` vigente que admite consumir y que al liberar vuelve a `Publicado` (T4); con SC-003 y SC-004 en cada una.
-- [ ] T018 [P] [US1] Agregar a `tests/donations_inventory/test_integracion_postgres.py` (`@pytest.mark.integracion`) la **prueba de concurrencia de `comprometer` contra PostgreSQL** (caso borde 1, SC-001, ESC-DON-09): dos hilos con conexiones reales y una barrera comprometen 30 y 20 sobre un lote de 40; resultado: una asignación, un `inventario_insuficiente`, `disponible = 10` y la suma de asignaciones `Comprometida` igual a `comprometida` (SC-003). Agregar también ESC-DON-42 con `UnidadDeTrabajoSql` (reversión real) y dos compromisos concurrentes con la misma reserva y clave (un solo `INSERT`).
+- [ ] T018 [P] [US1] Agregar a `tests/donations_inventory/test_integracion_postgres.py` (`@pytest.mark.integracion`) la **prueba de concurrencia de `comprometer` contra PostgreSQL** (caso borde 1, SC-001, ESC-DON-09): dos hilos con conexiones reales y una barrera comprometen 30 y 20 sobre un lote de 40; resultado: una asignación, un `inventario_insuficiente`, `disponible = 10` y la suma de asignaciones `Comprometida` igual a `comprometida` (SC-003). Agregar también ESC-DON-42 con `UnidadDeTrabajoSql` (reversión real) y dos compromisos concurrentes con la misma reserva y clave (un solo `INSERT`). Además: (a) después de una reversión, un reintento con la misma `(reserva, clave)` crea una sola asignación (ESC-DON-38, la parte automatizable del caso borde «caída de PostgreSQL»); (b) dos compromisos concurrentes sobre lotes distintos de la misma donación terminan los dos sin esperar al otro (caso borde de `domain.md` §6).
 - [ ] T019 [P] [US1] Escribir `tests/donations_inventory/test_res_con_inventario_real.py` (**SC-005**): construir `deps` con `construir(cfg)` y `create_app(cfg, deps)`, de modo que `proveer` de DON ponga `ServicioInventario` en `deps.inventario`; sembrar un lote `Publicado` con los repositorios de DON; y recorrer por HTTP los flujos que hoy prueba `tests/reservations_logistics/test_composicion.py` (reserva, reintento con la misma clave, recogida con faltante, confirmación de recepción, reversión cuando falla el *outbox*) más cancelación y expiración, comprobando los contadores del lote en DON y el 409 `inventario_insuficiente`. Una variante `@pytest.mark.integracion` hace lo mismo con PostgreSQL. No se edita ningún archivo de RES.
 - [ ] T020 [P] [US1] Escribir `tests/donations_inventory/test_composicion.py`: tras `create_app`, `deps.inventario` es un `ServicioInventario`; sin `DATABASE_URL` usa los repositorios en memoria y con motor, los SQL; en `entorno="local"` sin base existe `lote-demo-1` (40, publicado) y en `entorno="pruebas"`, no.
 
 ### Implementación de la historia 1
 
-- [ ] T021 [US1] Crear `src/rescate/donations_inventory/application/inventario.py` con `ServicioInventario`, que implementa `GestionInventario` de `rescate.shared.contratos.inventario` sin cambiar su firma: recibe la `uow` de RES, toma `ahora` de `deps.reloj` una vez por operación, sigue el orden de validación de research R2 y contracts/puertos.md, usa la idempotencia de data-model.md → `Asignacion.claveIdempotencia` (acotada a la reserva) y `Asignacion.cantidad`, actualiza data-model.md → `Lote.comprometida`, `Lote.consumida`, `Lote.noAprovechada`, `Lote.faltante` y `Lote.estado`, y registra `InventarioComprometido`, `InventarioLiberado` e `InventarioConsumido` con `uow.registrar_evento` y los campos de contracts/eventos.md (incluido `donanteId`). Logs de research R9 con datos en `extra`. Hace pasar T016–T018.
+- [ ] T021 [US1] Crear `src/rescate/donations_inventory/application/inventario.py` con `ServicioInventario`, que implementa `GestionInventario` de `rescate.shared.contratos.inventario` sin cambiar su firma: recibe la `uow` de RES, toma `ahora` de `deps.reloj` una vez por operación, sigue el orden de validación de research R2 y contracts/puertos.md, usa la idempotencia de data-model.md → `Asignacion.claveIdempotencia` (acotada a la reserva) y `Asignacion.cantidad`, data-model.md → `Asignacion.cantidadEntregada` y `Asignacion.cantidadFaltante` (solo al consumir) y `Asignacion.volvioAlDisponible` (solo al liberar), actualiza data-model.md → `Lote.comprometida`, `Lote.consumida`, `Lote.noAprovechada`, `Lote.faltante` y `Lote.estado`, y registra `InventarioComprometido`, `InventarioLiberado` e `InventarioConsumido` con `uow.registrar_evento` y los campos de contracts/eventos.md (incluido `donanteId`). Logs de research R9 con datos en `extra`. Hace pasar T016–T018.
 - [ ] T022 [US1] Crear `src/rescate/donations_inventory/composicion.py` con `proveer(deps)`: elige repositorios SQL si `deps.motor` no es `None` y en memoria si no; reemplaza `deps.inventario` por `ServicioInventario`; y en `entorno == "local"` sin base siembra `lote-demo-1` (research R1). `registrar(app, deps)` queda sin rutas hasta US2. Hace pasar T019 y T020.
 - [ ] T023 [US1] **Coordinación con Jose (sin código en esta rama) — PR-1 a `shared/`** (research R7): Jose revisa un PR aparte que agrega `ClaveIdempotenciaReutilizada` a `src/rescate/shared/contratos/inventario.py`, hace que `InventarioFake.comprometer` en `src/rescate/shared/fakes.py` la lance con la misma reserva y clave pero otro lote u otra cantidad, agrega su prueba en `tests/shared/test_fakes_contratos.py` y la fila en `docs/architecture/contratos-frontera.md` §2. Mientras no se fusione rige el sustituto de T008. Al fusionarse: importar la clase de `shared` en `src/rescate/donations_inventory/application/inventario.py` y borrar la local de `src/rescate/donations_inventory/domain/errores.py`. En el mismo mensaje, avisar a Jose la decisión de I-LOT-4 (P-DON-05, punto 2).
 - [ ] T024 [US1] **Coordinación con Jose (sin código en esta rama) — siembra de las pruebas de RES**: `tests/reservations_logistics/test_composicion.py` siembra lotes con la API propia del *fake* (`deps.inventario.agregar_lote(...)` antes de `create_app` y `deps.inventario.lotes[...]` después). En cuanto exista `proveer` de DON (T022), `create_app` reemplaza el *fake* y esas pruebas dejan de encontrar el lote. Confirmarlo con `uv run pytest tests/reservations_logistics`. `[PENDIENTE: Kelly y Jose]` decidir cómo siembran esas pruebas con el adaptador real (p. ej. publicar por `POST /donaciones` o sembrar por los repositorios de DON); el código de producción de RES no cambia en ninguna opción (SC-005). Es Jose quien edita su carpeta; DON no fusiona a `develop` hasta resolverlo.
@@ -126,7 +127,7 @@ PostgreSQL.
 
 ### Implementación de la historia 2
 
-- [ ] T029 [US2] Crear `src/rescate/donations_inventory/application/publicacion.py` con `ServicioPublicacion`: `autorizar(actor, PUBLICAR).exigir()` para toda la donación (FR-002); idempotencia con la huella SHA-256 del cuerpo canónico (data-model.md → `SolicitudPublicacion.huella`, `SolicitudPublicacion.clave`, `SolicitudPublicacion.organizacionId`); crea la `Donacion` (data-model.md → `Donacion.puntoRecogida`, `Donacion.lotes`, `Donacion.publicadaEn`) y evalúa cada `Lote` por separado; registra un `LotePublicado` por lote `Publicado`, todo en una unidad de trabajo; no llama a CUM (FR-003). Devuelve `alertaVencimiento = False` hasta US5. Hace pasar T026.
+- [ ] T029 [US2] Crear `src/rescate/donations_inventory/application/publicacion.py` con `ServicioPublicacion`: `autorizar(actor, PUBLICAR).exigir()` para toda la donación (FR-002); idempotencia con la huella SHA-256 del cuerpo canónico (data-model.md → `SolicitudPublicacion.huella`, `SolicitudPublicacion.clave`, `SolicitudPublicacion.organizacionId`); crea la `Donacion` (data-model.md → `Donacion.puntoRecogida`, `Donacion.lotes`, `Donacion.publicadaEn`) y evalúa cada `Lote` por separado, con data-model.md → `Lote.publicadoEn` (nulo en los lotes que quedan en `Borrador`); registra un `LotePublicado` por lote `Publicado`, todo en una unidad de trabajo; no llama a CUM (FR-003). Devuelve `alertaVencimiento = False` hasta US5. Hace pasar T026.
 - [ ] T030 [US2] Crear `src/rescate/donations_inventory/application/consultas.py` con `ServicioLotesDonante` (FR-019): solo perfil `DONANTE` y `donanteId = actor.organizacion_id`, todos los estados, orden por `creadoEn` descendente, `vigente` calculado con `deps.reloj`. Hace pasar T027.
 - [ ] T031 [US2] Crear `src/rescate/donations_inventory/adapters/api.py` con el router: modelos Pydantic de contracts/api.md (Decimal como texto), `POST /donaciones` (`publicarDonacion`, 201/200 según sea nuevo o reintento) y `GET /lotes/propios` (`consultarLotesPropios`); las validaciones de forma dan 422 para toda la donación (research R3).
 - [ ] T032 [US2] En `src/rescate/donations_inventory/composicion.py`, hacer que `registrar(app, deps)` monte el router de T031. Hace pasar T028.
@@ -195,25 +196,25 @@ donante y del administrador y los eventos, sin correo.
 
 ---
 
-## 🛑 PUNTO DE PARADA 2 — Catálogo y alertas al publicar
-
-- [ ] T054 Verificación de `AGENTS.md` §8 («Antes de un PR»), sin errores: `uv run ruff check src tests`, `uv run ruff format --check src tests`, `uv run pytest` y `python skills/hexagonal-guard/scripts/hexagonal_guard.py` con **0 violaciones** (avisos revisados a mano). Con `DATABASE_URL`, además `uv run pytest -m integracion tests/donations_inventory`.
-- [ ] T055 Recorrer `specs/002-donations-inventory/quickstart.md` §2, pasos 4 y 6, y anotar lo observado para la bitácora.
-
----
-
-## Fase 7: Historia 4 — CUM consulta las categorías admitidas (Prioridad: P3, omitible)
+## Fase 7: Historia 4 — CUM consulta las categorías admitidas (Prioridad: P3, incluida antes del punto de parada 2 porque RF-DON-11 es `MVP`)
 
 **Objetivo**: el puerto `CatalogoCategorias` en `deps.extras["catalogo_categorias"]` (FR-013).
-Si se omite, nada de lo anterior cambia.
+No usa base de datos ni depende de US3 ni de US5.
 
 **Prueba independiente**: consultar las categorías y comprobar CAT-01..CAT-06 con nombre y sin
 cadena de frío.
 
-- [ ] T056 [P] [US4] Escribir `tests/donations_inventory/test_categorias.py`: ESC-DON-52 a través de `deps.extras["catalogo_categorias"].listar()` tras `create_app`, sin unidad de trabajo ni base.
-- [ ] T057 [US4] En `src/rescate/donations_inventory/composicion.py`, hacer que `proveer(deps)` publique en `deps.extras["catalogo_categorias"]` un objeto con `listar()` sobre la constante de `src/rescate/donations_inventory/domain/categorias.py` (contracts/puertos.md; data-model.md → `Categoria.*`). Hace pasar T056.
-- [ ] T058 [US4] **Coordinación con David (sin código en esta rama) — PR-2 a `shared/`** (research R7): David revisa un PR aparte que crea `src/rescate/shared/contratos/categorias.py` con `Categoria` y el `Protocol` `CatalogoCategorias`, y la fila en `docs/architecture/contratos-frontera.md`. Mientras tanto rige el sustituto de T057 (`deps.extras` sin tipo compartido). Al fusionarse, `src/rescate/donations_inventory/domain/categorias.py` usa el tipo de `shared`. David decide si CUM lo usa y si toma el `donanteId` de los eventos de inventario.
-- [ ] T059 [US4] Agregar `US4` a `HISTORIAS_IMPLEMENTADAS` en `tests/donations_inventory/test_trazabilidad.py` y ejecutar `uv run pytest tests/donations_inventory`.
+- [ ] T054 [P] [US4] Escribir `tests/donations_inventory/test_categorias.py`: ESC-DON-52 a través de `deps.extras["catalogo_categorias"].listar()` tras `create_app`, sin unidad de trabajo ni base.
+- [ ] T055 [US4] En `src/rescate/donations_inventory/composicion.py`, hacer que `proveer(deps)` publique en `deps.extras["catalogo_categorias"]` un objeto con `listar()` sobre la constante de `src/rescate/donations_inventory/domain/categorias.py` (contracts/puertos.md; data-model.md → `Categoria.*`). Hace pasar T054.
+- [ ] T056 [US4] **Coordinación con David (sin código en esta rama) — PR-2 a `shared/`** (research R7): David revisa un PR aparte que crea `src/rescate/shared/contratos/categorias.py` con `Categoria` y el `Protocol` `CatalogoCategorias`, y la fila en `docs/architecture/contratos-frontera.md`. Mientras tanto rige el sustituto de T055 (`deps.extras` sin tipo compartido). Al fusionarse, `src/rescate/donations_inventory/domain/categorias.py` usa el tipo de `shared`. David decide si CUM lo usa y si toma el `donanteId` de los eventos de inventario.
+- [ ] T057 [US4] Agregar `US4` a `HISTORIAS_IMPLEMENTADAS` en `tests/donations_inventory/test_trazabilidad.py` y ejecutar `uv run pytest tests/donations_inventory`.
+
+---
+
+## 🛑 PUNTO DE PARADA 2 — Catálogo, alertas al publicar y categorías
+
+- [ ] T058 Verificación de `AGENTS.md` §8 («Antes de un PR»), sin errores: `uv run ruff check src tests`, `uv run ruff format --check src tests`, `uv run pytest` y `python skills/hexagonal-guard/scripts/hexagonal_guard.py` con **0 violaciones** (avisos revisados a mano). Con `DATABASE_URL`, además `uv run pytest -m integracion tests/donations_inventory`.
+- [ ] T059 Recorrer `specs/002-donations-inventory/quickstart.md` §2, pasos 4 y 6, y anotar lo observado para la bitácora.
 
 ---
 
@@ -238,7 +239,7 @@ contar avisos y eventos.
 - [ ] T064 [P] [US6] Implementar T062 en `src/rescate/donations_inventory/adapters/persistence/sql.py` con `FOR UPDATE SKIP LOCKED`, el índice parcial de la revisión y `UPDATE … WHERE id = :id AND NOT alertado` (research R5).
 - [ ] T065 [US6] Crear `src/rescate/donations_inventory/application/revision_alertas.py` con `RevisionAlertas.ejecutar(ahora)`: una unidad de trabajo por lote, aviso y `AlertaVencimientoEmitida` (`alertaVencimiento` o `recordatorioFinal`) en la misma transacción, logs `don_revision_alertas` y `don_revision_alertas_fallo` (research R9). Hace pasar T060 y T061.
 - [ ] T066 [US6] Crear `src/rescate/donations_inventory/revision_alertas.py` con el `__main__` para ejecutar la revisión a mano (`uv run python -m rescate.donations_inventory.revision_alertas`; quickstart §4).
-- [ ] T067 [US6] En `src/rescate/donations_inventory/composicion.py`, hacer que `registrar` asigne `router.lifespan_context` con la tarea horaria (al arrancar y cada 3600 s, `run_in_threadpool`, excepciones al log), con el mismo patrón que `src/rescate/reservations_logistics/composicion.py`, y comprobar que las pruebas con `TestClient` no quedan esperando la tarea.
+- [ ] T067 [US6] En `src/rescate/donations_inventory/composicion.py`, hacer que `registrar` asigne `router.lifespan_context` con la tarea horaria (al arrancar y cada 3600 s, `run_in_threadpool`, excepciones al log), con el mismo patrón que `src/rescate/reservations_logistics/composicion.py`. La tarea no arranca cuando `deps.configuracion.entorno == "pruebas"`, para que las pruebas HTTP no reciban avisos de la revisión (decisión de DON: RES sí la arranca en pruebas); `RevisionAlertas` se prueba llamando a `ejecutar(ahora)` directamente (T060).
 - [ ] T068 [US6] Agregar `US6` a `HISTORIAS_IMPLEMENTADAS` en `tests/donations_inventory/test_trazabilidad.py` y ejecutar `uv run pytest tests/donations_inventory`.
 
 ---
@@ -264,11 +265,12 @@ contar avisos y eventos.
 - **US3 (fase 5)**: depende de US2 (lotes publicados, router). **US5 (fase 6)**: depende de US2
   (publicación). US3 y US5 son independientes entre sí, salvo que editan los mismos archivos
   (`puertos.py`, `memoria.py`, `sql.py`, `consultas.py`, `api.py`), así que van una después de otra.
-- **Punto de parada 2**: requiere US3 y US5.
-- **US4 (fase 7)**: depende solo de la base; puede hacerse en cualquier momento después de T022.
+- **Punto de parada 2**: requiere US3, US5 y US4.
+- **US4 (fase 7)**: depende solo de la base; puede hacerse en cualquier momento después de T022, pero
+  debe estar antes del punto de parada 2 (RF-DON-11 es `MVP`).
 - **US6 (fase 8)**: depende de US5.
 - **Cierre (fase 9)**: después de la última historia que se haga.
-- **Coordinación**: T023 (PR-1) puede abrirse en cuanto exista T008; T058 (PR-2), en cuanto exista
+- **Coordinación**: T023 (PR-1) puede abrirse en cuanto exista T008; T056 (PR-2), en cuanto exista
   T007. Ninguna bloquea a DON; T024 bloquea solo la fusión a `develop` (T036).
 
 ### Dentro de cada historia
@@ -318,8 +320,8 @@ Tarea: "T028 HTTP de publicación y mis lotes en tests/donations_inventory/test_
 ### Entrega incremental
 
 1. Punto de parada 1 → integración con RES en `develop`.
-2. US3 + US5 → punto de parada 2.
-3. US4 y US6 si alcanza el tiempo; si no, quedan pendientes en el quickstart y no se toca lo
+2. US3 + US5 + US4 → punto de parada 2.
+3. US6 si alcanza el tiempo; si no, quedan pendientes en el quickstart y no se toca lo
    anterior.
 
 ### Notas

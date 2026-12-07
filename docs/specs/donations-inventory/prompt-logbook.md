@@ -656,3 +656,38 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - ESC-DON-15 y 16 hablan de lotes `Cerrado` y `Vencido`, que E2 no tiene; las tareas los prueban con el lote no vigente por la hora, como dicen la spec (Supuestos) y data-model.md.
 - **Resultado válido y cómo se verificó:** las 72 líneas cumplen el formato `- [ ] T### [P?] [US?] descripción con ruta`; las tareas de historia llevan su etiqueta y las de preparación, base, paradas y cierre no. Cada campo con regla de `data-model.md` se cita como `Entidad.campo` en al menos una tarea. Ninguna tarea de código cae fuera de `src/rescate/donations_inventory/` o `tests/donations_inventory/`. No hay `.specify/extensions.yml`, así que no hubo *hooks*. No se escribió código.
 - **Artefactos afectados:** `specs/002-donations-inventory/tasks.md` y esta bitácora.
+
+## PL-DON-22 — Análisis de consistencia con `/speckit-analyze` y correcciones (Entrega 2, K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `speckit-analyze`)
+- **Objetivo:** revisar la consistencia de `spec.md`, `plan.md`, `tasks.md` y `data-model.md` contra la constitución antes de `/speckit-implement`, y corregir lo que Kelly aprobó.
+- **Técnica aplicada y por qué:** `/speckit-analyze` es de solo lectura: produjo el informe y propuso ediciones concretas, y Kelly decidió cuáles aplicar. Así las decisiones de alcance las toma la dueña del contexto y no la IA (AGENTS.md §5.3).
+- **Prompt (de Kelly, resumido):**
+  > `/speckit-analyze`. Luego: «sí» a las ediciones propuestas; «K1 la A, F1 lo consulto mañana con Jose».
+- **Respuesta obtenida:** 13 hallazgos.
+  - **CRITICAL (2), principio I de la constitución, «cada RF `MVP` tiene al menos una prueba»:**
+    - K1: RF-DON-07 es `MVP` en E1 y queda fuera de E2 sin prueba;
+    - K2: la única prueba de RF-DON-11 estaba en una historia omitible.
+  - **HIGH (3):**
+    - F1: SC-005 no se puede cumplir tal como está escrito (el hallazgo de PL-DON-21);
+    - C1 y C2: campos con regla de `data-model.md` sin cita explícita en las tareas.
+  - **MEDIUM (5):** C3 (reintento después de una reversión, ESC-DON-38), C4 (lotes distintos no se bloquean), C5 (NFR sin tarea de medición, opcional), I1 (`Cerrado`/`Vencido` en la historia 1) y U1 (tarea horaria en pruebas).
+  - **LOW (3).**
+  - Cobertura: 28 de 29 FR/SC con al menos una tarea; solo falta SC-007, que es opcional.
+- **Decisiones de Kelly y cambios aplicados:**
+  - **K1, opción A:** en `plan.md`, fila I del Constitution Check, la regla se acota al alcance del prototipo (RF-DON-01 a 06, 10 y 11). RF-DON-07 queda pendiente y documentado, sin cambiar su prioridad en E1.
+  - **K2:** US4 deja de ser omitible y pasa antes del punto de parada 2, en `tasks.md` (las tareas se renumeran: las de US4 pasan a T054–T057 y la parada 2 a T058–T059) y en `plan.md` (resumen y «Orden de construcción»). Solo US6 sigue siendo omitible.
+  - **C1 y C2:** citas explícitas en T010, T021 y T029.
+  - **C3 y C4:** se amplía T018.
+  - **I1:** historia 1, escenario 6 de `spec.md`.
+  - **U1:** T067. La tarea horaria no arranca con `entorno="pruebas"`. Es una decisión propia de DON, porque RES sí arranca la suya en pruebas.
+  - **F1, pendiente:** Kelly lo consulta con Jose el 7-dic junto con T024. Hasta entonces no cambian SC-005 de la spec, el plan ni research R6.
+- **Qué falló o quedó incompleto:**
+  - **AS. Renumeración que dañó el texto (error de la IA, detectado por la IA).** Para renumerar las tareas, el script usó `§` como marcador temporal y después lo reemplazó por `T` en todo el archivo. Así convirtió también las referencias legítimas (`AGENTS.md §8`, `domain.md §3.3`) en `T8` y `T3.3`. La IA lo vio al revisar la salida, restauró `tasks.md` desde el commit y repitió las ediciones con una renumeración que solo toca los identificadores `T` de tres dígitos. Comprobó que el archivo conserva los 13 `§` originales más el nuevo. El error no llegó a ningún commit.
+  - Al aplicar K2 apareció una inconsistencia que el informe no traía: el plan decía «las P3 son opcionales». Se corrigió en el mismo cambio.
+  - C5 (medición de NFR) y los hallazgos LOW no se aplicaron: son opcionales o de estilo.
+- **Resultado válido y cómo se verificó:**
+  - El diff de `spec.md` y `plan.md` contiene solo las líneas previstas.
+  - `tasks.md` sigue con 72 tareas con el formato correcto, y las referencias cruzadas renumeradas (por ejemplo, «Hace pasar T054» y «T056 (PR-2)») son coherentes.
+  - No se escribió código.
+- **Artefactos afectados:** `specs/002-donations-inventory/spec.md`, `plan.md`, `tasks.md` y esta bitácora.

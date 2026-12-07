@@ -50,8 +50,9 @@ PostgreSQL.
    rechaza como conflicto y el disponible no cambia (I-LOT-7). ESC-DON-54: **Cuando** se usa
    "k-01" para otra reserva, **Entonces** se crea una asignación distinta.
 6. ESC-DON-14, 15 y 16: **Dado** una asignación `Comprometida`, **Cuando** RES la libera, **Entonces**
-   vuelve al disponible si el lote es vigente (T4) o pasa a no aprovechada si el lote está
-   `Cerrado` o `Vencido` (T8, T12), y `InventarioLiberado` indica cuál de los dos ocurrió.
+   vuelve al disponible si el lote es vigente (T4) o pasa a no aprovechada si el lote ya no
+   es vigente por la hora (T8, T12; en E2 no existen los estados `Cerrado` ni `Vencido`, ver
+   Supuestos), y `InventarioLiberado` indica cuál de los dos ocurrió.
 7. ESC-DON-17 y ESC-DON-19: **Dado** una asignación ya liberada o consumida, **Cuando** se libera o
    consume de nuevo, **Entonces** se rechaza con `asignacion_no_comprometida` y no se emite un segundo
    evento.

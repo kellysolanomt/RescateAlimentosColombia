@@ -27,7 +27,8 @@ tres piezas, en orden de prioridad:
    - la revisión horaria de alertas y recordatorios como tarea del *lifespan* del router, el
      patrón que ya usa RES.
 
-   Si P3 no alcanza, se omite sin tocar P1 ni P2.
+   El puerto de categorías va antes del punto de parada 2 porque RF-DON-11 es `MVP`. Si la
+   revisión horaria no alcanza, se omite sin tocar P1 ni P2.
 
 Las decisiones están en [research.md](research.md); las entidades, en [data-model.md](data-model.md);
 la API, los eventos y los puertos, en [contracts/](contracts/). Los artefactos de arquitectura del
@@ -85,7 +86,7 @@ Verificado contra `.specify/memory/constitution.md` v1.0.0.
 
 | Principio | Cómo lo cumple el plan | Estado |
 |---|---|---|
-| I. Especificación primero y trazable | Carpeta `specs/002-donations-inventory`. La spec referencia los IDs de E1, y el cambio de I-LOT-3 (`plazo_vencido`) se llevó a `domain.md`, `requirements.md`, `scenarios.feature` (ESC-DON-53) y `traceability.csv` en este mismo cambio. Las pruebas conservan `@RF-DON` (R6). DON no tiene código previo a la spec | ✅ |
+| I. Especificación primero y trazable | Carpeta `specs/002-donations-inventory`. La spec referencia los IDs de E1, y el cambio de I-LOT-3 (`plazo_vencido`) se llevó a `domain.md`, `requirements.md`, `scenarios.feature` (ESC-DON-53) y `traceability.csv` en este mismo cambio. Las pruebas conservan `@RF-DON` (R6). DON no tiene código previo a la spec. La regla «cada RF `MVP` tiene al menos una prueba» se aplica al alcance del prototipo (`plan-entrega-2.md`, «Alcance del prototipo»): RF-DON-01 a 06, 10 y 11. RF-DON-07 (`MVP` en E1) queda fuera de E2 por la aclaración del 2026-12-06 y se documenta como pendiente en el quickstart (T070), sin prueba | ✅ |
 | II. Monolito modular hexagonal | `domain/` y `application/` en Python puro; FastAPI y SQLAlchemy solo en `adapters/`. Conexión solo por `composicion.py` (`proveer`, `registrar`). La tarea horaria usa el *lifespan* del router, sin tocar `main.py` (R5). `hexagonal-guard` antes de cada PR | ✅ |
 | III. Datos por contexto | Solo tablas `don.*`; `donante_id` y `reserva_id` son texto sin FK; las llaves foráneas son internas de `don`. Migración propia `001_don.sql` | ✅ |
 | IV. Contratos de frontera estables | `GestionInventario` se implementa sin cambiar su firma. Los dos cambios de contrato (código `clave_idempotencia_reutilizada` y puerto `CatalogoCategorias`) van por PR-1 y PR-2 a `shared/`, revisados por Jose y David, con un sustituto local mientras tanto (R7). Eventos solo del catálogo v1, en la misma transacción | ✅ |
@@ -164,7 +165,8 @@ tests/donations_inventory/
 
 ## Orden de construcción
 
-Cada fase deja el sistema funcionando; las P3 son opcionales.
+Cada fase deja el sistema funcionando. De las P3, solo la fase 7 (US6) es opcional; la fase 6 (US4)
+se hace antes del punto de parada 2 porque RF-DON-11 es `MVP`.
 
 | Fase | Historia | Entrega | Depende de |
 |---|---|---|---|
