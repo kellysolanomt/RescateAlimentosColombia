@@ -82,6 +82,18 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió describir los dos puertos en ADR-004 §3, corregir la fila del plan en el mismo PR y dejar como `[PENDIENTE]` en `contratos-frontera.md` §6 el contrato del puerto de entrada, que no existe en `shared/contratos/`.
 - **Evidencia:** PR #13, revisión de Kelly.
 - **Lección / límite de la IA:** ante dos fuentes que no coinciden (plan y código), la IA inventó una historia que las reconciliara en lugar de buscar la fuente de verdad (el dominio de E1). Hay que pedirle que cite dónde está definido cada nombre.
+### RH-CUM-04 — ADR-004 daba NFR-CUM-01 por cumplido sin haberlo medido
+
+- **Fecha / autor:** 2026-12-07 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** las consecuencias de ADR-004 (modelo de IA), con la evidencia de la implementación de CUM.
+- **Qué generó mal:** afirmó que "NFR-CUM-01 se cumple por construcción" porque el extractor corta a los 20 s y "las reglas no hacen E/S". Pasó por alto que el caso de uso también autoriza, persiste y escribe en el *outbox* contra PostgreSQL, fuera de ese límite. Además, una prueba con cliente simulado no mide latencia extremo a extremo, percentiles ni disponibilidad, y la misma ADR reconocía que la latencia en modo `IA` no se había medido.
+- **Categoría:** `otro` (evidencia sobrestimada)
+- **Cómo se detectó:** revisión cruzada de Yeiner en el PR #13.
+- **Corrección:** se pidió reemplazar la afirmación por el alcance comprobado (límite del extractor, respaldo de reglas y cortocircuito, probados con dobles) y dejar el tiempo de 21 s extremo a extremo, P95/P99 y la disponibilidad como objetivos pendientes de medición, sin cambiar los NFR ni el código.
+- **Evidencia:** PR #13, revisión de Yeiner.
+- **Lección / límite de la IA:** la IA tiende a convertir "hay un mecanismo que lo limita" en "el requisito se cumple". Un NFR solo se da por cumplido con una medición y su entorno; hasta entonces, la ADR debe decir qué está probado y qué no.
+
 ### RH-DON-01 — Rama creada con seguimiento a la rama de otro integrante
 
 - **Fecha / autor:** 2026-12-06 · Kelly
