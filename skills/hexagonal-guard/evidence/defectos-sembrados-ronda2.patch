@@ -1,0 +1,29 @@
+diff --git a/src/rescate/donations_inventory/adapters/persistence/esquemas.py b/src/rescate/donations_inventory/adapters/persistence/esquemas.py
+new file mode 100644
+index 0000000..b7c22ba
+--- /dev/null
++++ b/src/rescate/donations_inventory/adapters/persistence/esquemas.py
+@@ -0,0 +1,23 @@
++"""Defectos sembrados (ronda 2) para probar hexagonal-guard. No es código del proyecto."""
++
++from sqlalchemy import MetaData, Table, text
++
++metadata = MetaData()
++esquema = "don"
++lote_id = "lote-1"
++
++# S15: tabla declarada en el esquema de otro contexto
++ESPEJO = Table("espejo", MetaData(), schema="res")
++# S16: esquema calculado en schema=
++LOTE_CALCULADO = Table("lote", metadata, schema=esquema)
++# S17: SQL armado con f-string que interpola el esquema
++CONSULTA_DINAMICA = text(f"SELECT * FROM {esquema}.lote")
++# S18: f-string cuya parte literal ya nombra otro esquema
++CONSULTA_AJENA = text(f"SELECT * FROM res.reserva WHERE lote_id = '{lote_id}'")
++
++# C06: schema= con el esquema propio (no debe marcarse)
++LOTE = Table("lote", MetaData(), schema="don")
++# C07: f-string sin SQL (no debe marcarse)
++MENSAJE = f"Lote {lote_id} no encontrado"
++# C08: schema=None (no debe marcarse)
++SIN_ESQUEMA = Table("auxiliar", MetaData(), schema=None)

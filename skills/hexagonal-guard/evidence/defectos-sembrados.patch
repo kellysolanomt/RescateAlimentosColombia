@@ -1,0 +1,97 @@
+diff --git a/src/rescate/donations_inventory/adapters/persistence/lotes.py b/src/rescate/donations_inventory/adapters/persistence/lotes.py
+new file mode 100644
+index 0000000..a1f81bf
+--- /dev/null
++++ b/src/rescate/donations_inventory/adapters/persistence/lotes.py
+@@ -0,0 +1,12 @@
++"""Defectos sembrados para probar hexagonal-guard. No es código del proyecto."""
++
++from sqlalchemy import text
++
++# S14: consulta a la tabla de otro contexto
++CONSULTA_AJENA = text("SELECT cantidad FROM res.reserva WHERE lote_id = :id")
++# C04: alias r.id y literal 'res.reserva' sobre el esquema propio (no deben marcarse)
++CONSULTA_PROPIA = text("SELECT r.id FROM don.lote AS r WHERE r.nota = 'res.reserva'")
++
++
++def leer() -> None:
++    """C05: este docstring dice SELECT sobre res.reserva y no debe marcarse."""
+diff --git a/src/rescate/donations_inventory/adapters/persistence/migraciones/001_lotes.sql b/src/rescate/donations_inventory/adapters/persistence/migraciones/001_lotes.sql
+new file mode 100644
+index 0000000..555b1f3
+--- /dev/null
++++ b/src/rescate/donations_inventory/adapters/persistence/migraciones/001_lotes.sql
+@@ -0,0 +1,12 @@
++-- C01: este comentario menciona res.reserva y no debe marcarse.
++CREATE TABLE IF NOT EXISTS don.lote (
++    id text PRIMARY KEY,
++    reserva_id text REFERENCES res.reserva (id),
++    nota text DEFAULT 'copiado de res.reserva'
++);
++/* C02: comentario de bloque con iam.usuario */
++CREATE TABLE IF NOT EXISTS res.espejo (id text PRIMARY KEY);
++CREATE TABLE lote_sin_esquema (id text PRIMARY KEY);
++SET search_path TO don;
++CREATE INDEX IF NOT EXISTS don_lote_id ON don.lote (id);
++INSERT INTO don.lote (id) VALUES ('x') ON CONFLICT (id) DO UPDATE SET nota = 'y';
+diff --git a/src/rescate/donations_inventory/application/publicar.py b/src/rescate/donations_inventory/application/publicar.py
+new file mode 100644
+index 0000000..7607f50
+--- /dev/null
++++ b/src/rescate/donations_inventory/application/publicar.py
+@@ -0,0 +1,9 @@
++"""Defectos sembrados para probar hexagonal-guard. No es código del proyecto."""
++
++from rescate.donations_inventory.domain.validacion import Cantidad  # S03b: llega a pydantic
++from rescate.shared import uow  # S09: módulo importado como atributo; llega a sqlalchemy
++from rescate.shared.fakes import AutorizacionFalsa  # S07: fakes fuera de pruebas
++
++from ...shared import bd  # S04: import relativo a infraestructura
++
++__all__ = ["AutorizacionFalsa", "Cantidad", "bd", "uow"]
+diff --git a/src/rescate/donations_inventory/domain/lote.py b/src/rescate/donations_inventory/domain/lote.py
+new file mode 100644
+index 0000000..e6ef6e1
+--- /dev/null
++++ b/src/rescate/donations_inventory/domain/lote.py
+@@ -0,0 +1,16 @@
++"""Defectos sembrados para probar hexagonal-guard. No es código del proyecto."""
++
++from typing import TYPE_CHECKING
++
++from fastapi import HTTPException  # S01: framework en el dominio
++
++from rescate.reservations_logistics.domain import reserva  # S05: interior de otro contexto
++
++if TYPE_CHECKING:
++    from sqlalchemy import Connection  # S08: solo para tipos (aviso)
++
++
++def guardar(conexion: "Connection") -> None:
++    import sqlalchemy  # S02: import dentro de una función
++
++    raise HTTPException(500, str((sqlalchemy, reserva, conexion)))
+diff --git a/src/rescate/donations_inventory/domain/validacion.py b/src/rescate/donations_inventory/domain/validacion.py
+new file mode 100644
+index 0000000..fe9fc68
+--- /dev/null
++++ b/src/rescate/donations_inventory/domain/validacion.py
+@@ -0,0 +1,7 @@
++"""Defectos sembrados para probar hexagonal-guard. No es código del proyecto."""
++
++from pydantic import BaseModel  # S03a: framework en el dominio
++
++
++class Cantidad(BaseModel):
++    valor: int
+diff --git a/src/rescate/shared/acoplado.py b/src/rescate/shared/acoplado.py
+new file mode 100644
+index 0000000..6a4dcc1
+--- /dev/null
++++ b/src/rescate/shared/acoplado.py
+@@ -0,0 +1,5 @@
++"""Defectos sembrados para probar hexagonal-guard. No es código del proyecto."""
++
++from rescate.donations_inventory.domain import validacion  # S06: shared importa un contexto
++
++__all__ = ["validacion"]
