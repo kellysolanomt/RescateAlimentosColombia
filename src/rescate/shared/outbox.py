@@ -9,6 +9,7 @@ from typing import Protocol
 
 from sqlalchemy import Engine, text
 
+from rescate.shared.contexto import fijar_request_id, restablecer_request_id
 from rescate.shared.eventos import BusEventos, EventoDominio
 from rescate.shared.uow import AlmacenEnMemoria
 
@@ -22,6 +23,9 @@ class Publicador(Protocol):
 
 
 def _entregar(bus: BusEventos, evento: EventoDominio) -> str | None:
+    # ADR-007: el consumidor trabaja con el request_id de la petición que originó el
+    # evento, así sus logs se unen a ella aunque corran en el hilo del publicador.
+    token = fijar_request_id(evento.request_id)
     try:
         bus.despachar(evento)
         return None
@@ -30,6 +34,8 @@ def _entregar(bus: BusEventos, evento: EventoDominio) -> str | None:
             "evento_no_entregado", extra={"idEvento": evento.id_evento, "tipo": evento.tipo}
         )
         return f"{type(error).__name__}: {error}"[:500]
+    finally:
+        restablecer_request_id(token)
 
 
 class PublicadorOutboxSql:
