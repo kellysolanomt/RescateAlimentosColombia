@@ -47,7 +47,8 @@ PostgreSQL.
    sigue `Publicado`, **Cuando** RES compromete, **Entonces** se rechaza con `lote_no_elegible`.
 5. ESC-DON-12 y ESC-DON-13: **Dado** un compromiso hecho con "k-01", **Cuando** se repite igual,
    **Entonces** se devuelve la misma asignación; **Cuando** se repite con otra cantidad, **Entonces** se
-   rechaza como conflicto y el disponible no cambia (I-LOT-7).
+   rechaza como conflicto y el disponible no cambia (I-LOT-7). ESC-DON-54: **Cuando** se usa
+   "k-01" para otra reserva, **Entonces** se crea una asignación distinta.
 6. ESC-DON-14, 15 y 16: **Dado** una asignación `Comprometida`, **Cuando** RES la libera, **Entonces**
    vuelve al disponible si el lote es vigente (T4) o pasa a no aprovechada si el lote está
    `Cerrado` o `Vencido` (T8, T12), y `InventarioLiberado` indica cuál de los dos ocurrió.
@@ -214,7 +215,8 @@ contar los avisos en la bandeja y los eventos registrados.
 - Compromisos concurrentes sobre el mismo lote: se atienden uno tras otro; ninguno deja el
   disponible negativo (caso borde 1, I-LOT-5).
 - Compromisos sobre lotes distintos de la misma donación no se bloquean entre sí (`domain.md` §6).
-- Misma clave de idempotencia con otra reserva u otra cantidad: conflicto, sin mover inventario.
+- Misma clave de idempotencia y misma reserva con otro lote u otra cantidad: conflicto, sin mover
+  inventario. La misma clave con otra reserva es un compromiso distinto (ESC-DON-54).
 - Cantidad cero o negativa al comprometer, o entrega negativa al consumir: `cantidad_invalida`.
 - Lote o asignación inexistente: `lote_no_encontrado` / `asignacion_no_encontrada`.
 - Lote `Agotado` y vigente: admite consumir (RF-DON-04) y, al liberar, vuelve a `Publicado` (T4).
@@ -262,9 +264,10 @@ contar los avisos en la bandeja y los eventos registrados.
   `GestionInventario` dentro de la unidad de trabajo de quien llama, con bloqueo del lote, validando
   elegibilidad y saldo, sin ajustar la cantidad, y pasando el lote a `Agotado` si el disponible
   queda en 0.
-- **FR-007** (I-LOT-7, ESC-DON-12/13): `comprometer` DEBE ser idempotente por clave: misma clave y
-  mismo contenido (reserva, lote y cantidad) devuelve la asignación original; misma clave con otro
-  contenido DEBE rechazarse como conflicto.
+- **FR-007** (I-LOT-7, ESC-DON-12/13/54): `comprometer` DEBE ser idempotente por reserva y clave:
+  la misma clave para la misma reserva, con el mismo lote y la misma cantidad, devuelve la
+  asignación original; para la misma reserva con otro lote u otra cantidad DEBE rechazarse como
+  conflicto. La misma clave con otra reserva es un compromiso distinto.
 - **FR-008** (RF-DON-03, I-LOT-8, T4/T8/T12): `liberar` DEBE devolver la cantidad al disponible solo
   si el lote es vigente (y pasar `Agotado` → `Publicado`); si no, DEBE sumarla a la cantidad no
   aprovechada, e informar `volvioAlDisponible`.

@@ -45,8 +45,8 @@ erDiagram
     ASIGNACION {
         uuid id PK
         uuid lote_id FK
-        string reserva_id
-        string clave_idempotencia UK
+        string reserva_id "UK con clave_idempotencia"
+        string clave_idempotencia "UK con reserva_id"
         decimal cantidad
         decimal cantidad_entregada
         decimal cantidad_faltante

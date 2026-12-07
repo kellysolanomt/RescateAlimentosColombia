@@ -82,3 +82,15 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió a la IA detectar `schema=` en llamadas (`SQL-PY-AJENO` si es un literal ajeno, `AVISO-SQL-DINAMICO` si es calculado) y avisar los f-strings con SQL que interpolan algo. Se sembró una ronda nueva (S15–S18 y controles C06–C08) y se comprobó que la ronda anterior da una salida idéntica.
 - **Evidencia:** `skills/hexagonal-guard/evidence/defectos-sembrados.md` (ronda 2) y `defectos-sembrados-ronda2.patch`.
 - **Lección / límite de la IA:** una herramienta de verificación generada por IA hereda los puntos ciegos de su propio diseño; 0 violaciones no prueba ausencia de problemas si los casos no cubiertos no se avisan. Los límites se convierten en avisos visibles, no en notas al pie.
+
+### RH-DON-03 — Clave de idempotencia de `comprometer` más estricta que el contrato vigente
+
+- **Fecha / autor:** 2026-12-06 · Kelly
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** el plan técnico de DON con `/speckit-plan`, que debía reutilizar el contrato `GestionInventario`, `contratos-frontera.md` y el `InventarioFake` (PL-DON-19).
+- **Qué generó mal:** en `research.md` R2 y `data-model.md` definió `clave_idempotencia` con UNIQUE global en `don.asignacion` y rechazaba la misma clave con otra reserva. El contrato vigente dice «misma clave y misma reserva» (contratos-frontera §2), y el *fake* compara `(clave, reserva)`. Como RES pasa la clave del cliente sin acotar por organización (`reservations_logistics/application/service.py:142`), dos receptoras con la misma clave habrían chocado en DON. En lugar de ajustarse al contrato, la IA propuso que RES cambiara su código.
+- **Categoría:** `contrato`
+- **Cómo se detectó:** revisión de Kelly del plan antes de `/speckit-tasks`, al contrastar la propuesta de la IA con `service.py` y `contratos-frontera.md`.
+- **Corrección:** se pidió a la IA cambiar la restricción a `UNIQUE (reserva_id, clave_idempotencia)` (misma reserva con otro lote u otra cantidad: `clave_idempotencia_reutilizada`; otra reserva: asignación distinta) y llevarlo a I-LOT-7, RF-DON-02 y el nuevo ESC-DON-54 con la Skill `spec-writer`.
+- **Evidencia:** commit `0c3fd92` (plan con la restricción global) y el commit de PL-DON-20 (corrección).
+- **Lección / límite de la IA:** la IA leyó el contrato y aun así eligió una regla más estricta por coherencia con el texto de I-LOT-7, sin notar que el texto mismo iba más allá del contrato acordado. Ante una diferencia entre una invariante y un contrato vigente entre contextos, debe señalarla como conflicto para que decida el dueño, no resolverla trasladando el costo a otro contexto.

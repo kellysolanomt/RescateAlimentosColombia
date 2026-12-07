@@ -10,12 +10,14 @@ Firma fija en `src/rescate/shared/contratos/inventario.py`; DON no la cambia. Lo
 
 | Operación | Orden de validación (research R2) | Resultado | Evento |
 |---|---|---|---|
-| `comprometer(uow, lote_id, reserva_id, cantidad, clave)` | 1. clave existente con el mismo contenido: devuelve la original · clave con otro contenido: `clave_idempotencia_reutilizada` (409)<br>2. `lote_no_encontrado` (404)<br>3. `lote_no_elegible` (409; incluye el plazo o la fecha límite cumplidos con el estado guardado `Publicado`, ESC-DON-11)<br>4. `cantidad_invalida` (422, cantidad ≤ 0)<br>5. `inventario_insuficiente` (409, `detalles.disponible`; no se ajusta solo) | `Asignacion` con id, lote, reserva, donante, cantidad, unidad, ventana y plazo | `InventarioComprometido` |
+| `comprometer(uow, lote_id, reserva_id, cantidad, clave)` | 1. misma reserva y misma clave con el mismo lote y la misma cantidad: devuelve la original · con otro lote u otra cantidad: `clave_idempotencia_reutilizada` (409) · la misma clave con otra reserva no cuenta como reintento<br>2. `lote_no_encontrado` (404)<br>3. `lote_no_elegible` (409; incluye el plazo o la fecha límite cumplidos con el estado guardado `Publicado`, ESC-DON-11)<br>4. `cantidad_invalida` (422, cantidad ≤ 0)<br>5. `inventario_insuficiente` (409, `detalles.disponible`; no se ajusta solo) | `Asignacion` con id, lote, reserva, donante, cantidad, unidad, ventana y plazo | `InventarioComprometido` |
 | `liberar(uow, asignacion_id)` | `asignacion_no_encontrada` (404) · `asignacion_no_comprometida` (409) | `ResultadoLiberacion(volvio_al_disponible)`: verdadero si el lote está vigente por la hora (T4); si no, la cantidad pasa a no aprovechada (T8/T12) | `InventarioLiberado` |
 | `consumir(uow, asignacion_id, cantidad_entregada)` | `asignacion_no_encontrada` · `asignacion_no_comprometida` · `lote_no_vigente` (409) · `cantidad_invalida` (422, si no se cumple `0 < e ≤ c`) | `ResultadoConsumo(entregada, faltante)`; el faltante no vuelve al disponible (I-LOT-9) | `InventarioConsumido` |
 
-**Equivalencia con el *fake*:** en `InventarioFake`, la misma clave con la misma reserva y **otra
-cantidad** devuelve la asignación original. El adaptador real la rechaza (I-LOT-7, FR-007). La
+**Equivalencia con el *fake*:** `InventarioFake` ya compara `(clave, reserva)`, igual que el
+adaptador real. La diferencia está en el contenido: con la misma clave y la misma reserva pero
+**otro lote u otra cantidad**, el *fake* devuelve la asignación original y el adaptador real la
+rechaza (I-LOT-7, FR-007). La
 diferencia se corrige en el *fake* con el PR-1 a `shared/` (research R7), antes de cambiar el *fake*
 por el adaptador real en `develop`.
 

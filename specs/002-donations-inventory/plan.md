@@ -13,7 +13,7 @@ tres piezas, en orden de prioridad:
 1. **P1 — Inventario y publicación:**
    - `ServicioInventario` implementa el contrato `GestionInventario` que RES ya consume:
      - bloqueo de fila del lote;
-     - idempotencia por clave;
+     - idempotencia por reserva y clave;
      - I-LOT-5 garantizado también en la base con una columna generada y un `CHECK`;
      - eventos en la misma transacción que RES.
    - `proveer(deps)` lo pone en `deps.inventario` en lugar del *fake*.
@@ -147,7 +147,7 @@ src/rescate/donations_inventory/
 
 tests/donations_inventory/
 ├── test_dominio.py              # invariantes, vigencia por la hora, alerta
-├── test_inventario.py           # US1 con memoria: ESC-DON-08..20, 41, 42
+├── test_inventario.py           # US1 con memoria: ESC-DON-08..20, 41, 42, 54
 ├── test_publicacion.py          # US2: ESC-DON-01..07, 44, 45, 47..49, 53
 ├── test_catalogo.py             # US3: ESC-DON-21, 22, 46, 50, 51
 ├── test_avisos.py               # US5: ESC-DON-23 (plataforma) y negativos
@@ -180,8 +180,8 @@ Cada fase deja el sistema funcionando; las P3 son opcionales.
 ## Dependencias externas y pendientes
 
 - **Jose (RES):**
-  - revisar el PR-1;
-  - pasar a `comprometer` una clave acotada por organización (research R2, hallazgo);
+  - revisar el PR-1: el código `clave_idempotencia_reutilizada` en el contrato y en
+    `InventarioFake` (research R7);
   - recibir el aviso de la decisión de I-LOT-4 (P-DON-05, punto 2).
 - **David (CUM):**
   - revisar el PR-2;

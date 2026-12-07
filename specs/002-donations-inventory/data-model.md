@@ -59,7 +59,7 @@ vigente, crece en `c`.
 | `id` | texto (UUID) | Referencia estable que DON devuelve a RES |
 | `loteId` | texto | Lote dueño |
 | `reservaId` | texto | Reserva de RES; sin FK |
-| `claveIdempotencia` | texto, **única** | I-LOT-7 (research R2) |
+| `claveIdempotencia` | texto | **Única por reserva**: `(reservaId, claveIdempotencia)` (I-LOT-7, research R2) |
 | `cantidad` | Decimal > 0 | En la unidad del lote |
 | `cantidadEntregada` | Decimal o nulo | Solo si `Consumida` |
 | `cantidadFaltante` | Decimal o nulo | `cantidad − cantidadEntregada`, solo si `Consumida` |
@@ -68,9 +68,11 @@ vigente, crece en `c`.
 | `creadaEn`, `cerradaEn` | fecha-hora UTC | |
 
 **Idempotencia de `comprometer`:**
-- Si la clave existe con la misma reserva, el mismo lote y la misma cantidad, se devuelve la
-  asignación original sin evento.
-- Si cambia cualquiera de los tres, se rechaza con `clave_idempotencia_reutilizada`.
+- Si la clave existe para la misma reserva, con el mismo lote y la misma cantidad, se devuelve la
+  asignación original sin evento (ESC-DON-12).
+- Si existe para la misma reserva con otro lote u otra cantidad, se rechaza con
+  `clave_idempotencia_reutilizada` (ESC-DON-13).
+- La misma clave con otra reserva es una asignación distinta (ESC-DON-54).
 - Liberar o consumir una asignación que ya no está `Comprometida` da `asignacion_no_comprometida`.
 
 ## Donacion (agregado)
@@ -122,7 +124,7 @@ Lo expone el puerto `CatalogoCategorias` (research R3, R7).
 |---|---|---|
 | `don.donacion` | `id text PK`, `donante_id`, `direccion`, `municipio`, `creada_en`, `publicada_en` | `CHECK (municipio IN ('Funza','Mosquera','Madrid'))` |
 | `don.lote` | `id text PK`, `donacion_id text REFERENCES don.donacion`, `donante_id`, `municipio`, `alimento`, `categoria`, `cantidad_total numeric`, `unidad`, `peso_unitario_kg numeric`, `fecha_limite date`, `tipo_fecha`, `limite_utc timestamptz`, `plazo_aprovechamiento`, `ventana_inicio`, `ventana_fin`, `conservacion`, `declaracion_por`, `declaracion_en`, `comprometida`, `consumida`, `no_aprovechada`, `faltante` (`numeric DEFAULT 0`), `disponible numeric GENERATED ALWAYS AS (…) STORED`, `estado`, `motivos text[]`, `alertado`, `recordado`, `creado_en`, `publicado_en` | `CHECK (disponible >= 0)`, `CHECK` de no negativos en los contadores, `CHECK (estado IN (…))`, `CHECK (unidad IN (…))` solo si `estado <> 'Borrador'`; índice parcial del catálogo `(municipio, categoria, limite_utc, id) WHERE estado = 'Publicado'`; índice `(donante_id, creado_en)`; índice parcial de la revisión `(limite_utc) WHERE estado = 'Publicado' AND tipo_fecha <> 'estimada' AND NOT (alertado AND recordado)` |
-| `don.asignacion` | `id text PK`, `lote_id text REFERENCES don.lote`, `reserva_id`, `clave_idempotencia text UNIQUE`, `cantidad numeric CHECK (> 0)`, `cantidad_entregada`, `cantidad_faltante`, `volvio_al_disponible`, `estado`, `creada_en`, `cerrada_en` | Índice `(lote_id)`; `CHECK (estado IN ('Comprometida','Liberada','Consumida'))` |
+| `don.asignacion` | `id text PK`, `lote_id text REFERENCES don.lote`, `reserva_id`, `clave_idempotencia text`, `cantidad numeric CHECK (> 0)`, `cantidad_entregada`, `cantidad_faltante`, `volvio_al_disponible`, `estado`, `creada_en`, `cerrada_en` | `UNIQUE (reserva_id, clave_idempotencia)`; índice `(lote_id)`; `CHECK (estado IN ('Comprometida','Liberada','Consumida'))` |
 | `don.aviso` | `id text PK`, `lote_id`, `donante_id`, `tipo`, `fecha_limite`, `tipo_fecha`, `disponible`, `creado_en` | `UNIQUE (lote_id, tipo)`; índice `(donante_id, creado_en DESC)` |
 | `don.solicitud_publicacion` | `organizacion_id`, `clave`, `huella`, `donacion_id`, `creada_en` | `PRIMARY KEY (organizacion_id, clave)` |
 

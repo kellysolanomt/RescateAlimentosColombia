@@ -9,7 +9,7 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 | ID | Requisito | Prioridad | Reglas | Escenarios |
 |---|---|---|---|---|
 | RF-DON-01 | Publicar un lote | MVP | RN-03, RN-05, RN-09, RN-12 | ESC-DON-01 a 07, 44, 45, 48, 49, 53 |
-| RF-DON-02 | Comprometer inventario para una reserva | MVP | RN-02, RN-05, RN-07, RN-08 | ESC-DON-08 a 13 |
+| RF-DON-02 | Comprometer inventario para una reserva | MVP | RN-02, RN-05, RN-07, RN-08 | ESC-DON-08 a 13, 54 |
 | RF-DON-03 | Liberar inventario de una reserva cancelada o expirada | MVP | RN-04, RN-07, RN-08 | ESC-DON-14 a 17 |
 | RF-DON-04 | Consumir inventario al registrar una recogida | MVP | RN-07, RN-08 | ESC-DON-18 a 20, 41, 42 |
 | RF-DON-05 | Consultar el catálogo con filtros y prioridad por fecha límite | MVP | RN-05, RN-10 | ESC-DON-21, 22, 46, 50, 51 |
@@ -46,11 +46,11 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
   - el lote es elegible según la hora del momento, sin confiar en el estado guardado (§3.4);
   - la cantidad pedida no supera la disponible (I-LOT-5).
 
-  Devuelve una asignación con referencia estable, cantidad y unidad. Si deja el disponible en 0, el lote pasa a `Agotado`. La misma clave de idempotencia con el mismo contenido devuelve la misma asignación; con otro contenido se rechaza (I-LOT-7).
+  Devuelve una asignación con referencia estable, cantidad y unidad. Si deja el disponible en 0, el lote pasa a `Agotado`. La misma clave de idempotencia para la misma reserva, con el mismo lote y la misma cantidad, devuelve la misma asignación; con otro lote u otra cantidad se rechaza. La misma clave con otra reserva crea una asignación distinta (I-LOT-7).
 - **Justificación:** RN-02 exige que ninguna reserva supere el inventario, ni siquiera con solicitudes concurrentes (caso borde 1).
 - **Reglas:** RN-02, RN-05, RN-07, RN-08.
 - **Prioridad:** MVP.
-- **Criterios de aceptación:** ESC-DON-08 a ESC-DON-13.
+- **Criterios de aceptación:** ESC-DON-08 a ESC-DON-13 y ESC-DON-54.
 
 ### RF-DON-03 — Liberar inventario de una reserva cancelada o expirada
 

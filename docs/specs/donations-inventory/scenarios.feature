@@ -162,6 +162,13 @@ Característica: Donaciones e inventario
     Entonces el compromiso se rechaza como conflicto
     Y el lote sigue con 10 unidades disponibles
 
+  @RF-DON-02 @ESC-DON-54
+  Escenario: La misma clave con otra reserva crea una asignación distinta
+    Dado que RES comprometió 30 de 40 unidades para la reserva "R-01" con la clave "k-01"
+    Cuando RES compromete 5 unidades para la reserva "R-02" con la clave "k-01"
+    Entonces se crea una asignación nueva de 5 unidades para "R-02", distinta de la de "R-01"
+    Y el lote queda con 5 unidades disponibles
+
   # ---------- RF-DON-03: liberar inventario ----------
 
   @RF-DON-03 @RN-04 @RN-08 @ESC-DON-14

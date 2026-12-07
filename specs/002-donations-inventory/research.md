@@ -57,10 +57,12 @@ decide cómo se construyen.
     dominio. Una prueba de integración comprueba además que los contadores coinciden con la suma de
     las asignaciones (SC-003).
   - **Bloqueo y orden de validación en `comprometer`:**
-    1. `pg_advisory_xact_lock(hashtextextended('don:' || clave, 0))`: serializa dos compromisos con
-       la misma clave, con el mismo patrón que RES usa para sus reintentos.
-    2. Buscar la clave en `don.asignacion`. Si el contenido coincide (reserva, lote y cantidad), se
-       devuelve la asignación; si no, `clave_idempotencia_reutilizada` (R7).
+    1. `pg_advisory_xact_lock(hashtextextended('don:' || reserva_id || ':' || clave, 0))`:
+       serializa dos compromisos con la misma reserva y la misma clave, con el mismo patrón que RES
+       usa para sus reintentos.
+    2. Buscar `(reserva_id, clave)` en `don.asignacion`. Si existe con el mismo lote y la misma
+       cantidad, se devuelve la asignación; si existe con otro lote u otra cantidad,
+       `clave_idempotencia_reutilizada` (R7). Si no existe, sigue.
     3. `SELECT … FROM don.lote WHERE id = :id FOR UPDATE`. Si no existe, `lote_no_encontrado`.
     4. Elegibilidad por la hora (R4). Si no es elegible, `lote_no_elegible`.
     5. Cantidad > 0. Si no, `cantidad_invalida`.
@@ -69,17 +71,23 @@ decide cómo se construyen.
        queda en 0) y registrar `InventarioComprometido`.
 
     Es el mismo orden que `InventarioFake`, para que RES vea los mismos errores (SC-005). El orden
-    de los candados es siempre clave → lote, así que no hay interbloqueos. Dos compromisos sobre
-    lotes distintos solo comparten un candado si comparten clave.
+    de los candados es siempre (reserva, clave) → lote, así que no hay interbloqueos. Dos
+    compromisos sobre lotes distintos solo comparten un candado si comparten reserva y clave.
   - **`liberar` y `consumir`:** `SELECT … FROM don.asignacion WHERE id = :id FOR UPDATE` y luego el
     lote `FOR UPDATE`, en ese orden. El lote se lee con su vigencia por la hora.
-  - **Clave de idempotencia:** columna `clave_idempotencia` con UNIQUE global en `don.asignacion`,
-    como dice I-LOT-7.
-- **Hallazgo para RES (pendiente con Jose):** `ServicioReservas.crear` pasa a `comprometer` la
-  `Idempotency-Key` del cliente tal cual (`reservations_logistics/application/service.py:142`). Si
-  dos receptoras usan la misma clave, DON vería «misma clave, otra reserva» y rechazaría la
-  segunda. Se propone que RES pase una clave acotada por organización y operación (p. ej.
-  `organizacion:crear:clave`), igual que su `alcance`. DON no la reinterpreta.
+  - **Clave de idempotencia:** `UNIQUE (reserva_id, clave_idempotencia)` en `don.asignacion`
+    (I-LOT-7, ajustado en PL-DON-20). La misma clave con otra reserva es una asignación distinta
+    (ESC-DON-54).
+- **Por qué la clave es única por reserva y no global (PL-DON-20):**
+  - Es lo que ya dice el contrato vigente: contratos-frontera §2 («misma clave y misma reserva») y
+    `InventarioFake`, que compara `(clave, reserva)`.
+  - RES genera un `reserva_id` nuevo por cada reserva y le pasa a DON la `Idempotency-Key` del
+    cliente sin acotarla por organización (`reservations_logistics/application/service.py:142`).
+    Con una clave única global, dos receptoras que usen la misma clave chocarían en DON. Con la
+    clave única por reserva, DON no depende de cómo RES construya la clave.
+  - Los reintentos de RES no duplican: su propia idempotencia por (organización, operación, clave)
+    devuelve la reserva ya registrada antes de llegar a DON, y si la transacción de RES se revirtió,
+    la asignación también.
 - **Motivo:** el bloqueo de fila es el que pide el caso borde 1 de `domain.md` §3.4. La columna
   generada convierte I-LOT-5 en una restricción de la base, así que la integridad no depende solo del
   código generado por IA.
@@ -87,7 +95,9 @@ decide cómo se construyen.
   - Calcular el disponible con `SUM` sobre las asignaciones en cada lectura: más lento para el
     catálogo (NFR-DON-01) y no se puede indexar para el filtro de disponibilidad mínima.
   - Bloqueo optimista con versión: con contención, los reintentos los tendría que hacer RES.
-  - UNIQUE por (clave, reserva): contradice I-LOT-7, que rechaza la misma clave con otra reserva.
+  - UNIQUE global de la clave (la primera versión de este plan, PL-DON-19): más estricta que el
+    contrato vigente; con la clave del cliente sin acotar, rechazaría reservas legítimas de otra
+    organización y obligaría a cambiar RES.
 
 ## R3. API HTTP y puerto de categorías
 
@@ -210,7 +220,7 @@ decide cómo se construyen.
 
     No agrega marcadores a `pyproject.toml`, que es un archivo compartido.
   - **Alcance de E2:**
-    - historias 1 a 5: ESC-DON-01 a 22, 41, 42 y 44 a 53, y ESC-DON-23 en su parte de plataforma;
+    - historias 1 a 5: ESC-DON-01 a 22, 41, 42 y 44 a 54, y ESC-DON-23 en su parte de plataforma;
     - historia 6 (P3): ESC-DON-24 a 26 y 40.
   - Quedan fuera los escenarios de correo, cierre, vencimiento, retiro y extensión (Supuestos de la
     spec). ESC-DON-36 a 39 son NFR: se miden aparte y no se inventan resultados.
@@ -235,7 +245,7 @@ decide cómo se construyen.
 
 | PR | Contenido | Revisa | Mientras tanto |
 |---|---|---|---|
-| **PR-1** clave reutilizada | `ClaveIdempotenciaReutilizada(Conflicto)`, código `clave_idempotencia_reutilizada`, en `contratos/inventario.py`. `InventarioFake.comprometer` la lanza si la clave existe con otra reserva, otro lote u otra cantidad (hoy devuelve la asignación original aunque cambie la cantidad). Prueba en `tests/shared/test_fakes_contratos.py`. Fila en contratos-frontera §2 | Jose (consume) | DON define la misma clase en `donations_inventory/domain/errores.py`, con el mismo código y la misma categoría (409). Cuando se fusione el PR, la importa de `shared` y borra la local. HTTP responde igual en los dos casos |
+| **PR-1** clave reutilizada | `ClaveIdempotenciaReutilizada(Conflicto)`, código `clave_idempotencia_reutilizada`, en `contratos/inventario.py`. `InventarioFake.comprometer` la lanza si la clave existe para la misma reserva con otro lote u otra cantidad (hoy devuelve la asignación original aunque cambien). Prueba en `tests/shared/test_fakes_contratos.py`. Fila en contratos-frontera §2 | Jose (consume) | DON define la misma clase en `donations_inventory/domain/errores.py`, con el mismo código y la misma categoría (409). Cuando se fusione el PR, la importa de `shared` y borra la local. HTTP responde igual en los dos casos |
 | **PR-2** `CatalogoCategorias` | `contratos/categorias.py`: `Categoria` (dataclass congelada: `codigo`, `nombre`, `requiere_cadena_frio`) y el `Protocol` con `listar()`. Fila en la tabla de contratos-frontera | David (consume) | DON publica la implementación en `deps.extras["catalogo_categorias"]` (el campo existe para esto, contratos-frontera §4). CUM puede usarla sin el tipo o seguir con su lista provisional |
 
 - **Motivo:** el principio IV de la constitución exige PR con revisión de quien implementa y de

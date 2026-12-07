@@ -591,3 +591,46 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - `specs/002-donations-inventory/`: `plan.md`, `research.md`, `data-model.md`, `quickstart.md`, `contracts/api.md`, `contracts/eventos.md`, `contracts/puertos.md` y `spec.md`;
   - `docs/architecture/`: `openapi/donations-inventory.json`, `modelo-datos-don.md` y `modelo-datos-don.mmd`;
   - los cuatro archivos de E1 nombrados arriba y esta bitácora.
+
+## PL-DON-20 — Idempotencia de `comprometer` acotada por reserva, con `spec-writer` (Entrega 2, K2-02 y K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `spec-writer` para la parte de E1)
+- **Objetivo:** corregir, antes de `/speckit-tasks`, la restricción de idempotencia de `don.asignacion` que eligió la IA en PL-DON-19 y llevar el ajuste a la spec de E1.
+- **Técnica aplicada y por qué:** revisión humana del plan contra el código y el contrato vigentes. La corrección se hizo como cadena de cambio:
+  - `spec-writer` editó lo mínimo, conservó los IDs y escribió la salida esperada antes de editar;
+  - el texto de I-LOT-7 lo editó Kelly como dueña del dominio, porque `spec-writer` solo lee `domain.md`;
+  - al final se ejecutó `audit_rtm.py`.
+- **Prompt (de Kelly, resumido):**
+  > Ajuste de idempotencia de `comprometer`, antes de `/speckit-tasks` (usa `spec-writer` para la parte de E1): (1) en `data-model.md`, `research.md` (R2) y `modelo-datos-don.md`/`.mmd`, cambia `clave_idempotencia UNIQUE` por `UNIQUE (reserva_id, clave_idempotencia)`: misma reserva y misma clave con el mismo lote y la misma cantidad devuelve la original; con otro lote u otra cantidad, `clave_idempotencia_reutilizada`; otra reserva es una asignación distinta. Justificación: contratos-frontera §2 y el `InventarioFake` ya comparan (clave, reserva); RES genera un `reserva_id` nuevo por reserva y pasa la clave del cliente sin acotar (`service.py:142`). (2) Acota I-LOT-7 y el caso borde 7 a la misma reserva; revisa que ESC-DON-12 y 13 sigan siendo ciertos. (3) Quita de `plan.md` el punto de hablar con Jose sobre la clave; deja solo el PR a `shared/`. (4) `audit_rtm.py` con 0 errores, PL-DON-20 y commit sin push.
+- **Respuesta obtenida (reporte de `spec-writer`):**
+
+  ```markdown
+  ## spec-writer — 2026-12-06 — idempotencia de comprometer acotada por reserva
+  - Entrada: descripción del cambio (sin informe de domain-modeler; I-LOT-7 lo ajusta la dueña del dominio)
+  - Esperado: modificado RF-DON-02 (enunciado, tabla resumen, criterios y traceability.csv); intactos ESC-DON-12 y 13; posible escenario nuevo para «misma clave, otra reserva»
+  - Observado: modificado RF-DON-02; nuevo ESC-DON-54 (RF-DON-02, sin RN); intactos ESC-DON-12, ESC-DON-13 y los demás
+  - Diferencias esperado vs. observado: ninguna
+  - Casos inalcanzables (sin escenario): ninguno
+  - Fuera de alcance (para otro contexto o Skill): Jose: regenerar docs/specs/rtm.csv con audit_rtm.py --write; revisar el PR-1 a shared/ (rechazo por otro lote u otra cantidad en InventarioFake)
+  - audit_rtm.py: 0 errores, 8 avisos (CONSOLIDADA_*, esperados)
+  ```
+
+  - **ESC-DON-12 y ESC-DON-13 siguen siendo ciertos sin cambios.** Los dos usan la misma reserva "R-01": el reintento igual devuelve la misma asignación y el cambio de cantidad se rechaza.
+  - **Comportamiento nuevo:** «misma clave con otra reserva» no tenía escenario, así que se agregó ESC-DON-54. Es alcanzable: el lote tiene 40 unidades, R-01 compromete 30 y R-02 compromete 5 con la misma clave; el lote sigue elegible y queda con 5. Va sin `@RN`: RN-07 trata de no duplicar confirmaciones repetidas y este caso no es una repetición.
+- **Qué falló o quedó incompleto:**
+  - **AQ. Restricción más estricta que el contrato vigente (error de la IA en PL-DON-19).** La IA puso UNIQUE global de la clave porque I-LOT-7 decía «con otro contenido se rechaza». Pero `contratos-frontera.md` §2 dice «misma clave y misma reserva», el *fake* compara `(clave, reserva)` y RES pasa la clave del cliente sin acotar (`service.py:142`). En vez de señalar el conflicto entre la invariante y el contrato, la IA propuso cambiar RES. Lo detectó Kelly al contrastar el plan con `service.py` y contratos-frontera. Registrado como RH-DON-03 en `skills/revision-humana.md`.
+  - El prompt nombraba cuatro archivos de E2, pero la regla también estaba en `spec.md` (FR-007, escenario 5 de la historia 1 y casos borde), `contracts/puertos.md` y RF-DON-02 de `requirements.md`. Se actualizaron todos para que no quedara la versión anterior.
+- **Cambios:**
+  - **E1:**
+    - `domain.md`: I-LOT-7, el campo `claveIdempotencia` y el caso borde 7;
+    - `requirements.md`: RF-DON-02 y la tabla resumen;
+    - `scenarios.feature`: ESC-DON-54;
+    - `traceability.csv`: RF-DON-02.
+  - **E2:**
+    - `spec.md`;
+    - `research.md`: R2, la alternativa descartada, R6 (alcance) y R7 (PR-1);
+    - `data-model.md` y `contracts/puertos.md`;
+    - `plan.md`: queda solo el PR-1 como dependencia con Jose.
+  - **Arquitectura:** `modelo-datos-don.md` y `.mmd`. El OpenAPI no cambia, porque `comprometer` no es una ruta HTTP.
+- **Resultado válido y cómo se verificó:** `audit_rtm.py` da 0 errores y 8 avisos `CONSOLIDADA_*`, esperados porque `rtm.csv` lo regenera Jose; DON queda con 13 requisitos y 54 escenarios. Una búsqueda de «UNIQUE global» y «clave acotada» en los artefactos de E2 solo encuentra la alternativa descartada de research R2.
+- **Artefactos afectados:** los nombrados en «Cambios», `skills/revision-humana.md` (RH-DON-03) y esta bitácora.

@@ -1,6 +1,6 @@
 id,tipo,descripcion,bounded_context,reglas_negocio,escenarios_bdd,archivo_feature,responsable,estado
 RF-DON-01,RF,Publicar un lote,DON,RN-03;RN-05;RN-09;RN-12,ESC-DON-01;ESC-DON-02;ESC-DON-03;ESC-DON-04;ESC-DON-05;ESC-DON-06;ESC-DON-07;ESC-DON-44;ESC-DON-45;ESC-DON-48;ESC-DON-49;ESC-DON-53,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
-RF-DON-02,RF,Comprometer inventario para una reserva,DON,RN-02;RN-05;RN-07;RN-08,ESC-DON-08;ESC-DON-09;ESC-DON-10;ESC-DON-11;ESC-DON-12;ESC-DON-13,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
+RF-DON-02,RF,Comprometer inventario para una reserva,DON,RN-02;RN-05;RN-07;RN-08,ESC-DON-08;ESC-DON-09;ESC-DON-10;ESC-DON-11;ESC-DON-12;ESC-DON-13;ESC-DON-54,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
 RF-DON-03,RF,Liberar inventario de una reserva cancelada o expirada,DON,RN-04;RN-07;RN-08,ESC-DON-14;ESC-DON-15;ESC-DON-16;ESC-DON-17,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
 RF-DON-04,RF,Consumir inventario al registrar una recogida,DON,RN-07;RN-08,ESC-DON-18;ESC-DON-19;ESC-DON-20;ESC-DON-41;ESC-DON-42,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
 RF-DON-05,RF,Consultar el catálogo con filtros y prioridad por fecha límite,DON,RN-05;RN-10,ESC-DON-21;ESC-DON-22;ESC-DON-46;ESC-DON-50;ESC-DON-51,docs/specs/donations-inventory/scenarios.feature,Kelly,borrador
