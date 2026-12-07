@@ -84,3 +84,12 @@
 - **Validación ejecutada:** 8 requisitos / 37 escenarios / 8 filas IAM; auditor de copia con cuatro contextos: 0 errores y 36 avisos exclusivamente de RTM consolidada pendiente. Parser acepta CUM 31, DON 43, IAM 37 y RES 18 escenarios. Se conserva el conjunto de 32 IDs IAM anteriores y se agregan 5. Skill válida.
 - **Cadena de Skills:** instrucciones leídas/aplicadas para revalidar el mismo cambio histórico de RN-01, 41aa593 → 0773b6a; evidencia en [cadena-rn01.md](../../../.opencode/skills/domain-modeler/evidence/cadena-rn01.md). No se presenta como nueva generación ni evaluación independiente.
 - **Límites:** no hay pruebas de producto ni métricas medidas. Pendientes compartidos no se convierten en acuerdos; cambios quedan sujetos a nueva revisión del PR.
+
+## PL-IAM-07 — Especificación previa a IAM E2
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt:** [literal y reformulación aplicada](./prompts/PL-IAM-07.md). Técnica: rol con restricciones y contraste con contratos reales.
+- **Entrada:** develop ba424fc, requisitos/dominio E1, constitución y puerto de autorización.
+- **Ambigüedades:** alta administrativa pendiente; autorización de recogida/recepción bajo suspensión no definida; versión de evaluación no garantiza serialización.
+- **Resultado:** spec/checklist y aclaraciones en specs/001-identity-access. No se cerraron pendientes ni se generó producto.
+- **Validación:** script resolve-template ejecutado; extensiones ausentes, sin hooks; diff revisado. Sin pruebas de aplicación ni métricas medidas. El primer intento del resolvedor falló por permisos de Git Bash; se ejecutó con autorización del entorno.
