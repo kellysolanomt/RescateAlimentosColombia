@@ -8,16 +8,17 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 
 | ID | Requisito | Prioridad | Reglas | Escenarios |
 |---|---|---|---|---|
-| RF-DON-01 | Publicar un lote | MVP | RN-03, RN-05, RN-09, RN-12 | ESC-DON-01 a 07, 44, 45 |
+| RF-DON-01 | Publicar un lote | MVP | RN-03, RN-05, RN-09, RN-12 | ESC-DON-01 a 07, 44, 45, 48, 49 |
 | RF-DON-02 | Comprometer inventario para una reserva | MVP | RN-02, RN-05, RN-07, RN-08 | ESC-DON-08 a 13 |
 | RF-DON-03 | Liberar inventario de una reserva cancelada o expirada | MVP | RN-04, RN-07, RN-08 | ESC-DON-14 a 17 |
 | RF-DON-04 | Consumir inventario al registrar una recogida | MVP | RN-07, RN-08 | ESC-DON-18 a 20, 41, 42 |
-| RF-DON-05 | Consultar el catálogo con filtros y prioridad por fecha límite | MVP | RN-05, RN-10 | ESC-DON-21, 22, 46 |
+| RF-DON-05 | Consultar el catálogo con filtros y prioridad por fecha límite | MVP | RN-05, RN-10 | ESC-DON-21, 22, 46, 50, 51 |
 | RF-DON-06 | Alertar y avisar sobre lotes próximos a vencer o cerrados | MVP | RN-07, RN-08, RN-10 | ESC-DON-23 a 29 |
 | RF-DON-07 | Cerrar y vencer lotes | MVP | RN-03, RN-05, RN-08 | ESC-DON-30 a 32 |
 | RF-DON-08 | Retirar un lote | Posterior | RN-08 | ESC-DON-33, 43 |
 | RF-DON-09 | Extender el plazo de aprovechamiento | Posterior | RN-03, RN-05 | ESC-DON-34, 35 |
 | RF-DON-10 | Consultar los lotes propios | MVP | — | ESC-DON-47 |
+| RF-DON-11 | Exponer las categorías admitidas a CUM | MVP | — | ESC-DON-52 |
 | NFR-DON-01 | Desempeño del catálogo y del compromiso de inventario | MVP | RN-02 | ESC-DON-36, 37 |
 | NFR-DON-02 | Disponibilidad y tolerancia a fallos del inventario y las notificaciones | MVP | RN-02, RN-07, RN-08 | ESC-DON-38, 39, 40 |
 
@@ -37,7 +38,7 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 - **Justificación:** RN-03 es la invariante de producto que impide donar alimentos vencidos o de categorías no admitidas. Lo que declara el donante no es una certificación (RN-12, Ley 1990 art. 18). La exigencia de la declaración de aptitud se apoya en una regla candidata (RN-13, PL-DON-01) que no se etiqueta hasta que el equipo la agregue a `propuesta.md` §7.
 - **Reglas:** RN-03, RN-05, RN-09, RN-12.
 - **Prioridad:** MVP.
-- **Criterios de aceptación:** ESC-DON-01 a ESC-DON-07, ESC-DON-44 y ESC-DON-45.
+- **Criterios de aceptación:** ESC-DON-01 a ESC-DON-07, ESC-DON-44, ESC-DON-45, ESC-DON-48 y ESC-DON-49.
 
 ### RF-DON-02 — Comprometer inventario para una reserva
 
@@ -77,7 +78,7 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 - **Justificación:** el catálogo es el punto de entrada de la reserva (`propuesta.md` §5), y priorizar por fecha límite ayuda a rescatar primero lo que vence antes (RN-10).
 - **Reglas:** RN-05, RN-10.
 - **Prioridad:** MVP.
-- **Criterios de aceptación:** ESC-DON-21, ESC-DON-22 y ESC-DON-46.
+- **Criterios de aceptación:** ESC-DON-21, ESC-DON-22, ESC-DON-46, ESC-DON-50 y ESC-DON-51.
 
 ### RF-DON-06 — Alertar y avisar sobre lotes próximos a vencer o cerrados
 
@@ -126,6 +127,14 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 - **Prioridad:** MVP (decisión de Kelly, 6-dic, PL-DON-17).
 - **Criterios de aceptación:** ESC-DON-47.
 
+### RF-DON-11 — Exponer las categorías admitidas a CUM
+
+- **Enunciado:** por el puerto `CatalogoCategorias` (`domain.md` §5), CUM debe poder consultar en solo lectura las categorías admitidas, CAT-01 a CAT-06 (`domain.md` §3.3), cada una con su código, su nombre y si requiere cadena de frío. En el piloto ninguna la requiere. El puerto no permite crear, modificar ni eliminar categorías.
+- **Justificación:** CUM usa las categorías en su regla R-PRE-2 de prevalidación. Consultarlas a DON evita que CUM mantenga una copia que se aparte de la lista con la que DON valida la publicación (I-LOT-2).
+- **Reglas:** ninguna RN directa; comparte con CUM la lista con la que DON aplica I-LOT-2 al publicar.
+- **Prioridad:** MVP (decisión de Kelly, 6-dic, PL-DON-17).
+- **Criterios de aceptación:** ESC-DON-52.
+
 ## Requisitos no funcionales
 
 **Supuestos de carga y entorno** (objetivos, no mediciones):
@@ -163,5 +172,5 @@ No se escribieron escenarios para estos casos porque el comportamiento aún no e
 
 | Caso | Pendiente |
 |---|---|
-| Publicación de un donante no habilitado por IAM | P-DON-01 (Yeiner) |
+| Criterio con que IAM habilita a un donante para publicar (por ejemplo, si debe estar verificado). La negativa de IAM ya tiene escenario (ESC-DON-49) | P-DON-01 (Yeiner) |
 | Rótulo con solo mes y año; hora de corte de la fecha límite | Supuestos F de PL-DON-02 (equipo) |

@@ -86,9 +86,9 @@ rechazo y el evento `LotePublicado`, sin CUM.
 5. ESC-DON-06: sin la declaración de aptitud → rechazo (I-LOT-11).
 6. ESC-DON-07: **Dado** que CUM no responde, **Cuando** publica un lote válido, **Entonces** queda
    `Publicado` sin esperar la prevalidación (I-LOT-12, RN-09).
-7. **Dado** un actor que IAM no autoriza a publicar por esa organización, **Cuando** publica,
+7. ESC-DON-49: **Dado** un actor que IAM no autoriza a publicar por esa organización, **Cuando** publica,
    **Entonces** se niega sin crear la donación (I-DON-2; el criterio lo decide IAM, P-DON-01).
-8. **Dada** una donación con tres lotes en la que solo el segundo tiene la fecha límite pasada,
+8. ESC-DON-48: **Dada** una donación con tres lotes en la que solo el segundo tiene la fecha límite pasada,
    **Cuando** el donante la publica, **Entonces** el primero y el tercero quedan `Publicado` con su
    `LotePublicado`, el segundo queda en `Borrador` con el motivo (I-LOT-1) y no aparece en el
    catálogo, y la respuesta informa el estado de cada lote (T1 lote por lote).
@@ -122,9 +122,9 @@ resultado y su orden.
 1. ESC-DON-21: filtro "Funza" + "CAT-01" → muestra L-02 y luego L-01; no muestra L-03 (0
    disponibles) ni L-04 (otro municipio).
 2. ESC-DON-22: lotes `Cerrado`, `Vencido`, `Retirado` y `Borrador` no aparecen.
-3. **Dado** un lote `Publicado` cuyo plazo ya se cumplió aunque su estado guardado no cambió,
+3. ESC-DON-50: **Dado** un lote `Publicado` cuyo plazo ya se cumplió aunque su estado guardado no cambió,
    **Cuando** se consulta, **Entonces** no aparece (elegibilidad por la hora, `domain.md` §3.4).
-4. **Dado** un donante autenticado que acaba de publicar un lote válido, **Cuando** consulta el
+4. ESC-DON-51: **Dado** un donante autenticado que acaba de publicar un lote válido, **Cuando** consulta el
    catálogo, **Entonces** ve su lote; una petición sin autenticar se rechaza.
 5. ESC-DON-46: **Dado** dos lotes elegibles en "Funza" con 8 y 25 unidades disponibles, **Cuando** una
    receptora filtra por disponibilidad con un mínimo de 10, **Entonces** solo ve el de 25.
@@ -141,9 +141,9 @@ para que CUM no mantenga una copia.
 **Prueba independiente**: consultar las categorías y comprobar CAT-01..CAT-06 con nombre y que ninguna
 requiere cadena de frío (`domain.md` §3.3).
 
-**Escenarios de aceptación** (`domain.md` §5, `CatalogoCategorias`):
+**Escenarios de aceptación** (RF-DON-11):
 
-1. **Dadas** las categorías del piloto, **Cuando** CUM las consulta, **Entonces** recibe CAT-01 a CAT-06,
+1. ESC-DON-52: **Dadas** las categorías del piloto, **Cuando** CUM las consulta, **Entonces** recibe CAT-01 a CAT-06,
    cada una con su nombre y la indicación de que no requiere cadena de frío.
 
 ---
@@ -277,7 +277,7 @@ contar los avisos en la bandeja y los eventos registrados.
   (`lote_no_encontrado`, `lote_no_elegible`, `lote_no_vigente`, `inventario_insuficiente`,
   `cantidad_invalida`, `asignacion_no_encontrada`, `asignacion_no_comprometida`) más el de
   reutilización de clave que se agregue al contrato (FR-007).
-- **FR-013** (`domain.md` §5): DON DEBE exponer a CUM, en solo lectura, las categorías admitidas con
+- **FR-013** (RF-DON-11, `domain.md` §5): DON DEBE exponer a CUM, en solo lectura, las categorías admitidas con
   su nombre y si requieren cadena de frío.
 - **FR-014** (RF-DON-06, I-LOT-10 "alertar"): Al publicar un lote de tipo `vencimiento` o
   `duracionMinima` al que le faltan menos de 5 días para la fecha límite, el sistema DEBE generar

@@ -85,6 +85,28 @@ Característica: Donaciones e inventario
     Entonces la publicación se rechaza con el motivo "unidad no admitida"
     Y el lote sigue en estado "Borrador"
 
+  @RF-DON-01 @RN-03 @ESC-DON-48
+  Escenario: Se publican los lotes válidos de una donación y el que tiene la fecha límite pasada queda en borrador
+    Dado una donación de "Panadería La Espiga" con tres lotes en borrador de la categoría "CAT-02":
+      | lote | fecha límite | tipo de fecha  |
+      | L-30 | 2026-12-20   | duracionMinima |
+      | L-31 | 2026-11-29   | duracionMinima |
+      | L-32 | 2026-12-22   | duracionMinima |
+    Y que los tres lotes tienen los demás datos válidos y la declaración de aptitud aceptada
+    Cuando el donante publica la donación
+    Entonces los lotes "L-30" y "L-32" quedan en estado "Publicado" y se emite un evento "LotePublicado" por cada uno
+    Y el lote "L-31" sigue en estado "Borrador" con el motivo "fecha límite vencida"
+    Y el lote "L-31" no aparece en el catálogo
+    Y la respuesta informa "L-30" y "L-32" como "Publicado" y "L-31" como "Borrador" con el motivo "fecha límite vencida"
+
+  @RF-DON-01 @ESC-DON-49
+  Escenario: Se niega la publicación si IAM no autoriza al actor a publicar por la organización
+    Dado un usuario al que IAM no autoriza a publicar por "Panadería La Espiga"
+    Cuando ese usuario publica una donación de "Panadería La Espiga" con un lote válido de 40 unidades de "pan tajado" de la categoría "CAT-01"
+    Entonces la publicación se niega por falta de autorización
+    Y no se crea la donación ni ninguno de sus lotes
+    Y no se emite el evento "LotePublicado"
+
   # ---------- RF-DON-02: comprometer inventario ----------
 
   @RF-DON-02 @RN-02 @RN-08 @ESC-DON-08
@@ -235,6 +257,21 @@ Característica: Donaciones e inventario
     Cuando el donante "Panadería La Espiga" consulta el catálogo con municipio "Funza" y un mínimo de 10 unidades disponibles
     Entonces el catálogo muestra solo el lote "L-06"
 
+  @RF-DON-05 @RN-05 @ESC-DON-50
+  Escenario: El catálogo no muestra un lote cuyo plazo ya se cumplió aunque su estado no se haya actualizado
+    Dado el lote "L-07" en "Funza" con estado guardado "Publicado", 20 unidades disponibles, plazo de aprovechamiento "2026-12-01 09:00" y fecha límite "2026-12-10"
+    Y que el proceso horario todavía no lo ha pasado a "Cerrado"
+    Cuando una receptora consulta el catálogo con municipio "Funza"
+    Entonces el lote "L-07" no aparece en el catálogo
+
+  @RF-DON-05 @ESC-DON-51
+  Escenario: Un donante autenticado ve en el catálogo el lote que acaba de publicar
+    Dado que el donante "Panadería La Espiga" está autenticado
+    Y que acaba de publicar en "Funza" el lote "L-08" de 40 unidades de la categoría "CAT-01" con fecha límite "2026-12-10"
+    Y el lote publicado y elegible "L-09" de otro donante en "Funza" con 15 unidades disponibles
+    Cuando el donante "Panadería La Espiga" consulta el catálogo con municipio "Funza"
+    Entonces el catálogo muestra los lotes "L-08" y "L-09"
+
   # ---------- RF-DON-06: alertas y avisos ----------
 
   @RF-DON-06 @RN-10 @RN-08 @ESC-DON-23
@@ -355,6 +392,20 @@ Característica: Donaciones e inventario
     Entonces ve el lote "L-20" en estado "Publicado" con 10 unidades disponibles y 30 comprometidas
     Y ve el lote "L-21" en estado "Borrador" con el motivo "fecha límite vencida"
     Y no ve el lote "L-22"
+
+  # ---------- RF-DON-11: categorías para CUM ----------
+
+  @RF-DON-11 @ESC-DON-52
+  Escenario: CUM consulta las categorías admitidas
+    Cuando CUM consulta las categorías admitidas
+    Entonces recibe exactamente estas categorías:
+      | código | nombre                                             | requiere cadena de frío |
+      | CAT-01 | Panadería seca (sin rellenos refrigerados)         | no                      |
+      | CAT-02 | Granos, cereales, harinas y pastas secas           | no                      |
+      | CAT-03 | Enlatados y conservas cerradas                     | no                      |
+      | CAT-04 | Frutas y hortalizas frescas a temperatura ambiente | no                      |
+      | CAT-05 | Snacks y confitería empacados                      | no                      |
+      | CAT-06 | Bebidas y lácteos UHT cerrados                     | no                      |
 
   # ---------- NFR-DON-01: desempeño ----------
 

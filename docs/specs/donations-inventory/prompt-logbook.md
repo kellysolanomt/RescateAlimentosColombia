@@ -514,3 +514,38 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 - **Cambios en la spec de E1:** `domain.md` (unidades en §3.1, I-LOT-4, puertos `ConsultaCatalogo` y `ConsultaLotesDonante` en §5, pendientes en §7); `requirements.md` (RF-DON-01, RF-DON-05, RF-DON-10 nuevo, tabla resumen y escenarios pendientes); `scenarios.feature` (ESC-DON-44 a 47); `traceability.csv` (RF-DON-01, RF-DON-05 y RF-DON-10).
 - **Resultado válido y cómo se verificó:** `audit_rtm.py` con 0 errores y 5 avisos `CONSOLIDADA_*`, esperados porque `rtm.csv` es de Jose; 12 requisitos y 47 escenarios en DON. Todos los `RF-DON` y `ESC-DON` que cita la spec de E2 existen en `docs/specs/donations-inventory/`. La lista de verificación de la spec sigue en 16 de 16.
 - **Artefactos afectados:** `specs/002-donations-inventory/spec.md`, los cuatro archivos de E1 nombrados arriba y esta bitácora.
+
+## PL-DON-18 — Escenarios de E1 para las decisiones del clarify de E2 con `spec-writer` (Entrega 2, K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `spec-writer`, cadena de cambio)
+- **Objetivo:** que todo escenario de aceptación de `specs/002-donations-inventory/spec.md` remita a un `ESC-DON` de `scenarios.feature`. Cinco escenarios de la spec de E2, todos de decisiones ya tomadas en PL-DON-17, no tenían ID.
+- **Técnica aplicada y por qué:** la Skill `spec-writer` con una descripción del cambio (no hubo informe de `domain-modeler`, porque `domain.md` no cambia): edición mínima, IDs conservados, siguiente número libre, comprobación de alcanzabilidad contra `domain.md` y `audit_rtm.py` al final.
+- **Prompt (de Kelly, resumido):**
+  > Usa la Skill `spec-writer` (cadena de cambio; edita lo mínimo y conserva los IDs). Agrega a `scenarios.feature`, desde ESC-DON-48: (a) publicación lote por lote con tres lotes y solo el segundo con la fecha límite pasada (RF-DON-01); (b) IAM niega la publicación sin crear la donación ni los lotes (RF-DON-01); (c) lote `Publicado` con el plazo cumplido y estado guardado sin cambiar que no aparece en el catálogo (RF-DON-05); (d) donante autenticado que ve en el catálogo el lote que acaba de publicar (RF-DON-05); (e) CUM consulta las categorías admitidas. Etiqueta una `@RN` solo si su texto cubre el comportamiento. Crea RF-DON-11 «Exponer las categorías admitidas a CUM» (MVP, puerto `CatalogoCategorias`, solo lectura). Actualiza RF-DON-01 y RF-DON-05 en `requirements.md` y `traceability.csv`. En la spec de E2, pon el ESC nuevo en cada escenario, cambia la referencia de la historia 4 a RF-DON-11 y agrega a «Supuestos» que un lote en `Borrador` no se edita ni se vuelve a publicar. Comprueba la alcanzabilidad, ejecuta `audit_rtm.py`, registra PL-DON-18 y haz commit sin push.
+- **Respuesta obtenida (reporte de `spec-writer`):**
+
+  ```markdown
+  ## spec-writer — 2026-12-06 — escenarios para las decisiones del clarify de E2
+  - Entrada: descripción del cambio (sin informe de domain-modeler; domain.md no cambia)
+  - Esperado: nuevos ESC-DON-48 a 52 y RF-DON-11; modificados RF-DON-01 y RF-DON-05 (criterios, tabla resumen, traceability.csv); intactos los demás RF/NFR y ESC-DON-01 a 47
+  - Observado: nuevos ESC-DON-48 (RF-DON-01, @RN-03), ESC-DON-49 (RF-DON-01, sin RN), ESC-DON-50 (RF-DON-05, @RN-05), ESC-DON-51 (RF-DON-05, sin RN), ESC-DON-52 (RF-DON-11, sin RN) y RF-DON-11; modificados RF-DON-01, RF-DON-05 y la fila P-DON-01 de «Escenarios pendientes de decisión»; intacto lo demás
+  - Diferencias esperado vs. observado: se reescribió la fila de P-DON-01 en «Escenarios pendientes» porque, con ESC-DON-49, la negativa de IAM ya tiene escenario; lo pendiente es solo el criterio de habilitación
+  - Casos inalcanzables (sin escenario): ninguno
+  - Fuera de alcance (para otro contexto o Skill): Jose: regenerar docs/specs/rtm.csv con audit_rtm.py --write
+  - audit_rtm.py: 0 errores, 6 avisos (CONSOLIDADA_*, esperados)
+  ```
+
+  Alcanzabilidad contra `domain.md`:
+  - ESC-DON-48: T1 se aplica a cada lote; I-LOT-1 rechaza el de la fecha límite pasada y un `Borrador` no es elegible, así que no sale en el catálogo (§3.4).
+  - ESC-DON-49: I-DON-2 y el puerto `HabilitacionDonante` (§5); lo que queda pendiente en P-DON-01 es el criterio de IAM, no la negativa.
+  - ESC-DON-50: §3.4, la elegibilidad se calcula con la hora y no con el estado guardado, que el proceso horario actualiza después (el mismo caso que ESC-DON-11 para comprometer).
+  - ESC-DON-51: un lote recién publicado con fecha límite y plazo futuros es elegible; `ConsultaCatalogo` (§5) admite a cualquier usuario autenticado.
+  - ESC-DON-52: nombres de §3.3 y «ninguna requiere cadena de frío» de §2; `CatalogoCategorias` es de solo lectura (§5).
+
+  Etiquetas de reglas: RN-03 en ESC-DON-48 (no se publican alimentos vencidos) y RN-05 en ESC-DON-50 (respetar los plazos, como ESC-DON-11 y 22). Sin RN en ESC-DON-49 (RN-01 habla de organizaciones verificadas, y ese criterio es justo lo pendiente en P-DON-01), en ESC-DON-51 (ninguna regla trata quién consulta el catálogo) ni en ESC-DON-52 (RN-03 se aplica al publicar, no a la consulta de categorías).
+- **Qué falló o quedó incompleto:**
+  - El supuesto pedido para la spec de E2 («un lote en `Borrador` no se edita ni se vuelve a publicar; el donante publica una donación nueva») ya estaba en «Supuestos», en el punto de la publicación lote por lote, con la referencia a `domain.md` §3.1 y §3.4. No se duplicó.
+  - El escenario 4 de la historia 3 también dice que «una petición sin autenticar se rechaza». ESC-DON-51 cubre solo la parte del donante autenticado, porque el prompt pidió un comportamiento por escenario; el rechazo sin autenticación sigue sin `ESC-DON` y queda para decidir si lleva uno propio.
+- **Cambios adicionales:** FR-013 de la spec de E2 cita también RF-DON-11.
+- **Resultado válido y cómo se verificó:** `audit_rtm.py` con 0 errores y 6 avisos `CONSOLIDADA_*` (RF-DON-01, 05, 10 y 11), esperados porque `rtm.csv` lo regenera Jose; 13 requisitos y 52 escenarios en DON.
+- **Artefactos afectados:** `docs/specs/donations-inventory/scenarios.feature`, `requirements.md`, `traceability.csv`, `specs/002-donations-inventory/spec.md` y esta bitácora.
