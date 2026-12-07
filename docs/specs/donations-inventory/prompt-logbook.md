@@ -638,6 +638,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-21 — Tareas de DON con `/speckit-tasks` (Entrega 2, K2-03)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `speckit-tasks`)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt](../../ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt) (una sola sesión de Claude Code, de PL-DON-21 a PL-DON-24; exportada con /export el 7-dic-2026)
 - **Objetivo:** generar `specs/002-donations-inventory/tasks.md` a partir de `plan.md`, `research.md`, `data-model.md` y `contracts/`, ya con la idempotencia por `(reserva_id, clave_idempotencia)` de PL-DON-20, sin escribir código.
 - **Técnica aplicada y por qué:** `/speckit-tasks` con un prompt que fija el orden y los puntos de parada del plan, exige pruebas primero y separa las tareas de código de las de coordinación con otros dueños. Antes de escribir, la IA leyó el código de RES (`composicion.py`, `tests/reservations_logistics/`) y `shared/dependencias.py` para comprobar cómo se iba a cumplir SC-005.
 - **Prompt (de Kelly, resumido):**
@@ -660,6 +661,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-22 — Análisis de consistencia con `/speckit-analyze` y correcciones (Entrega 2, K2-03)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `speckit-analyze`)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt](../../ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt) (una sola sesión de Claude Code, de PL-DON-21 a PL-DON-24; exportada con /export el 7-dic-2026)
 - **Objetivo:** revisar la consistencia de `spec.md`, `plan.md`, `tasks.md` y `data-model.md` contra la constitución antes de `/speckit-implement`, y corregir lo que Kelly aprobó.
 - **Técnica aplicada y por qué:** `/speckit-analyze` es de solo lectura: produjo el informe y propuso ediciones concretas, y Kelly decidió cuáles aplicar. Así las decisiones de alcance las toma la dueña del contexto y no la IA (AGENTS.md §5.3).
 - **Prompt (de Kelly, resumido):**
@@ -695,6 +697,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-23 — Implementación de DON hasta el punto de parada 1 con `/speckit-implement` (Entrega 2, K2-04)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `speckit-implement`)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt](../../ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt) (una sola sesión de Claude Code, de PL-DON-21 a PL-DON-24; exportada con /export el 7-dic-2026)
 - **Objetivo:** implementar las fases 1 a 4 de `tasks.md` (base, US1 y US2) hasta el punto de parada 1, «MVP mínimo para la integración (Fase 2 del plan del equipo)», con las pruebas primero.
 - **Técnica aplicada y por qué:**
   - TDD por tarea: primero la prueba, que debe fallar, y después el código.
@@ -750,6 +753,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-24 — Revisión de los PR del equipo e implementación hasta el punto de parada 2 (Entrega 2, K2-04)
 
 - **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (continuación de `speckit-implement`)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt](../../ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt) (una sola sesión de Claude Code, de PL-DON-21 a PL-DON-24; exportada con /export el 7-dic-2026)
 - **Objetivo:** revisar lo que el equipo fusionó en `develop` desde el punto de parada 1, ver si afecta a DON y seguir con las tareas pendientes: US3, US5 y US4 hasta el punto de parada 2.
 - **Prompt inicial:** «Volví, mis compañeros estuvieron subiendo PRs, revisa los cambios y si me influyen. Debemos proseguir con mis tareas pendientes.»
 - **Revisión de `develop` (fusionado en la rama, sin push):**
