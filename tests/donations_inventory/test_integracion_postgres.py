@@ -443,6 +443,55 @@ def test_catalogo_en_postgres_filtra_ordena_pagina_y_trae_la_direccion(motor):
     assert entradas[0].direccion == "Calle " + pronto.id
     assert entradas[0].lote.disponible == D("15.5")
     assert ([e.lote.id for e in segunda], total_segunda) == ([tarde.id], 2)
-    assert (
-        len(sin_filtros) == 5
-    )  # Funza ×4 (uno con 8) y Mosquera; sin Borrador, agotado ni vencido
+    # Sin filtros: 4 de Funza (uno de CAT-02 y otro con 8) y el de Mosquera; no entran el
+    # Borrador, el agotado ni el del plazo cumplido.
+    assert len(sin_filtros) == 5
+
+
+# --- Historia 5 con PostgreSQL -------------------------------------------------------------
+
+
+def test_alerta_al_publicar_y_bandeja_en_postgres(motor):
+    """T049: el aviso y AlertaVencimientoEmitida se guardan con la publicación; un segundo
+    aviso del mismo lote y tipo no entra (UNIQUE de FR-017)."""
+
+    repos = repositorios_sql()
+    donante = Actor("u", _id("org"), Perfil.DONANTE)
+    servicio = ServicioPublicacion(
+        lambda: UnidadDeTrabajoSql(motor), AutorizacionFake(), repos, lambda: AHORA
+    )
+    vispera = datetime(2026, 12, 3, 18, tzinfo=COLOMBIA)
+    proximo = DatosLote(
+        "leche UHT",
+        "CAT-06",
+        D(12),
+        "unidad",
+        D(1),
+        date(2026, 12, 4),
+        "vencimiento",
+        vispera,
+        VentanaRecogida(vispera.replace(hour=8), vispera),
+        "lugar fresco",
+        True,
+    )
+    solicitud = SolicitudDonacion("Cra 1", "Madrid", (proximo,))
+    [lote] = servicio.publicar(donante, "pub-1", solicitud).lotes
+    assert lote.alerta_vencimiento
+
+    with UnidadDeTrabajoSql(motor) as uow:
+        avisos, total = repos.avisos.listar(uow, donante.organizacion_id, 0, 20)
+        [aviso] = avisos
+        repetido = repos.avisos.agregar(uow, replace(aviso, id=_id("A")))
+        alertado = repos.lotes.obtener(uow, lote.lote_id).alertado
+    assert total == 1 and not repetido and alertado
+    assert (aviso.lote_id, aviso.tipo, aviso.disponible) == (lote.lote_id, "alertaVencimiento", 12)
+    with motor.connect() as conexion:
+        carga = conexion.execute(
+            text(
+                "SELECT carga FROM shared.outbox "
+                "WHERE tipo = 'AlertaVencimientoEmitida' AND agregado_id = :lote"
+            ),
+            {"lote": lote.lote_id},
+        ).scalar_one()
+    assert carga["datos"]["tipoAlerta"] == "alertaVencimiento"
+    assert carga["datos"]["donanteId"] == donante.organizacion_id

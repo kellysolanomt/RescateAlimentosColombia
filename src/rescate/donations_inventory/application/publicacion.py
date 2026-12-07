@@ -5,6 +5,8 @@
 - Cada lote se evalúa por separado: los válidos quedan Publicado con su `LotePublicado` y
   los demás en Borrador con sus motivos (T1 lote por lote, ESC-DON-48).
 - Idempotencia por organización y `Idempotency-Key` con la huella del cuerpo (research R3).
+- Un lote publicado a menos de 5 días de su fecha límite deja un aviso en la bandeja y
+  `AlertaVencimientoEmitida` en la misma transacción (RF-DON-06, research R8).
 - No llama a CUM (FR-003, RN-09).
 """
 
@@ -18,6 +20,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 from rescate.donations_inventory.application.puertos import Repositorios
+from rescate.donations_inventory.domain.aviso import ALERTA_VENCIMIENTO, Aviso
 from rescate.donations_inventory.domain.donacion import (
     Donacion,
     PuntoRecogida,
@@ -128,6 +131,8 @@ class ServicioPublicacion:
             )
             for datos in solicitud.lotes
         ]
+        # I-LOT-10 al publicar (research R8): la alerta se marca en el lote y nunca bloquea.
+        lotes = [lote.marcar_alertado() if lote.requiere_alerta(ahora) else lote for lote in lotes]
         publicada = any(lote.estado is EstadoLote.PUBLICADO for lote in lotes)
         donacion = Donacion(
             donacion_id,
@@ -143,6 +148,8 @@ class ServicioPublicacion:
             if lote.estado is EstadoLote.PUBLICADO:
                 self._lote_publicado(uow, lote, actor, ahora)
                 log.info("don_lote_publicado", extra={"loteId": lote.id})
+                if lote.alertado:
+                    self._alerta(uow, lote, actor, ahora)
             else:
                 log.info(
                     "don_lote_en_borrador", extra={"loteId": lote.id, "motivos": list(lote.motivos)}
@@ -178,6 +185,30 @@ class ServicioPublicacion:
                 ocurrido_en=ahora,
             )
         )
+
+    def _alerta(self, uow: UnidadDeTrabajo, lote: Lote, actor: Actor, ahora: datetime):
+        """Aviso en la bandeja y AlertaVencimientoEmitida en la misma transacción (R8)."""
+        aviso = Aviso.de_lote(lote, ALERTA_VENCIMIENTO, aviso_id=self._generar_id(), ahora=ahora)
+        if not self._repos.avisos.agregar(uow, aviso):
+            return  # FR-017: ya había uno de ese tipo para el lote
+        uow.registrar_evento(
+            EventoDominio(
+                "AlertaVencimientoEmitida",
+                "DON",
+                lote.id,
+                {
+                    "loteId": lote.id,
+                    "donanteId": lote.donante_id,
+                    "tipoAlerta": ALERTA_VENCIMIENTO,
+                    "fechaLimite": lote.fecha_limite.isoformat(),
+                    "tipoFecha": lote.tipo_fecha,
+                    "disponible": aviso.disponible,
+                },
+                actor_id=actor.usuario_id,
+                ocurrido_en=ahora,
+            )
+        )
+        log.info("don_alerta_vencimiento", extra={"loteId": lote.id, "tipo": ALERTA_VENCIMIENTO})
 
     def _leer(self, uow: UnidadDeTrabajo, donacion_id: str) -> ResultadoPublicacion:
         """El reintento devuelve la donación original en su estado actual."""

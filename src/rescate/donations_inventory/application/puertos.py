@@ -6,6 +6,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Protocol
 
+from rescate.donations_inventory.domain.aviso import Aviso
 from rescate.donations_inventory.domain.donacion import Donacion, SolicitudPublicacion
 from rescate.donations_inventory.domain.lote import Asignacion, Lote
 from rescate.shared.contratos.unidad_de_trabajo import UnidadDeTrabajo
@@ -88,6 +89,20 @@ class RepositorioSolicitudes(Protocol):
     def guardar(self, uow: UnidadDeTrabajo, solicitud: SolicitudPublicacion) -> None: ...
 
 
+class RepositorioAvisos(Protocol):
+    """Bandeja de la plataforma (research R8)."""
+
+    def agregar(self, uow: UnidadDeTrabajo, aviso: Aviso) -> bool:
+        """Devuelve False sin guardar si el lote ya tiene un aviso de ese tipo (FR-017)."""
+        ...
+
+    def listar(
+        self, uow: UnidadDeTrabajo, donante_id: str | None, desplazamiento: int, limite: int
+    ) -> tuple[list[Aviso], int]:
+        """Por `creado_en` descendente; `donante_id=None` lista todos (administrador)."""
+        ...
+
+
 @dataclass(frozen=True)
 class Repositorios:
     """Los repositorios de un mismo almacenamiento (memoria o PostgreSQL)."""
@@ -95,3 +110,4 @@ class Repositorios:
     lotes: RepositorioLotes
     donaciones: RepositorioDonaciones
     solicitudes: RepositorioSolicitudes
+    avisos: RepositorioAvisos

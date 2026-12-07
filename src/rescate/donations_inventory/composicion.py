@@ -11,6 +11,7 @@ from rescate.donations_inventory.adapters.api import crear_router
 from rescate.donations_inventory.adapters.persistence.memoria import repositorios_en_memoria
 from rescate.donations_inventory.adapters.persistence.sql import repositorios_sql
 from rescate.donations_inventory.application.consultas import (
+    ServicioAvisos,
     ServicioCatalogo,
     ServicioLotesDonante,
 )
@@ -86,4 +87,5 @@ def registrar(app, deps) -> None:
     publicacion = ServicioPublicacion(deps.unidad_de_trabajo, deps.autorizacion, repos, reloj)
     propios = ServicioLotesDonante(deps.unidad_de_trabajo, repos.lotes, reloj)
     catalogo = ServicioCatalogo(deps.unidad_de_trabajo, repos.lotes, reloj)
-    app.include_router(crear_router(publicacion, propios, catalogo, deps.obtener_actor))
+    avisos = ServicioAvisos(deps.unidad_de_trabajo, deps.autorizacion, repos.avisos)
+    app.include_router(crear_router(publicacion, propios, catalogo, avisos, deps.obtener_actor))

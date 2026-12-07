@@ -15,6 +15,7 @@ from rescate.donations_inventory.application.puertos import (
     LoteEnCatalogo,
     Repositorios,
 )
+from rescate.donations_inventory.domain.aviso import Aviso
 from rescate.donations_inventory.domain.donacion import Donacion, SolicitudPublicacion
 from rescate.donations_inventory.domain.lote import Asignacion, Lote
 from rescate.shared.contratos.unidad_de_trabajo import UnidadDeTrabajo
@@ -50,6 +51,7 @@ class AlmacenDon:
     claves: dict[tuple[str, str], str] = field(default_factory=dict)  # (reserva, clave) -> id
     donaciones: dict[str, Donacion] = field(default_factory=dict)
     solicitudes: dict[tuple[str, str], SolicitudPublicacion] = field(default_factory=dict)
+    avisos: dict[tuple[str, str], Aviso] = field(default_factory=dict)  # (lote, tipo)
 
 
 class RepositorioLotesMemoria:
@@ -144,6 +146,27 @@ class RepositorioSolicitudesMemoria:
         _poner(uow, self._a.solicitudes, (solicitud.organizacion_id, solicitud.clave), solicitud)
 
 
+class RepositorioAvisosMemoria:
+    def __init__(self, almacen: AlmacenDon):
+        self._a = almacen
+
+    def agregar(self, uow: UnidadDeTrabajo, aviso: Aviso) -> bool:
+        if (aviso.lote_id, aviso.tipo) in self._a.avisos:
+            return False
+        _poner(uow, self._a.avisos, (aviso.lote_id, aviso.tipo), aviso)
+        return True
+
+    def listar(
+        self, uow: UnidadDeTrabajo, donante_id: str | None, desplazamiento: int, limite: int
+    ) -> tuple[list[Aviso], int]:
+        visibles = sorted(
+            (a for a in self._a.avisos.values() if donante_id in (None, a.donante_id)),
+            key=lambda aviso: (aviso.creado_en, aviso.id),
+            reverse=True,
+        )
+        return visibles[desplazamiento : desplazamiento + limite], len(visibles)
+
+
 def repositorios_en_memoria(almacen: AlmacenDon | None = None) -> Repositorios:
     if almacen is None:
         almacen = AlmacenDon()
@@ -151,4 +174,5 @@ def repositorios_en_memoria(almacen: AlmacenDon | None = None) -> Repositorios:
         RepositorioLotesMemoria(almacen),
         RepositorioDonacionesMemoria(almacen),
         RepositorioSolicitudesMemoria(almacen),
+        RepositorioAvisosMemoria(almacen),
     )

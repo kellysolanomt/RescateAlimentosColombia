@@ -181,18 +181,18 @@ donante y del administrador y los eventos, sin correo.
 
 ### Pruebas de la historia 5 (primero; deben fallar)
 
-- [ ] T045 [P] [US5] Escribir `tests/donations_inventory/test_avisos.py` (aplicación, memoria): ESC-DON-23 en su parte de plataforma (aviso en la bandeja del donante y del administrador y `AlertaVencimientoEmitida` con `tipoAlerta = "alertaVencimiento"`); tipo `estimada` a menos de 5 días sin alerta; más de 5 días sin alerta y con `alertado` falso; el donante ve solo los avisos de su organización y el administrador con `ADMINISTRAR` permitido, todos; otro perfil → `perfil_incompatible`; y la alerta no impide publicar.
-- [ ] T046 [P] [US5] Agregar a `tests/donations_inventory/test_api.py` las pruebas HTTP de `GET /avisos` (200 donante y administrador, 403, 401, paginación) y de `alertaVencimiento: true` en la respuesta de `POST /donaciones`.
+- [X] T045 [P] [US5] Escribir `tests/donations_inventory/test_avisos.py` (aplicación, memoria): ESC-DON-23 en su parte de plataforma (aviso en la bandeja del donante y del administrador y `AlertaVencimientoEmitida` con `tipoAlerta = "alertaVencimiento"`); tipo `estimada` a menos de 5 días sin alerta; más de 5 días sin alerta y con `alertado` falso; el donante ve solo los avisos de su organización y el administrador con `ADMINISTRAR` permitido, todos; otro perfil → `perfil_incompatible`; y la alerta no impide publicar.
+- [X] T046 [P] [US5] Agregar a `tests/donations_inventory/test_api.py` las pruebas HTTP de `GET /avisos` (200 donante y administrador, 403, 401, paginación) y de `alertaVencimiento: true` en la respuesta de `POST /donaciones`.
 
 ### Implementación de la historia 5
 
-- [ ] T047 [US5] Agregar `RepositorioAvisos` a `src/rescate/donations_inventory/application/puertos.py`: agregar un aviso (data-model.md → `Aviso.loteId`, `Aviso.donanteId`, `Aviso.tipo`, `Aviso.fechaLimite`, `Aviso.tipoFecha`, `Aviso.disponible`, `Aviso.creadoEn`) y listarlos por donante o todos, por `creadoEn` descendente.
-- [ ] T048 [P] [US5] Implementar `RepositorioAvisos` en `src/rescate/donations_inventory/adapters/persistence/memoria.py`, con como máximo un aviso por `(loteId, tipo)` (FR-017).
-- [ ] T049 [P] [US5] Implementar `RepositorioAvisos` en `src/rescate/donations_inventory/adapters/persistence/sql.py` sobre `don.aviso` (`UNIQUE (lote_id, tipo)` ya existe en `001_don.sql`).
-- [ ] T050 [US5] En `src/rescate/donations_inventory/application/publicacion.py`, cuando `Lote.publicar` marque la alerta (data-model.md → `Lote.alertado`; research R8), insertar el aviso y registrar `AlertaVencimientoEmitida` con los campos de contracts/eventos.md en la misma unidad de trabajo, y devolver `alertaVencimiento = True` para ese lote. Hace pasar la parte de publicación de T045.
-- [ ] T051 [US5] Agregar `ServicioAvisos` a `src/rescate/donations_inventory/application/consultas.py` (donante: los suyos; administrador con `autorizar(actor, ADMINISTRAR)`: todos; otro perfil: `perfil_incompatible`). Hace pasar T045.
-- [ ] T052 [US5] Agregar `GET /avisos` (`consultarAvisos`) a `src/rescate/donations_inventory/adapters/api.py` según contracts/api.md. Hace pasar T046.
-- [ ] T053 [US5] Agregar `US5` a `HISTORIAS_IMPLEMENTADAS` en `tests/donations_inventory/test_trazabilidad.py` y ejecutar `uv run pytest tests/donations_inventory`.
+- [X] T047 [US5] Agregar `RepositorioAvisos` a `src/rescate/donations_inventory/application/puertos.py`: agregar un aviso (data-model.md → `Aviso.loteId`, `Aviso.donanteId`, `Aviso.tipo`, `Aviso.fechaLimite`, `Aviso.tipoFecha`, `Aviso.disponible`, `Aviso.creadoEn`) y listarlos por donante o todos, por `creadoEn` descendente.
+- [X] T048 [P] [US5] Implementar `RepositorioAvisos` en `src/rescate/donations_inventory/adapters/persistence/memoria.py`, con como máximo un aviso por `(loteId, tipo)` (FR-017).
+- [X] T049 [P] [US5] Implementar `RepositorioAvisos` en `src/rescate/donations_inventory/adapters/persistence/sql.py` sobre `don.aviso` (`UNIQUE (lote_id, tipo)` ya existe en `001_don.sql`).
+- [X] T050 [US5] En `src/rescate/donations_inventory/application/publicacion.py`, cuando `Lote.publicar` marque la alerta (data-model.md → `Lote.alertado`; research R8), insertar el aviso y registrar `AlertaVencimientoEmitida` con los campos de contracts/eventos.md en la misma unidad de trabajo, y devolver `alertaVencimiento = True` para ese lote. Hace pasar la parte de publicación de T045.
+- [X] T051 [US5] Agregar `ServicioAvisos` a `src/rescate/donations_inventory/application/consultas.py` (donante: los suyos; administrador con `autorizar(actor, ADMINISTRAR)`: todos; otro perfil: `perfil_incompatible`). Hace pasar T045.
+- [X] T052 [US5] Agregar `GET /avisos` (`consultarAvisos`) a `src/rescate/donations_inventory/adapters/api.py` según contracts/api.md. Hace pasar T046.
+- [X] T053 [US5] Agregar `US5` a `HISTORIAS_IMPLEMENTADAS` en `tests/donations_inventory/test_trazabilidad.py` y ejecutar `uv run pytest tests/donations_inventory`.
 
 ---
 

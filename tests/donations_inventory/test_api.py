@@ -222,6 +222,51 @@ def test_catalogo_con_parametro_invalido_da_422(cliente, consulta):
     assert respuesta.json()["codigo"] == "datos_invalidos"
 
 
+def lote_proximo(**cambios) -> dict:
+    """Fecha límite a menos de 5 días de 2026-12-01 10:00 (hora de Colombia)."""
+    return lote(
+        fechaLimite="2026-12-04",
+        tipoFecha="vencimiento",
+        plazoAprovechamiento="2026-12-03T23:00:00Z",
+        ventanaRecogida={"inicio": "2026-12-03T13:00:00Z", "fin": "2026-12-03T22:00:00Z"},
+        **cambios,
+    )
+
+
+def test_publicar_con_alerta_y_bandeja_por_http(cliente):
+    publicada = publicar(cliente, cuerpo(lote_proximo(), lote()))
+    alertado, normal = publicada.json()["lotes"]
+    assert (alertado["alertaVencimiento"], normal["alertaVencimiento"]) == (True, False)
+
+    for actor in (DONANTE, ADMINISTRADOR):
+        respuesta = cliente.get("/avisos", headers=actor)
+        assert respuesta.status_code == 200, respuesta.text
+        datos = respuesta.json()
+        assert (datos["pagina"], datos["tamanoPagina"], datos["total"]) == (1, 20, 1)
+        [aviso] = datos["avisos"]
+        assert aviso | {"avisoId": ""} == {
+            "avisoId": "",
+            "tipo": "alertaVencimiento",
+            "loteId": alertado["loteId"],
+            "donanteId": "org-espiga",
+            "fechaLimite": "2026-12-04",
+            "tipoFecha": "vencimiento",
+            "disponible": "40",
+            "creadoEn": "2026-12-01T15:00:00Z",
+        }
+
+
+def test_bandeja_401_403_y_paginacion(cliente):
+    assert cliente.get("/avisos").status_code == 401
+    receptora = cliente.get("/avisos", headers=RECEPTORA)
+    assert receptora.status_code == 403 and receptora.json()["codigo"] == "perfil_incompatible"
+    for clave in ("a", "b", "c"):
+        publicar(cliente, cuerpo(lote_proximo()), clave=clave)
+    pagina = cliente.get("/avisos?pagina=2&tamanoPagina=2", headers=DONANTE).json()
+    assert (pagina["total"], len(pagina["avisos"])) == (3, 1)
+    assert cliente.get("/avisos?tamanoPagina=51", headers=DONANTE).status_code == 422
+
+
 def test_paginacion_de_mis_lotes(cliente):
     for clave in ("a", "b", "c"):
         publicar(cliente, clave=clave)

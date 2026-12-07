@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel, Field
 
 from rescate.donations_inventory.application.consultas import (
+    ServicioAvisos,
     ServicioCatalogo,
     ServicioLotesDonante,
 )
@@ -25,6 +26,7 @@ from rescate.donations_inventory.application.publicacion import (
     SolicitudDonacion,
 )
 from rescate.donations_inventory.application.puertos import FiltroCatalogo, LoteEnCatalogo
+from rescate.donations_inventory.domain.aviso import Aviso
 from rescate.donations_inventory.domain.donacion import MUNICIPIOS
 from rescate.donations_inventory.domain.lote import DatosLote, Lote, VentanaRecogida
 from rescate.shared.contratos.autorizacion import Actor
@@ -147,10 +149,24 @@ def _lote_en_catalogo(entrada: LoteEnCatalogo) -> dict:
     }
 
 
+def _aviso(aviso: Aviso) -> dict:
+    return {
+        "avisoId": aviso.id,
+        "tipo": aviso.tipo,
+        "loteId": aviso.lote_id,
+        "donanteId": aviso.donante_id,
+        "fechaLimite": aviso.fecha_limite.isoformat(),
+        "tipoFecha": aviso.tipo_fecha,
+        "disponible": _texto(aviso.disponible),
+        "creadoEn": _instante(aviso.creado_en),
+    }
+
+
 def crear_router(
     publicacion: ServicioPublicacion,
     propios: ServicioLotesDonante,
     catalogo: ServicioCatalogo,
+    avisos: ServicioAvisos,
     obtener_actor,
 ) -> APIRouter:
     router = APIRouter(tags=["Donaciones e inventario"])
@@ -190,6 +206,18 @@ def crear_router(
             "tamanoPagina": tamanoPagina,
             "total": resultado.total,
             "lotes": [_lote_propio(lote, resultado.ahora) for lote in resultado.lotes],
+        }
+
+    @router.get("/avisos", operation_id="consultarAvisos")
+    def consultar_avisos(
+        pagina: int = pagina_dep, tamanoPagina: int = tamano_dep, actor: Actor = actor_dep
+    ):
+        resultado = avisos.listar(actor, pagina, tamanoPagina)
+        return {
+            "pagina": pagina,
+            "tamanoPagina": tamanoPagina,
+            "total": resultado.total,
+            "avisos": [_aviso(aviso) for aviso in resultado.avisos],
         }
 
     @router.get("/lotes", operation_id="consultarCatalogo")

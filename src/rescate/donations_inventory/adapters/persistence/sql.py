@@ -15,6 +15,7 @@ from rescate.donations_inventory.application.puertos import (
     LoteEnCatalogo,
     Repositorios,
 )
+from rescate.donations_inventory.domain.aviso import Aviso
 from rescate.donations_inventory.domain.donacion import (
     Donacion,
     PuntoRecogida,
@@ -134,6 +135,24 @@ _GUARDAR_DONACION = text(
     ON CONFLICT (id) DO UPDATE SET publicada_en = EXCLUDED.publicada_en
     """
 )
+_AGREGAR_AVISO = text(
+    """
+    INSERT INTO don.aviso (
+        id, lote_id, donante_id, tipo, fecha_limite, tipo_fecha, disponible, creado_en
+    ) VALUES (
+        :id, :lote_id, :donante_id, :tipo, :fecha_limite, :tipo_fecha, :disponible, :creado_en
+    )
+    ON CONFLICT ON CONSTRAINT aviso_uno_por_lote_y_tipo DO NOTHING
+    """
+)
+_FILTRO_AVISOS = " WHERE CAST(:donante AS text) IS NULL OR donante_id = :donante"
+_AVISOS = text(
+    """SELECT id, lote_id, donante_id, tipo, fecha_limite, tipo_fecha, disponible, creado_en
+       FROM don.aviso"""
+    + _FILTRO_AVISOS
+    + " ORDER BY creado_en DESC, id DESC LIMIT :limite OFFSET :desplazamiento"
+)
+_CONTAR_AVISOS = text("SELECT count(*) FROM don.aviso" + _FILTRO_AVISOS)
 _LEER_SOLICITUD = text(
     """SELECT organizacion_id, clave, huella, donacion_id, creada_en
        FROM don.solicitud_publicacion WHERE organizacion_id = :organizacion AND clave = :clave"""
@@ -369,7 +388,51 @@ class RepositorioSolicitudesSql:
         )
 
 
+class RepositorioAvisosSql:
+    def agregar(self, uow: UnidadDeTrabajo, aviso: Aviso) -> bool:
+        resultado = uow.conexion.execute(
+            _AGREGAR_AVISO,
+            {
+                "id": aviso.id,
+                "lote_id": aviso.lote_id,
+                "donante_id": aviso.donante_id,
+                "tipo": aviso.tipo,
+                "fecha_limite": aviso.fecha_limite,
+                "tipo_fecha": aviso.tipo_fecha,
+                "disponible": aviso.disponible,
+                "creado_en": aviso.creado_en,
+            },
+        )
+        return resultado.rowcount == 1
+
+    def listar(
+        self, uow: UnidadDeTrabajo, donante_id: str | None, desplazamiento: int, limite: int
+    ) -> tuple[list[Aviso], int]:
+        filas = uow.conexion.execute(
+            _AVISOS,
+            {"donante": donante_id, "limite": limite, "desplazamiento": desplazamiento},
+        ).all()
+        total = uow.conexion.execute(_CONTAR_AVISOS, {"donante": donante_id}).scalar_one()
+        avisos = [
+            Aviso(
+                fila.id,
+                fila.lote_id,
+                fila.donante_id,
+                fila.tipo,
+                fila.fecha_limite,
+                fila.tipo_fecha,
+                fila.disponible,
+                fila.creado_en,
+            )
+            for fila in filas
+        ]
+        return avisos, total
+
+
 def repositorios_sql() -> Repositorios:
     return Repositorios(
-        RepositorioLotesSql(), RepositorioDonacionesSql(), RepositorioSolicitudesSql()
+        RepositorioLotesSql(),
+        RepositorioDonacionesSql(),
+        RepositorioSolicitudesSql(),
+        RepositorioAvisosSql(),
     )
