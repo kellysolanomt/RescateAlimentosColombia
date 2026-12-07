@@ -12,7 +12,7 @@ CUM se construye como el cuarto paquete del monolito modular (ADR-001) sobre la 
 2. **Expediente:** consulta por cualquier identificador (lote, reserva, organización). Filtra por rol y verifica la cadena completa.
 3. **Prevalidación:** las reglas R-PRE-1..4 son funciones puras del dominio. Un puerto `ExtractorEtiquetas` tiene un adaptador de Gemini con tiempo límite, cortocircuito y validación de esquema. La IA **solo extrae datos** de la etiqueta; CUM los compara con lo declarado, de modo que la IA nunca emite afirmaciones normativas (FR-010).
 
-Las decisiones están en [research.md](research.md); las entidades, en [data-model.md](data-model.md); la API y los eventos, en [contracts/](contracts/).
+Las decisiones están en [research.md](research.md); las entidades, en [data-model.md](data-model.md); la API y los eventos, en [contracts/](contracts/). El flujo de publicación con prevalidación y respaldo de reglas está en el [diagrama de secuencia](../../docs/architecture/publicacion-prevalidacion.mmd). En E2 el donante llama a CUM por HTTP antes de publicar en DON; el puerto en proceso `PrevalidadorDonaciones` (DON → CUM) sigue pendiente en contratos-frontera.
 
 ## Technical Context
 
