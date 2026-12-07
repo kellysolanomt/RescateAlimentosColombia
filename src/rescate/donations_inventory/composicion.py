@@ -7,9 +7,12 @@ inventario real en `deps.inventario` sin cambiar su código (SC-005).
 from datetime import timedelta
 from decimal import Decimal
 
+from rescate.donations_inventory.adapters.api import crear_router
 from rescate.donations_inventory.adapters.persistence.memoria import repositorios_en_memoria
 from rescate.donations_inventory.adapters.persistence.sql import repositorios_sql
+from rescate.donations_inventory.application.consultas import ServicioLotesDonante
 from rescate.donations_inventory.application.inventario import ServicioInventario
+from rescate.donations_inventory.application.publicacion import ServicioPublicacion
 from rescate.donations_inventory.application.puertos import Repositorios
 from rescate.donations_inventory.domain.donacion import Donacion, PuntoRecogida
 from rescate.donations_inventory.domain.lote import DatosLote, VentanaRecogida, crear_lote
@@ -75,4 +78,8 @@ def proveer(deps) -> None:
 
 
 def registrar(app, deps) -> None:
-    """Las rutas de DON se montan en la historia 2."""
+    repos = repositorios(deps)
+    reloj = lambda: deps.reloj()  # noqa: E731
+    publicacion = ServicioPublicacion(deps.unidad_de_trabajo, deps.autorizacion, repos, reloj)
+    propios = ServicioLotesDonante(deps.unidad_de_trabajo, repos.lotes, reloj)
+    app.include_router(crear_router(publicacion, propios, deps.obtener_actor))

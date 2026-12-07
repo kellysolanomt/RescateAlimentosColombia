@@ -15,7 +15,12 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from rescate.donations_inventory.adapters.persistence.sql import repositorios_sql
+from rescate.donations_inventory.application.consultas import ServicioLotesDonante
 from rescate.donations_inventory.application.inventario import ServicioInventario
+from rescate.donations_inventory.application.publicacion import (
+    ServicioPublicacion,
+    SolicitudDonacion,
+)
 from rescate.donations_inventory.domain.donacion import (
     Donacion,
     PuntoRecogida,
@@ -29,7 +34,9 @@ from rescate.donations_inventory.domain.lote import (
 )
 from rescate.donations_inventory.domain.tiempo import COLOMBIA
 from rescate.shared.bd import crear_motor
+from rescate.shared.contratos.autorizacion import Actor, Perfil
 from rescate.shared.contratos.inventario import InventarioInsuficiente
+from rescate.shared.fakes import AutorizacionFake
 from rescate.shared.migraciones import aplicar
 from rescate.shared.uow import UnidadDeTrabajoSql
 
@@ -312,3 +319,43 @@ def test_lotes_distintos_de_una_donacion_no_se_bloquean(motor):
         soltar.set()
         retenido.result(10)
     assert _fila_lote(motor, primero.id).disponible == 35
+
+
+# --- Historia 2 con PostgreSQL -------------------------------------------------------------
+
+
+def test_publicacion_reintento_y_mis_lotes_en_postgres(motor):
+
+    repos = repositorios_sql()
+    donante = Actor("u", _id("org"), Perfil.DONANTE)
+    servicio = ServicioPublicacion(
+        lambda: UnidadDeTrabajoSql(motor), AutorizacionFake(), repos, lambda: AHORA
+    )
+    valido = DatosLote(
+        "pan",
+        "CAT-01",
+        D("40.5"),
+        "unidad",
+        D("0.5"),
+        date(2026, 12, 20),
+        "duracionMinima",
+        datetime(2026, 12, 10, 18, tzinfo=COLOMBIA),
+        VentanaRecogida(
+            datetime(2026, 12, 10, 8, tzinfo=COLOMBIA), datetime(2026, 12, 10, 18, tzinfo=COLOMBIA)
+        ),
+        "seco",
+        True,
+    )
+    invalido = replace(valido, unidad="kilos", cantidad=D(-1))
+    solicitud = SolicitudDonacion("Cra 1", "Mosquera", (valido, invalido))
+    primera = servicio.publicar(donante, "pub-1", solicitud)
+    segunda = servicio.publicar(donante, "pub-1", solicitud)
+    assert primera.nueva and not segunda.nueva
+    assert segunda.lotes == primera.lotes
+    pagina = ServicioLotesDonante(
+        lambda: UnidadDeTrabajoSql(motor), repos.lotes, lambda: AHORA
+    ).listar(donante, 1, 20)
+    assert pagina.total == 2
+    borrador = next(lote for lote in pagina.lotes if lote.motivos)
+    assert set(borrador.motivos) == {"unidad_no_admitida", "cantidad_invalida"}
+    assert borrador.cantidad_total == -1  # un Borrador guarda el dato con su motivo

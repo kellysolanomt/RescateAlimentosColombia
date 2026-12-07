@@ -1,0 +1,172 @@
+"""HTTP de DON con la aplicación completa (contracts/api.md)."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from rescate.main import create_app
+from rescate.shared.dependencias import construir
+
+from .conftest import Reloj
+
+DONANTE = {
+    "X-Actor-Usuario": "usuario-espiga",
+    "X-Actor-Organizacion": "org-espiga",
+    "X-Actor-Perfil": "DONANTE",
+}
+RECEPTORA = {
+    "X-Actor-Usuario": "ana",
+    "X-Actor-Organizacion": "fundacion",
+    "X-Actor-Perfil": "RECEPTORA",
+}
+
+
+def lote(**cambios) -> dict:
+    return {
+        "alimento": "pan tajado",
+        "categoria": "CAT-01",
+        "cantidad": "40",
+        "unidad": "paquete",
+        "pesoUnitarioKg": "0.5",
+        "fechaLimite": "2026-12-09",
+        "tipoFecha": "duracionMinima",
+        "plazoAprovechamiento": "2026-12-08T23:00:00Z",
+        "ventanaRecogida": {"inicio": "2026-12-07T13:00:00Z", "fin": "2026-12-07T22:00:00Z"},
+        "conservacion": "lugar fresco y seco",
+        "declaracionAptitud": True,
+        **cambios,
+    }
+
+
+def cuerpo(*lotes, municipio="Funza") -> dict:
+    return {
+        "puntoRecogida": {"direccion": "Cra 10 # 5-20", "municipio": municipio},
+        "lotes": list(lotes) or [lote()],
+    }
+
+
+@pytest.fixture
+def cliente(cfg):
+    deps = construir(cfg)
+    deps.reloj = Reloj()
+    with TestClient(create_app(cfg, deps)) as cliente:
+        yield cliente
+
+
+def publicar(cliente, datos=None, clave="pub-1", actor=DONANTE):
+    return cliente.post(
+        "/donaciones",
+        headers={**actor, "Idempotency-Key": clave},
+        json=cuerpo() if datos is None else datos,
+    )
+
+
+def test_publicar_201_y_reintento_200(cliente):
+    creada = publicar(cliente)
+    assert creada.status_code == 201, creada.text
+    datos = creada.json()
+    assert datos["publicadaEn"] == "2026-12-01T15:00:00Z"
+    [resultado] = datos["lotes"]
+    assert resultado["estado"] == "Publicado"
+    assert resultado["motivos"] == [] and resultado["alertaVencimiento"] is False
+    repetida = publicar(cliente)
+    assert repetida.status_code == 200 and repetida.json() == datos
+
+
+def test_publicar_con_otro_cuerpo_y_la_misma_clave_da_409(cliente):
+    publicar(cliente)
+    otra = publicar(cliente, cuerpo(lote(cantidad="41")))
+    assert otra.status_code == 409
+    assert otra.json()["codigo"] == "clave_idempotencia_reutilizada"
+
+
+def test_un_lote_en_borrador_no_es_error_http(cliente):
+    respuesta = publicar(cliente, cuerpo(lote(), lote(fechaLimite="2026-11-29")))
+    assert respuesta.status_code == 201
+    publicado, borrador = respuesta.json()["lotes"]
+    assert (publicado["estado"], publicado["motivos"]) == ("Publicado", [])
+    assert borrador["estado"] == "Borrador" and "fecha_limite_vencida" in borrador["motivos"]
+
+
+def test_todos_en_borrador_dejan_publicada_en_nula(cliente):
+    respuesta = publicar(cliente, cuerpo(lote(unidad="kilos")))
+    assert respuesta.status_code == 201
+    assert respuesta.json()["publicadaEn"] is None
+
+
+@pytest.mark.parametrize(
+    "datos",
+    [
+        {"puntoRecogida": {"direccion": "Cra 1", "municipio": "Funza"}, "lotes": []},
+        cuerpo(municipio="Bogotá"),
+        cuerpo(lote(fechaLimite="9 de diciembre")),
+        cuerpo(lote(tipoFecha="consumoPreferente")),
+        cuerpo(lote(cantidad="cuarenta")),
+        cuerpo(lote(alimento="")),
+        cuerpo(lote(plazoAprovechamiento="2026-12-08T23:00:00")),  # sin zona horaria
+        {"lotes": [lote()]},
+    ],
+)
+def test_cuerpo_fuera_de_contrato_da_422(cliente, datos):
+    respuesta = publicar(cliente, datos)
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "datos_invalidos"
+
+
+def test_publicar_exige_idempotency_key(cliente):
+    respuesta = cliente.post("/donaciones", headers=DONANTE, json=cuerpo())
+    assert respuesta.status_code == 422
+
+
+def test_sin_actor_401_y_perfil_incompatible_403(cliente):
+    sin_actor = cliente.post("/donaciones", headers={"Idempotency-Key": "x"}, json=cuerpo())
+    assert sin_actor.status_code == 401
+    assert sin_actor.json()["codigo"] == "actor_requerido"
+    receptora = publicar(cliente, actor=RECEPTORA)
+    assert receptora.status_code == 403
+    assert receptora.json()["codigo"] == "perfil_incompatible"
+    assert cliente.get("/lotes/propios").status_code == 401
+    otra = cliente.get("/lotes/propios", headers=RECEPTORA)
+    assert otra.status_code == 403 and otra.json()["codigo"] == "perfil_incompatible"
+
+
+def test_mis_lotes_por_http(cliente):
+    publicar(cliente, cuerpo(lote(), lote(fechaLimite="2026-11-29")))
+    respuesta = cliente.get("/lotes/propios", headers=DONANTE)
+    assert respuesta.status_code == 200
+    datos = respuesta.json()
+    assert (datos["pagina"], datos["tamanoPagina"], datos["total"]) == (1, 20, 2)
+    publicado = next(lote for lote in datos["lotes"] if lote["estado"] == "Publicado")
+    assert publicado | {"loteId": "", "donacionId": "", "plazoAprovechamiento": ""} == {
+        "loteId": "",
+        "donacionId": "",
+        "alimento": "pan tajado",
+        "categoria": "CAT-01",
+        "estado": "Publicado",
+        "motivos": [],
+        "unidad": "paquete",
+        "cantidadTotal": "40",
+        "disponible": "40",
+        "comprometida": "0",
+        "entregada": "0",
+        "faltante": "0",
+        "noAprovechada": "0",
+        "fechaLimite": "2026-12-09",
+        "tipoFecha": "duracionMinima",
+        "plazoAprovechamiento": "",
+        "vigente": True,
+    }
+    assert publicado["plazoAprovechamiento"] == "2026-12-08T23:00:00Z"
+    borrador = next(lote for lote in datos["lotes"] if lote["estado"] == "Borrador")
+    assert "fecha_limite_vencida" in borrador["motivos"] and borrador["vigente"] is False
+
+
+@pytest.mark.parametrize("consulta", ["pagina=0", "tamanoPagina=51", "tamanoPagina=0"])
+def test_paginacion_fuera_de_rango_da_422(cliente, consulta):
+    assert cliente.get("/lotes/propios?" + consulta, headers=DONANTE).status_code == 422
+
+
+def test_paginacion_de_mis_lotes(cliente):
+    for clave in ("a", "b", "c"):
+        publicar(cliente, clave=clave)
+    pagina = cliente.get("/lotes/propios?pagina=2&tamanoPagina=2", headers=DONANTE).json()
+    assert (pagina["total"], len(pagina["lotes"])) == (3, 1)
