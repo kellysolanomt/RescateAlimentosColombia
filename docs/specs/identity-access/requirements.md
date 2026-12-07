@@ -12,6 +12,7 @@ Los criterios siguientes son especificaciones, no pruebas ejecutadas. Documentos
 **Reglas:** RN-01.
 **Prioridad:** MVP.
 **Criterios:** ESC-IAM-01 (alta pendiente), ESC-IAM-02 (correo duplicado concurrente), ESC-IAM-03 (escalamiento), ESC-IAM-04 (organización ajena).
+Ampliación E2 propuesta para revisión de Kelly: ESC-IAM-38/39 cubren la inicialización administrativa local de una cuenta Activa ya registrada, una sola vez por base de datos. El marcador durable evita reutilizar el mecanismo aun si después se deshabilita al administrador. No hay endpoint público ni promoción por autorregistro. Detalle: [administración inicial](../../../specs/001-identity-access/administracion-inicial.md).
 Correo: eliminar espacios exteriores y comparar sin distinción de mayúsculas como política de producto propuesta; rechazar duplicado sin sobrescribir la cuenta. El correo normalizado es único incluso bajo concurrencia. Los tipos de identificación y su normalización quedan pendientes; una identificación ya registrada no crea otra organización ni concede acceso.
 
 ## RF-IAM-02 — Autenticar, expirar y cerrar sesiones

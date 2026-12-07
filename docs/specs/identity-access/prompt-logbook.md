@@ -142,6 +142,14 @@
 - **Verificación:** 110 pruebas con PostgreSQL, sin skips; Ruff/formato correctos, tres OpenAPI válidos, guard 0 violaciones/2 avisos, RTM 0 errores/0 avisos, editor sin errores.
 - **Límites:** altas, autorización intercontextos, Skill/pytest-bdd y NFR pendientes; fixtures no se presentan como procedimiento administrativo aprobado.
 
+## PL-IAM-14 — Inicialización administrativa local
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-07 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Solicitud, refinamiento y fallo:** [PL-IAM-14](./prompts/PL-IAM-14.md).
+- **Resultado:** comando local para promover una sola cuenta Activa existente, marcador durable y serialización de candidatos; sin promoción por HTTP.
+- **Validación:** 140 pruebas con PostgreSQL sin omisiones; Ruff y guard correctos. Fixtures corregidas al estado real Deshabilitado; no alterar la migración 001.
+- **Límites:** propuesta pendiente de revisión de Kelly, no ejecutada sobre cuentas reales; representantes y suspensión con RES aún pendientes.
+
 ## PL-IAM-13 — Autorización vigente y comprobación remota
 
 - **Fecha / autor / herramienta y modelo:** 2026-12-07 / Yeiner / Codex / GPT-6 (variante no expuesta).

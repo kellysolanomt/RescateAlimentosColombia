@@ -151,6 +151,8 @@ No incluir contraseñas, tokens ni documentos completos. Estado y hecho auditabl
 
 ## 8. Decisiones pendientes y siguientes artefactos
 
+Propuesta IAM E2 (2026-12-07, Yeiner; revisión de Kelly pendiente): un marcador durable de inicialización administrativa permite habilitar por comando local una sola cuenta Activa previamente registrada. No se reinicia al deshabilitar al administrador ni concede membresía. Concurrencia y fallo revierten o serializan la operación; no hay endpoint de promoción. RF-IAM-01 y ESC-IAM-38/39. La asignación controlada de representantes se implementa en un incremento distinto; los pendientes de suspensión con RES permanecen abiertos.
+
 1. P-DON-01: mínimo MVP incorporado tras propuesta de Kelly; faltan documentos aceptados/tipos de identificación, no la exigencia de verificar identidad y representación.
 2. Documentos admitidos, autoridad y vigencia para receptoras, con David; no completar con supuestos legales.
 3. Suspensión con reservas, recogidas o recepciones en curso: IAM bloquea nuevas publicaciones/reservas, no ordena cancelaciones ni impide cierres unilateralmente.
