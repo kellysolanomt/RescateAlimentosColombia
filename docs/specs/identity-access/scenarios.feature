@@ -256,6 +256,21 @@ Característica: Identidad y acceso de organizaciones
     Entonces se informa "EVIDENCIA_INCOMPLETA"
     Y "O-03" permanece "Pendiente" sin evento "OrganizacionVerificada"
 
+  @RF-IAM-01 @ESC-IAM-40
+  Escenario: Asignar representación sin verificar la organización
+    Dado una organización Donante Pendiente sin miembros y un usuario Activo "U-40"
+    Y un administrador ajeno revisó y aceptó la identidad y la representación de "U-40"
+    Cuando ese administrador asigna la representación con motivo y versión vigentes
+    Entonces "U-40" tiene una membresía activa Donante en esa organización
+    Y la organización continúa Pendiente sin permiso para publicar
+    Y membresía y auditoría con actor y referencias se confirman en la misma transacción
+
+  @RF-IAM-01 @ESC-IAM-41
+  Escenario: Impedir una asignación de representación no controlada
+    Dado una organización Pendiente y un usuario sin rol global de administrador
+    Cuando ese usuario intenta asignarse la representación aunque declare evidencias
+    Entonces se informa "administrador_requerido" sin crear membresía ni registro de alta
+
   @RF-IAM-01 @ESC-IAM-38
   Escenario: Inicializar una sola vez la administración local
     Dado una base sin administrador ni marcador de inicialización y la cuenta Activa "U-38" registrada

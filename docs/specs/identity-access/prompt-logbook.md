@@ -158,3 +158,11 @@
 - **Resultado:** PUBLICAR/RESERVAR/ADMINISTRAR como servicio; permisos vigentes y administrador global, sin conexión HTTP todavía.
 - **Defecto:** comparación de rol no compatible con SQL, detectada por prueba real y corregida; RH-IAM-02 pendiente de validación humana.
 - **Validación:** 130 pruebas con PostgreSQL sin omisiones, Ruff/formato correctos, guard 0 violaciones/2 avisos conocidos. Sin NFR medidos ni integración intercontextos acreditada.
+
+## PL-IAM-15 — Alta controlada de representantes
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-07 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Solicitud, contrato y pruebas:** [PL-IAM-15](./prompts/PL-IAM-15.md).
+- **Resultado:** administrador ajeno asigna membresía derivada del perfil, con identidad/representación aceptadas, motivo, referencias y versión; auditoría local atómica. No verifica la organización ni concede rol global.
+- **Validación:** 151 pruebas con PostgreSQL; Ruff/formato y dos OpenAPI correctos, guard 0 violaciones/2 avisos conocidos.
+- **Límites:** propuesta para revisión de Kelly; suspensión e integración intercontextos, Skill/BDD y NFR pendientes. Consolidada debe actualizarla su responsable.

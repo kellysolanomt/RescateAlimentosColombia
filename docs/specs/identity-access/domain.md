@@ -162,6 +162,8 @@ Propuesta IAM E2 (2026-12-07, Yeiner; revisión de Kelly pendiente): un marcador
 
 ## 9. Referencias y alcance de la revisión
 
+Actualización E2 de representación (2026-12-07): propuesta implementada de alta inicial por administrador ajeno con dos evidencias aceptadas (identidad y representación del usuario concreto), motivo y versión. La membresía usa DONANTE/RECEPTORA, derivado del perfil de organización. Persiste actor, representado, referencias e instante junto con membresía/versión; no cambia estado ni emite evento nuevo hacia CUM. Gestión ampliada, bajas y reactivación siguen Posterior. La revisión documental de nuevas evidencias solo admite Pendiente/Rechazada en el flujo actual: para altas iniciales adjuntar y revisar evidencias antes de verificar la organización. No prometer onboarding de nuevos representantes en una organización Verificada sin evidencias ya revisadas. ESC-IAM-40/41 y administracion-inicial.md detallan la propuesta; revisión de Kelly pendiente.
+
 - [Propuesta y RN-01/RN-08](../../plan/propuesta.md), [ajustes](../../plan/ajustes-2026-11-29.md) y [plan E1](../../plan/plan-entrega-1.md).
 - [Base normativa del equipo](../../research/normativa.md): referencia interna, sin nueva verificación jurídica en esta iteración.
 - Contratos leídos en `origin/feature/donations-inventory`, `origin/feature/reservations-logistics` y `origin/feature/compliance-traceability`, no integrados aún en el main local de partida. Sus carpetas no se modificaron.

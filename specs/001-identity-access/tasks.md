@@ -5,7 +5,7 @@ Estado: cuenta/sesiones y expedientes validados; autorización PUBLICAR/RESERVAR
 ## Phase 1: Setup
 
 - [x] T001 Verificar bibliotecas y parámetros de credenciales/sesión desde documentación primaria y completar specs/001-identity-access/research.md y docs/architecture/adr/ADR-006.md antes del código.
-- [ ] T002 Resolver la política administrativa de representantes y bootstrap en specs/001-identity-access/clarifications.md; bloquear solo los caminos afectados mientras no haya acuerdo.
+- [x] T002 Definir e implementar propuesta administrativa propia en administracion-inicial.md: bootstrap local único y representantes con identidad/representación revisadas por administrador ajeno. Autorizado por Yeiner para revisión de Kelly; ratificación compartida aún pendiente T020.
 - [ ] T003 Acordar con DON/RES continuidad bajo suspensión y serialización en specs/001-identity-access/clarifications.md; no cambiar shared unilateralmente.
 
 ## Phase 2: Foundational
@@ -29,7 +29,7 @@ Prueba independiente: expediente sintético y administrador controlado, sin inve
 
 - [x] T011 [US2] Completar contrato administrativo previo en contracts/organizaciones.openapi.yaml y exportación real en docs/architecture/openapi/identity-access.json. Alta operativa de membresías pendiente T002 y no expuesta.
 - [x] T012 [US2] Preparar tests/identity_access/test_verificacion.py para ESC-IAM-01/04/16 a 19/27/28/31 a 35 y fallo de outbox ESC-IAM-22. Depende T011.
-- [ ] T013 [US2] Implementar domain/organizaciones.py y application/organizaciones.py: estados de data-model.md, organizaciones.identificacion_tipo/valor únicos; membresias.usuario_id/organizacion_id únicos y FK locales; evidencias.vigencia nullable y referencias históricas sin sobrescribir; decisiones.motivo no vacío y decisiones_evidencias con FK locales. Depende T002/T012.
+- [x] T013 [US2] Implementar domain/organizaciones.py y application/organizaciones.py: estados, identificación única, membresías locales, evidencias históricas, decisiones motivadas. Alta administrativa nueva con referencias/motivo y versión atómicos, sin reactivación ni gestión ampliada de membresías. Propuesta pendiente de revisión T020.
 - [x] T014 [US2] Crear migración adapters/persistence/migraciones/002_organizaciones.sql y repositorios para tablas de T013; decisión, versión, estado y outbox atómicos. Probar concurrencia SQL. Depende T013.
 
 ## Phase 5: US3 - Habilitación vigente

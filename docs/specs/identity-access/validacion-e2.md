@@ -49,6 +49,14 @@ Resultado: 110 pruebas aprobadas sin skips con PostgreSQL 16; IAM 42 casos, siet
 Fixtures de administradores y miembros no constituyen aprovisionamiento operativo. No se habilitó autorización intercontextos: en modo iam sigue el 503 conservador; en fake se conserva el simulador. Faltan altas acordadas, autorización DON/RES, Skill/pytest-bdd y NFR medidos. El fallo real de evidencia propia se registra como RH-IAM-01, detección automática pendiente de revisión humana.
 # Incremento de autorización — 2026-12-07
 
+## Administración inicial y representantes — actualización posterior
+
+Bootstrap local probado con bases PostgreSQL temporales: repetición, candidatos concurrentes, deshabilitado/ausente, administrador previo incluso deshabilitado, rollback/reintento; errores de consola sin URL ni traza. No se promovió ninguna cuenta real.
+
+Alta de representantes: nueve casos en memoria, HTTP con sesión y campos estrictos, y SQL con fallo después de escribir membresía/auditoría, reversión total y reintento. Suite completa final: **151 passed**, sin omisiones, aviso existente TestClient/httpx. Ruff y formato correctos; OpenAPI administrativo y exportado válidos; guard 0 violaciones/2 avisos conocidos. RTM: 0 errores y **2 avisos** por RF-IAM-01 en consolidada pendiente; responsable debe integrar los nuevos ESC-IAM-38 a 41. No se editó la consolidada ajena.
+
+Propuesta administrativa autorizada por Yeiner para revisión de Kelly. Integración Actor hacia DON/RES, suspensión de operaciones existentes, BDD ejecutable/Skill y mediciones NFR siguen pendientes. Para representación inicial preparar evidencias antes de verificar la organización; no se amplió la gestión de miembros ni se emitió evento nuevo a CUM.
+
 Servicio PUBLICAR/RESERVAR/ADMINISTRAR sobre puertos actuales; proveedor Actor y activación HTTP intercontextos siguen pendientes. Pruebas nuevas: 19 casos en memoria y uno PostgreSQL (receptora aprobada, permiso, suspensión confirmada, denegación con versión nueva; no modifica outbox).
 
 La primera ejecución SQL detectó una comparación incorrecta de roles, oculta por la fixture en memoria. Corregida y conservada como regresión. Suite completa en el contenedor Linux de validación con PostgreSQL 16: **130 passed**, sin omisiones, un aviso de deprecación existente de TestClient/httpx. Ruff check y format --check correctos; hexagonal-guard 0 violaciones/2 avisos conocidos de la base común.

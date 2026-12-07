@@ -19,7 +19,7 @@ Fuentes: [autorizacion.py](../../src/rescate/shared/contratos/autorizacion.py), 
 
 Actualización 2026-12-07: referencias sincronizadas; IAM ya contiene origin/develop ba424fc. Revisados comentarios de conversación, inline y revisiones: no se encontró acuerdo nuevo sobre altas o suspensión. Servicio implementado para tres acciones definidas, sin activar en composición. Análisis previo: [incremento](./authorization-increment.md).
 
-Alta inicial de administrador y representantes: propuesta de asignación administrativa consultada al usuario; respuesta pendiente. El autorregistro no concede privilegios. La política de suspensión para operaciones existentes y la carrera entre autorización y operación requieren acuerdo con DON/RES. La consulta histórica para soportes sigue pendiente con CUM.
+Actualización administrativa: Yeiner autorizó continuar con su propuesta para revisión de Kelly. Comando local de inicialización única y alta de representantes por administrador ajeno, con identidad y representación aceptadas, documentados en administracion-inicial.md. La propuesta implementada no equivale a ratificación del equipo ni suficiencia jurídica de los documentos. El autorregistro sigue sin privilegios. Suspensión para operaciones existentes y carrera evaluación/operación requieren acuerdo DON/RES; foto histórica sigue pendiente con CUM.
 
 ## Secuencia de commits propuesta
 

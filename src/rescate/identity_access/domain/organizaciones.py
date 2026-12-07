@@ -101,6 +101,42 @@ class Organizacion:
     membresias: tuple[Membresia, ...] = ()
     datos: DatosOrganizacion | None = None
 
+    def asignar_representante(self, admin, usuario, version, evidencia_ids, motivo):
+        _administrador(admin)
+        if admin.id == usuario.id or any(m.usuario_id == admin.id for m in self.membresias):
+            raise NoAutorizado("conflicto_interes")
+        self._version(version)
+        if self.estado not in {"Pendiente", "Verificada"}:
+            raise Conflicto("estado_organizacion_incompatible")
+        if usuario.estado != "Activo" or not motivo.strip():
+            raise DatosInvalidos("alta_representante_invalida")
+        if any(m.usuario_id == usuario.id for m in self.membresias):
+            raise Conflicto("membresia_existente")
+        evidencias = [e for e in self.evidencias if e.id in evidencia_ids]
+        miembros = {m.usuario_id for m in self.membresias}
+        if (
+            len(evidencia_ids) != 2
+            or len(set(evidencia_ids)) != 2
+            or {e.criterio for e in evidencias} != {Criterio.IDENTIDAD, Criterio.REPRESENTACION}
+            or any(
+                e.resultado != "Aceptada"
+                or not e.revisada_por
+                or e.revisada_por == usuario.id
+                or e.revisada_por in miembros
+                or (
+                    e.criterio is Criterio.REPRESENTACION
+                    and e.usuario_representado_id != usuario.id
+                )
+                for e in evidencias
+            )
+        ):
+            raise DatosInvalidos("evidencia_incompleta")
+        return replace(
+            self,
+            version=version + 1,
+            membresias=(*self.membresias, Membresia(usuario.id, self.perfil.value, True)),
+        )
+
     def __post_init__(self):
         if (
             not self.id.strip()

@@ -77,6 +77,7 @@ def expediente_sql(url_bd, request):
             {"id": org.id},
         )
         for consulta in (
+            "DELETE FROM iam.altas_representantes WHERE organizacion_id=:id",
             "DELETE FROM iam.decisiones WHERE organizacion_id=:id",
             "DELETE FROM iam.movimientos_organizacion WHERE organizacion_id=:id",
             "DELETE FROM iam.evidencias WHERE organizacion_id=:id",
@@ -134,6 +135,63 @@ def test_rf_iam_03_05_esc_iam_13_20_autorizacion_sql_vigente(expediente_sql):
             ).scalar_one()
             == 2
         )
+
+
+@pytest.mark.parametrize("expediente_sql", [PerfilOrganizacion.DONANTE], indirect=True)
+def test_rf_iam_01_esc_iam_40_alta_representante_sql_atomica(expediente_sql, monkeypatch):
+    servicio, motor, admin, persona, org = expediente_sql
+    with motor.begin() as c:
+        c.execute(text("DELETE FROM iam.membresias WHERE organizacion_id=:id"), {"id": org.id})
+    org, ids = preparar(servicio, admin, org, persona, donante=True)
+    original = servicio.repositorio.registrar_alta
+
+    def fallar(uow, datos):
+        original(uow, datos)
+        raise RuntimeError("auditoria-alta-inyectada")
+
+    monkeypatch.setattr(servicio.repositorio, "registrar_alta", fallar)
+    with pytest.raises(RuntimeError, match="auditoria-alta-inyectada"):
+        servicio.asignar_representante(admin, org.id, org.version, persona, "Revisión", ids)
+    with motor.connect() as c:
+        assert (
+            c.execute(
+                text("SELECT count(*) FROM iam.membresias WHERE organizacion_id=:id"),
+                {"id": org.id},
+            ).scalar_one()
+            == 0
+        )
+        assert (
+            c.execute(
+                text("SELECT count(*) FROM iam.altas_representantes WHERE organizacion_id=:id"),
+                {"id": org.id},
+            ).scalar_one()
+            == 0
+        )
+        assert (
+            c.execute(
+                text("SELECT version FROM iam.organizaciones WHERE id=:id"), {"id": org.id}
+            ).scalar_one()
+            == org.version
+        )
+    monkeypatch.setattr(servicio.repositorio, "registrar_alta", original)
+    nueva = servicio.asignar_representante(admin, org.id, org.version, persona, "Revisión", ids)
+    assert nueva.estado == "Pendiente"
+    assert nueva.membresias[0].rol == "DONANTE"
+    with motor.connect() as c:
+        fila = (
+            c.execute(
+                text("SELECT * FROM iam.altas_representantes WHERE organizacion_id=:id"),
+                {"id": org.id},
+            )
+            .mappings()
+            .one()
+        )
+        assert str(fila["administrador_id"]) == admin and str(fila["usuario_id"]) == persona
+        assert fila["version"] == nueva.version
+        assert {
+            str(fila["evidencia_identidad_id"]),
+            str(fila["evidencia_representacion_id"]),
+        } == set(ids)
 
 
 def test_rf_iam_04_estado_decision_evidencias_y_evento_sql(expediente_sql):

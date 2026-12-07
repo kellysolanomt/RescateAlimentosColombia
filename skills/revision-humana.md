@@ -96,6 +96,18 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Evidencia:** tests/identity_access/test_expedientes.py, ServicioOrganizaciones.agregar_evidencia y PL-IAM-12; suite final 110 pruebas con PostgreSQL.
 - **Lección:** revisar la transición final no cubre los pasos que la alimentan; separar prueba automática de aprobación humana pendiente.
 
+
+
+### RH-IAM-03 — Estado sintético no admitido por la base
+
+- **Fecha / autor / herramienta:** 2026-12-07 · Yeiner · Codex/GPT-6 (variante no expuesta).
+- **Estado humano:** revisión pendiente; detectado por pruebas automáticas, sin afirmar inspección humana.
+- **Qué se pidió:** probar inicialización rechazada para cuentas deshabilitadas.
+- **Qué falló:** la fixture actualizaba estado a Inactivo; migración 001 solo admite Activo/Deshabilitado. Dos pruebas fallaron por usuarios_estado_check antes de probar el caso de uso.
+- **Corrección:** consultar migración y cambiar el dato sintético a Deshabilitado. No modificar migración aplicada ni ampliar el enum.
+- **Evidencia:** PL-IAM-14 y test_integracion_bootstrap.py; tras corregir, 140 pruebas pasan. Incremento posterior de representantes: 151 pasan.
+- **Lección:** verificar el vocabulario de persistencia antes de generar fixtures; un error de preparación no acredita una denegación del servicio.
+
 ### RH-IAM-02 — Fixture ocultaba formato de rol incompatible con SQL
 
 - **Fecha / autor:** 2026-12-07 · Yeiner.

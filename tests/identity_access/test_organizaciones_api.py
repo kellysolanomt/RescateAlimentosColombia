@@ -45,6 +45,56 @@ def solicitud():
     }
 
 
+def test_rf_iam_01_esc_iam_40_41_representacion_por_http(cliente_org):
+    cliente, headers, usuarios, _ = cliente_org
+    org = cliente.post("/iam/organizaciones", headers=headers["persona"], json=solicitud()).json()
+    ruta = "/iam/organizaciones/" + org["id"]
+    ids = []
+    for criterio in ("IDENTIDAD", "REPRESENTACION"):
+        org = cliente.post(
+            ruta + "/evidencias",
+            headers=headers["admin"],
+            json={
+                "versionEsperada": org["version"],
+                "criterio": criterio,
+                "referencia": "sintetica",
+                "tipo": "sintetico",
+                "emisor": "sintetico",
+                "fechaEmision": "2026-12-01",
+                "resultado": "Aceptada",
+                "usuarioRepresentadoId": usuarios["persona"]
+                if criterio == "REPRESENTACION"
+                else None,
+            },
+        ).json()
+        ids.append(org["evidencias"][-1]["id"])
+    datos = {
+        "versionEsperada": org["version"],
+        "usuarioId": usuarios["persona"],
+        "motivo": "Revisión",
+        "evidenciaIds": ids,
+    }
+    assert (
+        cliente.post(ruta + "/representantes", headers=headers["persona"], json=datos).status_code
+        == 403
+    )
+    assert (
+        cliente.post(
+            ruta + "/representantes",
+            headers=headers["admin"],
+            json=datos | {"rol": "ADMINISTRADOR"},
+        ).status_code
+        == 422
+    )
+    respuesta = cliente.post(ruta + "/representantes", headers=headers["admin"], json=datos)
+    assert respuesta.status_code == 201 and respuesta.json()["estado"] == "Pendiente"
+    assert cliente.get(ruta, headers=headers["persona"]).status_code == 200
+    assert (
+        cliente.post(ruta + "/representantes", headers=headers["admin"], json=datos).status_code
+        == 409
+    )
+
+
 def test_rf_iam_01_03_solicitud_aislada_y_sin_rol_desde_cliente(cliente_org):
     cliente, headers, _, _ = cliente_org
     assert cliente.post("/iam/organizaciones", json=solicitud()).status_code == 401

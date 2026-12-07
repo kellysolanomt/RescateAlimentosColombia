@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: IAM - expedientes y decisiones
   version: 0.2.0
-  description: Contrato previo a los adaptadores HTTP del segundo incremento. Alta de membresías y bootstrap administrativo no están expuestos; los datos de prueba se aprovisionan de forma controlada. El solicitante no recibe representación automáticamente.
+  description: Expedientes y alta controlada de representantes según propuesta IAM para revisión. El bootstrap es solo local; el solicitante no recibe representación automáticamente.
 servers: [{url: /iam}]
 security: [{bearer: []}]
 paths:
@@ -113,6 +113,33 @@ paths:
             schema: {$ref: '#/components/schemas/Suspension'}
       responses:
         '201': {$ref: '#/components/responses/Decision'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /organizaciones/{id}/representantes:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    post:
+      operationId: asignarRepresentante
+      x-requisito: RF-IAM-01
+      description: Solo administrador activo ajeno. Requiere identidad y representación aceptadas del usuario exacto, motivo y versión. No cambia estado ni verifica la organización. Auditoría local atómica, sin evento nuevo al catálogo compartido.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [usuarioId, versionEsperada, motivo, evidenciaIds]
+              properties:
+                usuarioId: {type: string, format: uuid}
+                versionEsperada: {type: integer, minimum: 1}
+                motivo: {type: string, minLength: 1}
+                evidenciaIds: {type: array, minItems: 2, maxItems: 2, items: {type: string, format: uuid}}
+      responses:
+        '201': {$ref: '#/components/responses/Organizacion'}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}

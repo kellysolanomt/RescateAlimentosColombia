@@ -6,6 +6,11 @@ class RepositorioOrganizacionesMemoria:
         self.organizaciones = {}
         self.decisiones = {}
         self.movimientos = []
+        self.altas = []
+
+    def registrar_alta(self, uow, datos):
+        self.altas.append(datos)
+        uow.al_revertir(lambda: self.altas.remove(datos))
 
     def crear(self, uow, org):
         if any(

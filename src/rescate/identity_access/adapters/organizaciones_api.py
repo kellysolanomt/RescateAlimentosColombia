@@ -62,6 +62,12 @@ class Suspension(Version):
     motivo: str = Field(min_length=1)
 
 
+class RepresentanteEntrada(Version):
+    usuarioId: UUID
+    motivo: str = Field(min_length=1)
+    evidenciaIds: list[UUID] = Field(min_length=2, max_length=2)
+
+
 class EvidenciaRespuesta(Estricto):
     id: UUID
     criterio: str
@@ -226,5 +232,23 @@ def crear_router(servicio, identidad):
     def suspender(id: UUID, datos: Suspension, actor=Depends(usuario)):
         org, decision = servicio.suspender(actor.id, str(id), datos.versionEsperada, datos.motivo)
         return DecisionRespuesta(organizacion=_respuesta(org), decisionId=decision.id)
+
+    @router.post(
+        "/organizaciones/{id}/representantes",
+        status_code=201,
+        response_model=OrganizacionRespuesta,
+        operation_id="asignarRepresentante",
+    )
+    def asignar_representante(id: UUID, datos: RepresentanteEntrada, actor=Depends(usuario)):
+        return _respuesta(
+            servicio.asignar_representante(
+                actor.id,
+                str(id),
+                datos.versionEsperada,
+                str(datos.usuarioId),
+                datos.motivo,
+                tuple(str(e) for e in datos.evidenciaIds),
+            )
+        )
 
     return router

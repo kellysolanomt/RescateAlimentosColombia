@@ -88,6 +88,45 @@ class ServicioOrganizaciones:
             self._visible(actor, org)
         return org
 
+    def asignar_representante(
+        self, usuario_id, id, version, representado_id, motivo, evidencia_ids
+    ):
+        with self.fabrica() as uow:
+            actor = self._actor(uow, usuario_id)
+            if not actor.administrador_global:
+                raise NoAutorizado("administrador_requerido")
+            org = self._org(uow, id)
+            representado = self.identidades.por_id(uow, representado_id)
+            if representado is None:
+                raise NoEncontrado("usuario_no_encontrado")
+            nueva = org.asignar_representante(actor, representado, version, evidencia_ids, motivo)
+            self.repositorio.guardar(uow, nueva, version)
+            self.repositorio.registrar_alta(
+                uow,
+                {
+                    "id": str(uuid4()),
+                    "organizacion_id": org.id,
+                    "usuario_id": representado.id,
+                    "administrador_id": actor.id,
+                    "rol": org.perfil.value,
+                    "motivo": motivo.strip(),
+                    "evidencia_identidad_id": next(
+                        e.id
+                        for e in org.evidencias
+                        if e.id in evidencia_ids and e.criterio.value == "IDENTIDAD"
+                    ),
+                    "evidencia_representacion_id": next(
+                        e.id
+                        for e in org.evidencias
+                        if e.id in evidencia_ids and e.criterio.value == "REPRESENTACION"
+                    ),
+                    "version": nueva.version,
+                    "ocurrido_en": self.reloj(),
+                },
+            )
+            self._movimiento(uow, nueva, actor, "RepresentanteAsignado", org.estado)
+        return nueva
+
     def agregar_evidencia(self, usuario_id, id, version, evidencia: Evidencia):
         with self.fabrica() as uow:
             actor, org = self._actor(uow, usuario_id), self._org(uow, id)

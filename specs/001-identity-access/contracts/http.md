@@ -21,3 +21,6 @@ Un miembro aporta evidencias Pendiente; solo administrador ajeno puede consignar
 Propuesta de selección: X-Organizacion-Id validada contra sesión y membresía; debe acordarse al conectar ProveedorActor. No confiar en X-Actor-* en modo real. ADMINISTRAR reconoce rol global. PuertoAutorizacion sigue en proceso, sin inventar endpoint adicional.
 
 Reutilizar shared.api: 422 datos inválidos, 401 autenticación, 403 denegación, 404 no visible, 409 unicidad/estado/versión, 503 indisponibilidad. Sin secretos en detalles.
+# Alta administrativa de representantes (incremento 2026-12-07)
+
+POST /iam/organizaciones/{id}/representantes: sesión de administrador global activo ajeno, usuarioId, versionEsperada, motivo y dos evidenciaIds de identidad/representación aceptadas. Respuesta 201 con organización y nueva versión; 401/403/404/409/422/503 con errores comunes. Sin campo rol ni promoción global; no cambia el estado de verificación. Auditoría local y membresía atómicas. Contrato OpenAPI actualizado. Bootstrap solo por comando local, ver bootstrap-quickstart.md. Los apartados previos que indicaban membresías pendientes describen incrementos anteriores; esta propuesta implementada queda pendiente de revisión de Kelly.

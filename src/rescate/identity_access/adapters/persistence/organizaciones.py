@@ -27,6 +27,25 @@ def _parametros(org):
 
 
 class RepositorioOrganizacionesSql:
+    def registrar_alta(self, uow, datos):
+        uow.conexion.execute(
+            text(
+                "INSERT INTO iam.membresias (usuario_id,organizacion_id,rol,activa) "
+                "VALUES (:usuario_id,:organizacion_id,:rol,true)"
+            ),
+            datos,
+        )
+        uow.conexion.execute(
+            text(
+                "INSERT INTO iam.altas_representantes "
+                "(id,organizacion_id,usuario_id,administrador_id,motivo,"
+                "evidencia_identidad_id,evidencia_representacion_id,version,ocurrido_en) "
+                "VALUES (:id,:organizacion_id,:usuario_id,:administrador_id,:motivo,"
+                ":evidencia_identidad_id,:evidencia_representacion_id,:version,:ocurrido_en)"
+            ),
+            datos,
+        )
+
     def crear(self, uow, org):
         try:
             uow.conexion.execute(

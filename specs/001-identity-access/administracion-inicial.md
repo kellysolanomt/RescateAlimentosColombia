@@ -14,4 +14,12 @@ Propuesta: administrador activo ajeno asigna una membresía con motivo y referen
 
 ## Gates
 
+## Contrato previo del alta de representante
+
+`POST /iam/organizaciones/{id}/representantes`: sesión válida de administrador global activo ajeno; cuerpo estricto usuarioId, versionEsperada (entero positivo), motivo no vacío y exactamente dos evidenciaIds distintos. Devuelve 201 con la organización y su nueva versión; no concede rol administrador ni decide verificación. La organización debe estar Pendiente o Verificada; rechazar duplicado incluso si la membresía existente está inactiva (reactivación fuera de alcance). Usuario representado Activo y distinto del administrador. El perfil de membresía se deriva de la organización, nunca del cuerpo.
+
+Para ambos perfiles, exigir evidencia de IDENTIDAD y de REPRESENTACION del usuario exacto, Aceptadas y revisadas por administrador ajeno (revisada_por presente, distinto del representado y sin membresía en la organización). Es una política de representación propuesta por IAM, no extender ESAL a donantes ni afirmar suficiencia jurídica de documentos. Se adjunta evidencia desde la ruta administrativa existente antes de asignar la membresía. Estado no cambia; aumentar versión y persistir membresía, motivo, actor, usuario, instante y referencias en una sola UoW. No emitir un evento nuevo al catálogo compartido; auditoría local durable, integración CUM de cambios de membresía sigue Posterior.
+
+Pruebas previas: administrador/no administrador/conflicto, faltantes y referencias ajenas, duplicado/versión, rollback de auditoría, escritura SQL y flujo HTTP de cuenta sin membresía a representante. IDs nuevos ESC-IAM-40/41 dentro RF-IAM-01. Este contrato resuelve la propuesta local T002 para revisión, sin acordar T003 con RES.
+
 Especificación y análisis de este incremento previos al código. Sin frameworks en application: el adaptador SQL implementa el puerto de inicialización. Sin cambios a RF existentes, eventos de membresía ni consolidada. No certifica recuperación de contraseña, alta de administradores adicionales ni continuidad de reservas suspendidas.
