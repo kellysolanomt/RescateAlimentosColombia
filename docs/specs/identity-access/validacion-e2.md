@@ -31,3 +31,11 @@ En Windows, Control de aplicaciones bloqueó el lanzador pytest y extensiones na
 ## Siguientes incrementos
 
 Clarificaciones administrativas, organizaciones/evidencias/decisiones, autorización vigente y composición definitiva, OpenAPI administrativo, Skill spec-to-tests e integración con los módulos reales. No presentar el primer incremento como IAM listo para producción.
+
+## Incremento posterior: núcleo de verificación
+
+Se agregan 15 casos unitarios de dominio para RF-IAM-04/05: revisión por administrador activo ajeno, criterios de receptora, identidad/representación de donante, referencias de evidencias, rechazo/reenvío, suspensión, control de versión y decisión booleana explícita. Devuelve estado nuevo y decisión sin modificar el original. Todavía no escribe decisiones ni eventos en PostgreSQL; esa atomicidad requiere el siguiente incremento de aplicación y repositorios.
+
+Resultado actual: 96 pruebas aprobadas en la rama IAM con PostgreSQL 16 (incluye las pruebas SQL previas de cuenta/sesión), Ruff/formato correctos, guard 0 violaciones/2 avisos conocidos, sin errores del editor. Las aclaraciones administrativas siguen pendientes y no se habilitaron nuevos endpoints de organizaciones.
+
+Separadamente se revisaron #12/#13 en copia aislada: 128 pruebas aprobadas. Es otra composición de código; no se suman esos conteos ni se afirma integrar CUM en la rama IAM.

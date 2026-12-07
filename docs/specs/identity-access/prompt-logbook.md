@@ -123,3 +123,12 @@
 - **Verificación:** suite completa en Linux con PostgreSQL 16: 81 passed sin skips; Ruff/formato correctos; guard 0 violaciones/2 avisos conocidos; RTM 0 errores/0 avisos; OpenAPI válido. Evidencia y límites en validacion-e2.md.
 - **Fallos de entorno:** Control de aplicaciones bloquea extensiones Windows; se usó Docker y TLS con raíces públicas, sin desactivar seguridad. No se atribuyen estos fallos a revisión humana de código.
 - **Límites:** registro de organizaciones, autorización real, Skill/pytest-bdd y NFR siguen pendientes. No hay aprobación de PR ni revisión humana independiente de este incremento.
+
+## PL-IAM-11 — Revisión cruzada y núcleo administrativo
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt y técnica:** [solicitud y evidencia](./prompts/PL-IAM-11.md); revisión por HEAD, prueba aislada y reglas de dominio antes de adaptadores.
+- **Revisiones:** #12 aprobado; #13 requiere corregir la afirmación de NFR cumplido por construcción. Validación conjunta aislada: 128 pruebas con PostgreSQL, sin editar ramas ajenas ni hacer merge remoto.
+- **Implementación:** reglas puras de verificación/rechazo/reenvío/suspensión, criterios por perfil y control de versión; sin endpoints ni persistencia nueva de expedientes.
+- **Pruebas:** fallo previo por importación ausente; después 15 nuevos casos, suite IAM y base 96 passed con PostgreSQL. Ruff/formato correctos, guard 0 violaciones/2 avisos de base; editor sin errores.
+- **Límites:** alta de representantes y continuidad bajo suspensión siguen abiertas. La decisión devuelta aún no se persiste/publica; no declarar atomicidad de expediente implementada ni revisión humana ficticia.
