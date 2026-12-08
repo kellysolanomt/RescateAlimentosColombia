@@ -1,5 +1,4 @@
 import os
-from copy import deepcopy
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from uuid import uuid4
@@ -52,15 +51,16 @@ def test_esc_iam_29():
 
 
 @pytest.fixture
-def mundo(cfg):
+def mundo(cfg, publicar_lote, lote_del_donante):
     ahora = [datetime(2026, 11, 30, 15, tzinfo=UTC)]
     deps = construir(cfg)
     deps.reloj = lambda: ahora[0]
     almacen = AlmacenEnMemoria()
     deps.unidad_de_trabajo = lambda: UnidadDeTrabajoEnMemoria(almacen)
-    deps.inventario.agregar_lote("lote-sintetico", 40, unidad="pan")
-    inventario_anterior = deepcopy(deps.inventario.lotes)
     with TestClient(create_app(cfg, deps)) as cliente:
+        # Lote publicado por la API de DON (inventario real; T024 de DON).
+        lote_id, _ = publicar_lote(cliente, "40", ahora=ahora[0])
+        inventario_anterior = lote_del_donante(cliente, lote_id)
         identidad = deps.extras["iam_identidad"]
         organizaciones = deps.extras["iam_organizaciones"]
         usuario = identidad.registrar("usuario@example.test", "U-01", "sintetica")
@@ -69,7 +69,7 @@ def mundo(cfg):
         token, sesion = identidad.iniciar(usuario.correo, "sintetica")
         yield dict(
             almacen=almacen,
-            inventario=deps.inventario,
+            leer_lote=lambda: lote_del_donante(cliente, lote_id),
             inventario_anterior=inventario_anterior,
             ahora=ahora,
             cliente=cliente,
@@ -186,8 +186,10 @@ def permitido(mundo):
 
 @then("IAM no modifica ningún lote")
 def sin_inventario(mundo):
-    assert mundo["inventario"].lotes == mundo["inventario_anterior"]
-    assert not mundo["inventario"].asignaciones
+    # Mismo lote, contadores y estado que antes de autorizar; sin nada comprometido.
+    lote = mundo["leer_lote"]()
+    assert lote == mundo["inventario_anterior"]
+    assert lote["comprometida"] == "0"
     assert mundo["repo"].organizaciones[mundo["org"].id] == mundo["org"]
     assert not mundo["repo"].movimientos and not mundo["repo"].decisiones
 
@@ -240,7 +242,8 @@ def evidencia_incompleta(mundo):
 def sin_aprobar(mundo):
     assert mundo["repo"].organizaciones[mundo["org"].id] == mundo["org"]
     assert not mundo["repo"].decisiones
-    assert not mundo["almacen"].outbox
+    # Solo eventos de IAM: el lote de DON que prepara el mundo deja su LotePublicado.
+    assert not [e for e in mundo["almacen"].outbox if e.evento.contexto == "IAM"]
 
 
 @given('"O-01" Donante cuya suspensión ya fue confirmada')

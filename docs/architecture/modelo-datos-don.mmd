@@ -1,0 +1,77 @@
+%% Esquema don según adapters/persistence/migraciones/001_don.sql. Los identificadores son UUID
+%% guardados como text. Vista de los cuatro esquemas: modelo-datos.mmd.
+erDiagram
+    DONACION ||--|{ LOTE : agrupa
+    LOTE ||--o{ ASIGNACION : compromete
+    LOTE ||--o{ AVISO : genera
+    DONACION ||--o| SOLICITUD_PUBLICACION : registra
+    DONACION {
+        string id PK
+        string donante_id
+        string direccion
+        string municipio
+        string_array lotes "en el orden enviado; al menos 1"
+        datetime creada_en
+        datetime publicada_en
+    }
+    LOTE {
+        string id PK
+        string donacion_id FK
+        string donante_id
+        string municipio
+        string alimento
+        string categoria
+        decimal cantidad_total
+        string unidad
+        decimal peso_unitario_kg
+        date fecha_limite
+        string tipo_fecha
+        datetime limite_utc
+        datetime plazo_aprovechamiento
+        datetime ventana_inicio
+        datetime ventana_fin
+        string conservacion
+        string declaracion_por
+        datetime declaracion_en
+        decimal comprometida
+        decimal consumida
+        decimal no_aprovechada
+        decimal faltante
+        decimal disponible "generada (I-LOT-5)"
+        string estado
+        string_array motivos
+        boolean alertado
+        boolean recordado
+        datetime creado_en
+        datetime publicado_en
+    }
+    ASIGNACION {
+        string id PK
+        string lote_id FK
+        string reserva_id "UK con clave_idempotencia"
+        string clave_idempotencia "UK con reserva_id"
+        decimal cantidad
+        decimal cantidad_entregada
+        decimal cantidad_faltante
+        boolean volvio_al_disponible
+        string estado
+        datetime creada_en
+        datetime cerrada_en
+    }
+    AVISO {
+        string id PK
+        string lote_id FK "UK con tipo"
+        string donante_id
+        string tipo "UK con lote_id"
+        date fecha_limite
+        string tipo_fecha
+        decimal disponible
+        datetime creado_en
+    }
+    SOLICITUD_PUBLICACION {
+        string organizacion_id PK
+        string clave PK
+        string huella
+        string donacion_id FK
+        datetime creada_en
+    }

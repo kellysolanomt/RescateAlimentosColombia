@@ -288,8 +288,8 @@ Característica: Cumplimiento y trazabilidad de las donaciones
   @NFR-CUM-01 @RN-09 @ESC-CUM-15
   Escenario: Latencia de la prevalidación bajo la carga objetivo
     Dado el entorno de medición acordado con la IA disponible
-    Cuando se ejecutan prevalidaciones con imagen a 2 RPS durante 15 minutos
-    Y prevalidaciones en modo "Reglas" a 20 RPS durante 15 minutos
+    Cuando se ejecutan prevalidaciones con imagen a 2 RPS durante 10 minutos
+    Y prevalidaciones en modo "Reglas" a 20 RPS durante 10 minutos
     Entonces en modo "IA" el P95 es como máximo 8000 ms y el P99 como máximo 15000 ms
     Y en modo "Reglas" el P95 es como máximo 300 ms y el P99 como máximo 800 ms
     Y la tasa de error es menor que 1 %

@@ -300,3 +300,15 @@ Característica: Identidad y acceso de organizaciones
     Cuando presenta credenciales correctas de un usuario Activo a las "2026-11-30T16:19:00Z"
     Entonces se permite evaluar las credenciales y se crea una sesión
     Y la sesión expira a las "2026-11-30T16:49:00Z"
+
+  @RF-IAM-04 @RN-01 @ESC-IAM-42
+  Escenario: Impedir revision propia por solicitante sin membresia
+    Dado un administrador que solicito una organizacion Pendiente sin membresia
+    Cuando intenta aceptar evidencia o decidir su propia solicitud
+    Entonces se informa "conflicto_interes" sin modificar evidencia ni estado
+
+  @RF-IAM-03 @ESC-IAM-43
+  Escenario: Denegar accion organizacional a administrador sin contexto
+    Dado un administrador global autenticado sin organizacion seleccionada
+    Cuando intenta PUBLICAR o RESERVAR
+    Entonces IAM devuelve DENEGADO por PERFIL_INCOMPATIBLE sin consultar un UUID vacio

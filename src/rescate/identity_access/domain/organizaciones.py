@@ -100,10 +100,16 @@ class Organizacion:
     evidencias: tuple[Evidencia, ...] = ()
     membresias: tuple[Membresia, ...] = ()
     datos: DatosOrganizacion | None = None
+    solicitante_id: str | None = None
+
+    def tiene_conflicto(self, usuario_id: str) -> bool:
+        return self.solicitante_id == usuario_id or any(
+            m.usuario_id == usuario_id for m in self.membresias
+        )
 
     def asignar_representante(self, admin, usuario, version, evidencia_ids, motivo):
         _administrador(admin)
-        if admin.id == usuario.id or any(m.usuario_id == admin.id for m in self.membresias):
+        if admin.id == usuario.id or self.tiene_conflicto(admin.id):
             raise NoAutorizado("conflicto_interes")
         self._version(version)
         if self.estado not in {"Pendiente", "Verificada"}:
@@ -204,7 +210,7 @@ class Organizacion:
         _administrador(administrador)
         if type(aprobar) is not bool:
             raise DatosInvalidos("decision_invalida")
-        if any(m.usuario_id == administrador.id for m in self.membresias):
+        if self.tiene_conflicto(administrador.id):
             raise NoAutorizado("conflicto_interes")
         self._version(version_esperada)
         if self.estado != "Pendiente":

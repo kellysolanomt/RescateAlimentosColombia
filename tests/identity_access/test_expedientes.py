@@ -152,6 +152,23 @@ def test_admin_miembro_no_revisa_su_propia_evidencia(expedientes):
         servicio.agregar_evidencia("admin", org.id, 1, prueba)
 
 
+def test_rf_iam_04_solicitante_admin_no_revisa_ni_decide(expedientes):
+    servicio, repo, _, _ = expedientes
+    org = servicio.solicitar(
+        "admin",
+        "Solicitud propia",
+        PerfilOrganizacion.RECEPTORA,
+        DatosOrganizacion("SINTETICA", "solicitud-propia", "Funza", "Contacto"),
+    )
+    assert not org.membresias
+    prueba = Evidencia("doc", Criterio.ESAL, "ref", "tipo", "emisor", date(2026, 12, 1), "Aceptada")
+    with pytest.raises(NoAutorizado, match="conflicto_interes"):
+        servicio.agregar_evidencia("admin", org.id, 1, prueba)
+    with pytest.raises(NoAutorizado, match="conflicto_interes"):
+        servicio.decidir("admin", org.id, 1, False, "Revisión propia", ())
+    assert repo.organizaciones[org.id] == org
+
+
 def test_referencia_a_usuario_inexistente_no_llega_a_fk_sql(expedientes):
     servicio, _, _, _ = expedientes
     org = solicitar(servicio)

@@ -62,6 +62,9 @@ class ServicioAutorizacion:
                 if accion not in (Accion.PUBLICAR, Accion.RESERVAR):
                     # T003: continuidad de operaciones existentes aún sin acuerdo.
                     return decision(Resultado.NO_DISPONIBLE)
+                esperado = Perfil.DONANTE if accion is Accion.PUBLICAR else Perfil.RECEPTORA
+                if actor.perfil is not esperado or not actor.organizacion_id:
+                    return decision(Resultado.DENEGADO, Motivo.PERFIL_INCOMPATIBLE)
                 org = self.organizaciones.obtener(uow, actor.organizacion_id)
                 if org is None:
                     return decision(Resultado.DENEGADO, Motivo.SIN_MEMBRESIA)

@@ -8,7 +8,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 
 | ID | Para | Pendiente | Origen |
 |---|---|---|---|
-| P-DON-01 | **Yeiner (IAM)** | `[PENDIENTE: IAM]` **RN-01 es inconsistente.** `propuesta.md` §7 dice «solo organizaciones verificadas pueden **publicar** o reservar», pero solo define criterios de verificación para receptoras (ESAL, Ley 1990 art. 8 num. 2). `normativa.md` §2 la precisa como «solo **reservan y reciben**». Falta decidir si el **donante** debe estar verificado para publicar y, en ese caso, con qué criterio. DON necesita la respuesta para RF-DON-01 (publicar un lote). | PL-DON-01 |
+| P-DON-01 | **Yeiner (IAM)** | **Resuelto el 7-dic (Kelly, PL-DON-25):** el donante debe estar verificado para publicar; IAM lo aplica en `PUBLICAR` (PR #16). Texto original: `[PENDIENTE: IAM]` **RN-01 es inconsistente.** `propuesta.md` §7 dice «solo organizaciones verificadas pueden **publicar** o reservar», pero solo define criterios de verificación para receptoras (ESAL, Ley 1990 art. 8 num. 2). `normativa.md` §2 la precisa como «solo **reservan y reciben**». Falta decidir si el **donante** debe estar verificado para publicar y, en ese caso, con qué criterio. DON necesita la respuesta para RF-DON-01 (publicar un lote). | PL-DON-01 |
 | P-DON-02 | Equipo | `[PENDIENTE: equipo]` Si un lote cuya fecha de **duración mínima** («consumir preferentemente antes de», Res. 5109/2005 art. 3) ya pasó puede publicarse (`Posterior`). En el MVP se bloquea igual que el vencimiento (RN-03). | PL-DON-01, `docs/research/fechas-consumo.md` §4 |
 | P-DON-03 | **David (CUM)** | `normativa.md` marca el rotulado como `[POR VERIFICAR]`. DON verificó la **Res. 5109 de 2005** (rotulado, tipos de fecha y productos exentos) en `docs/research/fechas-consumo.md` §3. Sirve para actualizar `normativa.md` y el corpus RAG de la prevalidación, por ejemplo para comparar la leyenda del rótulo con el tipo de fecha declarado. | PL-DON-01 |
 | P-DON-04 | **David (CUM)** | (1) DON emite eventos de inventario nuevos (`InventarioComprometido`, `InventarioLiberado`, `InventarioConsumido`, `LoteCerrado`, `PlazoExtendido`, `LoteVencido`, `AlertaVencimientoEmitida`) que CUM no lista en su §5.1. (2) `LoteDeclarado` y las reglas R-PRE-1/R-PRE-3 de CUM usan una sola «fecha de vencimiento»; DON usa `fechaLimite` con tipo `vencimiento`, `duracionMinima` o `estimada`. (3) DON ya incluye `pesoUnitarioKg` y la lista de categorías que CUM pedía. David lo pidió de nuevo el 30-nov y se le confirmó que ya estaba en el PR. (4) **Nuevo:** el lote separa `cantidadFaltante` (unidades que el donante no tenía) de `cantidadNoAprovechada` (alimento que existía y se perdió), e `InventarioConsumido` lleva las dos cantidades. Los indicadores no deben contar el faltante como desperdicio. | PL-DON-02, PL-DON-07, `domain.md` §4 y §7 |
@@ -473,3 +473,447 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 - **Decisiones de Kelly:** atender los dos primeros comentarios en esta PR; el diagrama C4 nivel 3 va en una PR aparte, y ADR-001 lo marca como `[PENDIENTE]`. La constitución se mantiene en 1.0.0 porque aún no se ha fusionado; la 1.0.1 queda para cuando se enlacen ADR-004 y ADR-007 (PR #13).
 - **Resultado válido y cómo se verificó:** `ruff check` y `ruff format --check` sobre la Skill sin errores; las salidas de las dos rondas y del código real quedan en `evidence/defectos-sembrados.md`.
 - **Artefactos afectados:** `.specify/memory/constitution.md`, `AGENTS.md`, `docs/architecture/adr/ADR-001.md`, `skills/hexagonal-guard/` (script, `SKILL.md`, evidencia y parche de la ronda 2), `skills/revision-humana.md` (RH-DON-02) y esta bitácora.
+
+## PL-DON-16 — Spec de DON para la Entrega 2 con `/speckit-specify` (Entrega 2, K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (comando `/speckit-specify` de Spec Kit)
+- **Objetivo:** crear `specs/002-donations-inventory/spec.md`, primer paso del flujo SDD de E2 (principio I de la constitución), con el alcance de DON de `plan-entrega-2.md` y referenciando los IDs de E1 en lugar de copiarlos.
+- **Técnica aplicada y por qué:** comando oficial de Spec Kit en **modo Plan**: la IA leyó las fuentes y escribió el borrador completo en el plan antes de crear archivos, y Kelly lo aprobó. Se dio como ejemplo de formato la spec de CUM (`origin/feature/compliance-traceability-e2`, *one-shot*), se fijaron de antemano los hechos ya decididos (DON no llama a CUM al publicar, `CatalogoCategorias`, PL-DON-09) y se prohibió que la IA decidiera el alcance de RF-DON-06 a 09: tenía que plantearlos como preguntas de aclaración.
+- **Prompt (de Kelly; extracto):**
+  > `/speckit-specify` `SPECIFY_FEATURE_DIRECTORY=specs/002-donations-inventory`. Donaciones e inventario (DON) para la Entrega 2, en español. Sigue la constitución y usa como modelo de formato `specs/004-compliance-traceability/spec.md`. Fuente de verdad del dominio: `docs/specs/donations-inventory/`. Referencia por ID (RF-DON-NN, NFR-DON-NN, RN-NN, ESC-DON-NN, I-LOT-NN, T1–T12) en vez de copiar; si algo contradice esos archivos, mandan ellos. Alcance E2: publicar una donación con lotes (RF-DON-01); catálogo con filtros y prioridad por fecha límite (RF-DON-05); el adaptador real de `GestionInventario` (RF-DON-02, 03 y 04) con bloqueo de fila, idempotencia de comprometer por clave y los eventos del catálogo en la misma transacción. […] No decidas el alcance de RF-DON-06, 07, 08 ni 09: plantéalos como preguntas de aclaración. No incluyas detalles de implementación.
+- **Respuesta obtenida (extracto):**
+  - Spec con cuatro historias (inventario para RES, publicación, catálogo y categorías para CUM), FR-001 a FR-013, SC-001 a SC-008 y tres marcadores de aclaración (RF-DON-06, RF-DON-07 y RF-DON-08/09). Se verificó que todos los IDs citados existen en `docs/specs/donations-inventory/`.
+  - **Hallazgo:** `InventarioFake.comprometer` (`shared/fakes.py`) devuelve la asignación original si coinciden la clave y la reserva, sin comparar la cantidad, y con la misma clave y otra reserva crea una asignación nueva. E1 (I-LOT-7, ESC-DON-13) exige rechazarlo como conflicto. La spec sigue a E1 y deja como dependencia un código de error nuevo en el contrato, por PR a `shared/` revisado por Jose. Lo mismo para el puerto `CatalogoCategorias`, que aún no existe.
+- **Qué falló o quedó incompleto:**
+  - **AL. La spec y las respuestas salieron con partes en inglés.** El prompt pedía «en español», pero la IA conservó los encabezados de la plantilla de Spec Kit («User Scenarios & Testing», «Given/When/Then», «NEEDS CLARIFICATION») y respondió en inglés en la conversación. Kelly tuvo que pedir «debe quedar en español». Se tradujeron los encabezados, las palabras clave de los escenarios (Dado/Cuando/Entonces), los marcadores y la lista de verificación, y se corrigió la concordancia de tres frases («Dado que CUM no responde», «Dadas las categorías»). Es el mismo problema que PL-DON-14 dejó sin corregir en la constitución.
+  - **AM. La IA cerró una decisión que no le correspondía.** El plan de E2 pide publicar una donación con varios lotes, y E1 (T1) solo describe la publicación de un lote. La IA rellenó ese vacío con un supuesto propio, «publicación atómica por donación», contra `AGENTS.md` §5, regla 3. Lo avisó en el resumen y Kelly pidió la explicación. Con las tres opciones a la vista (todo o nada; publicar los válidos y dejar los inválidos en `Borrador`; publicar los válidos sin guardar los inválidos), Kelly eligió la segunda, que es la más fiel a T1. Consecuencia anotada en Supuestos: como editar un `Borrador` es `Posterior`, en E2 esos lotes quedan guardados sin uso.
+- **Aclaraciones (decisiones de Kelly):**
+  - RF-DON-06: entran la alerta al publicar, la bandeja de avisos, la revisión cada hora y el recordatorio de 24 horas. El correo queda pendiente y se hace solo si alcanza el tiempo, porque no hay servidor de correo en el entorno y agregarlo toca archivos compartidos. La IA había recomendado solo la alerta al publicar; Kelly amplió el alcance después de pedir el esfuerzo de cada pieza.
+  - RF-DON-07 (cierre y vencimiento), RF-DON-08 (retiro) y RF-DON-09 (extensión del plazo): fuera de E2, documentados como futuro en Supuestos, con lo que se pierde y lo que sigue protegido (la elegibilidad se calcula con la hora).
+  - Las cuatro respuestas quedaron en la sección «Aclaraciones» de la spec.
+- **Revisión de Kelly:** los 32 `ESC-DON-NN` que la spec cita de forma explícita, más los que cita en rangos, coinciden con `scenarios.feature`. Antes del commit se trajo `develop` (PR #14, *fast-forward* a `ba424fc`), con el principio I de la constitución ya corregido (carpeta con número fijo); por eso esta entrada es la 16, porque la PR #14 agregó su propia PL-DON-15. Unas instrucciones preparadas antes de esta sesión pedían volver a dejar como `[NECESITA ACLARACIÓN]` la publicación por donación, RF-DON-07 y RF-DON-08/09; Kelly decidió conservar las respuestas ya registradas en «Aclaraciones».
+- **Resultado válido y cómo se verificó:** `resolve-template.sh` sin error y la plantilla resuelta igual a la base; 0 marcadores `[NECESITA ACLARACIÓN]`; `grep` de cada `ESC-DON-NN` y `RF-DON-NN` citado contra `docs/specs/donations-inventory/`, sin faltantes; lista de verificación completa en `checklists/requirements.md`. El esfuerzo de las alertas se estimó revisando el código real: RES ya tiene una tarea periódica en su `composicion.py` que sirve de patrón, y no hay SMTP en `docker-compose.yml` ni en `.env.example`.
+- **Artefactos afectados:** `specs/002-donations-inventory/spec.md`, `specs/002-donations-inventory/checklists/requirements.md` (nuevos) y esta bitácora; `.specify/feature.json` también se creó, pero es estado local de Spec Kit y no se versiona. Para Jose y David (dueños de `shared/`): el código de error por reutilizar una clave y el puerto `CatalogoCategorias`.
+
+## PL-DON-17 — Clarificación de la spec de DON con `/speckit-clarify` y ajuste de la spec de E1 (Entrega 2, K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (comando `/speckit-clarify` de Spec Kit)
+- **Objetivo:** reducir las ambigüedades que quedaban en `specs/002-donations-inventory/spec.md` antes de `/speckit-plan` y llevar a la spec de E1 las decisiones que cambian o completan sus reglas (constitución, principio I).
+- **Técnica aplicada y por qué:** el comando de Spec Kit, que revisa la spec con una taxonomía fija (alcance, roles, datos, flujos, NFR, integraciones, casos borde, terminología) y hace como máximo 5 preguntas, una a la vez, cada una con una recomendación justificada. Antes de preguntar, la IA contrastó cada duda con el código de `develop`: por ejemplo, que RES ya limita la reserva al menor entre el fin de la ventana y el plazo de aprovechamiento.
+- **Prompt (de Kelly):**
+  > `/speckit-clarify` (sin argumentos). Después: «Si actualiza y haz commit, entrégame un resumen de lo decidido».
+- **Respuesta obtenida (extracto):** cinco preguntas; Kelly aceptó la recomendación en todas.
+  1. Ventana de recogida que termina después del plazo de aprovechamiento: se rechaza, sin recortarla (I-LOT-4). Cierra para DON el punto 2 de P-DON-05.
+  2. El catálogo lo consulta cualquier usuario autenticado (receptora, donante o administrador); reservar sigue exigiendo la autorización `RESERVAR` de IAM.
+  3. El filtro «por disponibilidad» es una cantidad mínima de unidades disponibles.
+  4. Unidades admitidas: lista cerrada de `unidad`, `kg`, `litro` y `paquete`. Cierra el `[PENDIENTE]` de `domain.md` §3.1.
+  5. El donante consulta sus lotes (solo lectura, solo su organización), con cantidades y el motivo de los `Borrador`: requisito nuevo RF-DON-10, `MVP`.
+- **Qué falló o quedó incompleto:**
+  - **AN. Contradicción introducida por la propia IA en `/speckit-specify`.** FR-004 copiaba «receptoras y administradores» de RF-DON-05, pero SC-006, redactado por la IA en la misma spec, decía que el donante «ve su lote en el catálogo». Ninguna validación del comando de especificación lo detectó; lo encontró la revisión por taxonomía de `/speckit-clarify` (roles y autorización) y se resolvió con la pregunta 2.
+  - Las decisiones 1 y 2 tocan acuerdos con otros contextos. La de la ventana no cambia RES, pero hay que informarla a Jose (queda anotada en `domain.md` §7). La consolidada `docs/specs/rtm.csv` la regenera Jose con `audit_rtm.py --write`.
+- **Cambios en la spec de E1:** `domain.md` (unidades en §3.1, I-LOT-4, puertos `ConsultaCatalogo` y `ConsultaLotesDonante` en §5, pendientes en §7); `requirements.md` (RF-DON-01, RF-DON-05, RF-DON-10 nuevo, tabla resumen y escenarios pendientes); `scenarios.feature` (ESC-DON-44 a 47); `traceability.csv` (RF-DON-01, RF-DON-05 y RF-DON-10).
+- **Resultado válido y cómo se verificó:** `audit_rtm.py` con 0 errores y 5 avisos `CONSOLIDADA_*`, esperados porque `rtm.csv` es de Jose; 12 requisitos y 47 escenarios en DON. Todos los `RF-DON` y `ESC-DON` que cita la spec de E2 existen en `docs/specs/donations-inventory/`. La lista de verificación de la spec sigue en 16 de 16.
+- **Artefactos afectados:** `specs/002-donations-inventory/spec.md`, los cuatro archivos de E1 nombrados arriba y esta bitácora.
+
+## PL-DON-18 — Escenarios de E1 para las decisiones del clarify de E2 con `spec-writer` (Entrega 2, K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `spec-writer`, cadena de cambio)
+- **Objetivo:** que todo escenario de aceptación de `specs/002-donations-inventory/spec.md` remita a un `ESC-DON` de `scenarios.feature`. Cinco escenarios de la spec de E2, todos de decisiones ya tomadas en PL-DON-17, no tenían ID.
+- **Técnica aplicada y por qué:** la Skill `spec-writer` con una descripción del cambio (no hubo informe de `domain-modeler`, porque `domain.md` no cambia): edición mínima, IDs conservados, siguiente número libre, comprobación de alcanzabilidad contra `domain.md` y `audit_rtm.py` al final.
+- **Prompt (de Kelly, resumido):**
+  > Usa la Skill `spec-writer` (cadena de cambio; edita lo mínimo y conserva los IDs). Agrega a `scenarios.feature`, desde ESC-DON-48: (a) publicación lote por lote con tres lotes y solo el segundo con la fecha límite pasada (RF-DON-01); (b) IAM niega la publicación sin crear la donación ni los lotes (RF-DON-01); (c) lote `Publicado` con el plazo cumplido y estado guardado sin cambiar que no aparece en el catálogo (RF-DON-05); (d) donante autenticado que ve en el catálogo el lote que acaba de publicar (RF-DON-05); (e) CUM consulta las categorías admitidas. Etiqueta una `@RN` solo si su texto cubre el comportamiento. Crea RF-DON-11 «Exponer las categorías admitidas a CUM» (MVP, puerto `CatalogoCategorias`, solo lectura). Actualiza RF-DON-01 y RF-DON-05 en `requirements.md` y `traceability.csv`. En la spec de E2, pon el ESC nuevo en cada escenario, cambia la referencia de la historia 4 a RF-DON-11 y agrega a «Supuestos» que un lote en `Borrador` no se edita ni se vuelve a publicar. Comprueba la alcanzabilidad, ejecuta `audit_rtm.py`, registra PL-DON-18 y haz commit sin push.
+- **Respuesta obtenida (reporte de `spec-writer`):**
+
+  ```markdown
+  ## spec-writer — 2026-12-06 — escenarios para las decisiones del clarify de E2
+  - Entrada: descripción del cambio (sin informe de domain-modeler; domain.md no cambia)
+  - Esperado: nuevos ESC-DON-48 a 52 y RF-DON-11; modificados RF-DON-01 y RF-DON-05 (criterios, tabla resumen, traceability.csv); intactos los demás RF/NFR y ESC-DON-01 a 47
+  - Observado: nuevos ESC-DON-48 (RF-DON-01, @RN-03), ESC-DON-49 (RF-DON-01, sin RN), ESC-DON-50 (RF-DON-05, @RN-05), ESC-DON-51 (RF-DON-05, sin RN), ESC-DON-52 (RF-DON-11, sin RN) y RF-DON-11; modificados RF-DON-01, RF-DON-05 y la fila P-DON-01 de «Escenarios pendientes de decisión»; intacto lo demás
+  - Diferencias esperado vs. observado: se reescribió la fila de P-DON-01 en «Escenarios pendientes» porque, con ESC-DON-49, la negativa de IAM ya tiene escenario; lo pendiente es solo el criterio de habilitación
+  - Casos inalcanzables (sin escenario): ninguno
+  - Fuera de alcance (para otro contexto o Skill): Jose: regenerar docs/specs/rtm.csv con audit_rtm.py --write
+  - audit_rtm.py: 0 errores, 6 avisos (CONSOLIDADA_*, esperados)
+  ```
+
+  Alcanzabilidad contra `domain.md`:
+  - ESC-DON-48: T1 se aplica a cada lote; I-LOT-1 rechaza el de la fecha límite pasada y un `Borrador` no es elegible, así que no sale en el catálogo (§3.4).
+  - ESC-DON-49: I-DON-2 y el puerto `HabilitacionDonante` (§5); lo que queda pendiente en P-DON-01 es el criterio de IAM, no la negativa.
+  - ESC-DON-50: §3.4, la elegibilidad se calcula con la hora y no con el estado guardado, que el proceso horario actualiza después (el mismo caso que ESC-DON-11 para comprometer).
+  - ESC-DON-51: un lote recién publicado con fecha límite y plazo futuros es elegible; `ConsultaCatalogo` (§5) admite a cualquier usuario autenticado.
+  - ESC-DON-52: nombres de §3.3 y «ninguna requiere cadena de frío» de §2; `CatalogoCategorias` es de solo lectura (§5).
+
+  Etiquetas de reglas: RN-03 en ESC-DON-48 (no se publican alimentos vencidos) y RN-05 en ESC-DON-50 (respetar los plazos, como ESC-DON-11 y 22). Sin RN en ESC-DON-49 (RN-01 habla de organizaciones verificadas, y ese criterio es justo lo pendiente en P-DON-01), en ESC-DON-51 (ninguna regla trata quién consulta el catálogo) ni en ESC-DON-52 (RN-03 se aplica al publicar, no a la consulta de categorías).
+- **Qué falló o quedó incompleto:**
+  - El supuesto pedido para la spec de E2 («un lote en `Borrador` no se edita ni se vuelve a publicar; el donante publica una donación nueva») ya estaba en «Supuestos», en el punto de la publicación lote por lote, con la referencia a `domain.md` §3.1 y §3.4. No se duplicó.
+  - El escenario 4 de la historia 3 también dice que «una petición sin autenticar se rechaza». ESC-DON-51 cubre solo la parte del donante autenticado, porque el prompt pidió un comportamiento por escenario; el rechazo sin autenticación sigue sin `ESC-DON` y queda para decidir si lleva uno propio.
+- **Cambios adicionales:** FR-013 de la spec de E2 cita también RF-DON-11.
+- **Resultado válido y cómo se verificó:** `audit_rtm.py` con 0 errores y 6 avisos `CONSOLIDADA_*` (RF-DON-01, 05, 10 y 11), esperados porque `rtm.csv` lo regenera Jose; 13 requisitos y 52 escenarios en DON.
+- **Artefactos afectados:** `docs/specs/donations-inventory/scenarios.feature`, `requirements.md`, `traceability.csv`, `specs/002-donations-inventory/spec.md` y esta bitácora.
+
+## PL-DON-19 — Plan técnico de DON con `/speckit-plan` y artefactos de arquitectura (Entrega 2, K2-01, K2-02 y K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (comando `/speckit-plan` de Spec Kit)
+- **Objetivo:** plan técnico de DON sobre `specs/002-donations-inventory/spec.md`, con el formato de `specs/004-compliance-traceability/` (rama de CUM), más el OpenAPI y el modelo de datos del informe, sin escribir código en `src/`.
+- **Técnica aplicada y por qué:** el comando de Spec Kit con un prompt de contexto cerrado. El prompt pedía:
+  - leer y reutilizar lo existente (`AGENTS.md` §8, contratos-frontera, ADR-001/002/003/005, `shared/`, RES y la rama de CUM);
+  - justificar siete decisiones nombradas;
+  - ordenar el plan por prioridad (P1 → P2 → P3).
+
+  Además, un punto de control humano: la IA debía mostrar las decisiones de `research.md` y esperar la aprobación antes de escribir los archivos, para que ninguna decisión de arquitectura quedara cerrada solo por la IA (`AGENTS.md` §5, regla 3).
+- **Prompt (de Kelly, resumido):**
+  > `/speckit-plan` Plan técnico de DON para la Entrega 2, en español, sobre `specs/002-donations-inventory/`. Sigue la constitución y usa como modelo de formato `specs/004-compliance-traceability/` de la rama de CUM. Antes de escribir los archivos, muéstrame las decisiones técnicas de `research.md` y espera mi aprobación. Lee y reutiliza lo que ya existe […]. Decisiones que el plan debe tomar y justificar: (1) estructura hexagonal y `proveer(deps)`; (2) esquema `don`, bloqueo, clave de idempotencia y cálculo del disponible; (3) endpoints y puerto `CatalogoCategorias`; (4) vigencia con `deps.reloj` y la hora de Colombia; (5) revisión horaria sin editar `main.py` ni `shared/`; (6) pruebas sin pytest-bdd; (7) dependencias con `shared/` por PR. Genera también `docs/architecture/openapi/donations-inventory.json` (que pase `contract-checker` si aplica) y `modelo-datos-don.md` y `.mmd`. Ordena el plan por P1, P2 y P3; las P3 deben poder quedar fuera. No escribas código en `src/` todavía. Registra PL-DON-19 y haz commit; no hagas push.
+- **Respuesta obtenida (extracto):** nueve decisiones (R1–R9). Kelly aprobó todas, junto con las tres preguntas abiertas: «Apruebo las sugerencias».
+  - **I-LOT-5 en la base:** `disponible` es una columna generada a partir de los contadores, con `CHECK (disponible >= 0)`.
+  - **Orden de `comprometer`:** candado consultivo por clave, luego `FOR UPDATE` del lote, con el mismo orden de validación del *fake*.
+  - **Hora de Colombia:** desfase fijo UTC−5, porque `zoneinfo` necesitaría `tzdata` en Windows.
+  - **Revisión horaria:** en el *lifespan* del router, el patrón que RES ya usa en `develop`, con actualización condicional y `SKIP LOCKED`.
+  - **Trazabilidad de pruebas sin pytest-bdd:** nombres `test_esc_don_NN`, docstring con las etiquetas y una prueba que lee `scenarios.feature`.
+  - **Dos PR a `shared/`:** el código `clave_idempotencia_reutilizada` y el puerto `CatalogoCategorias`, cada uno con un sustituto local mientras tanto.
+  - **Preguntas abiertas resueltas por Kelly:**
+    1. `POST /donaciones` exige `Idempotency-Key`.
+    2. Un plazo de aprovechamiento ya cumplido se rechaza al publicar (motivo `plazo_vencido`).
+    3. `tipoAlerta` toma los valores `alertaVencimiento` y `recordatorioFinal`.
+- **Qué falló o quedó incompleto:**
+  - **AO. Contrato de idempotencia entre RES y DON.** Al revisar el código de RES, la IA vio que `ServicioReservas.crear` pasa a `comprometer` la `Idempotency-Key` del cliente tal cual (`reservations_logistics/application/service.py:142`). Con la clave única global de I-LOT-7, dos receptoras con la misma clave chocarían en DON. No es un error de esta sesión: queda como hallazgo para Jose en research R2, con la propuesta de acotar la clave por organización.
+  - **AP. Diferencia entre el *fake* y la regla.** `InventarioFake` devuelve la asignación original aunque cambie la cantidad, y la regla (FR-007) dice que se rechace. Si no se corrige en el *fake* (PR-1), las pruebas de RES contra el *fake* y contra el adaptador real darían resultados distintos (SC-005).
+  - El primer intento de generar el OpenAPI con un *heredoc* de Bash falló por las comillas. Se generó con un script de Python en el directorio temporal.
+  - `contract-checker` compara el contrato con el OpenAPI que exporta la app. Como aún no hay código, solo se comprobó que el script procesa el contrato (0 diferencias contra sí mismo en `/donaciones`, `/lotes` y `/avisos`) y que es OpenAPI 3.0.3 válido (`openapi-spec-validator`). La comparación real queda para la implementación.
+  - El diagrama `.mmd` no se renderizó en esta sesión.
+- **Cambios en la spec de E1 (decisión 2, principio I de la constitución):**
+  - `domain.md`: I-LOT-3 y la condición de T1;
+  - `requirements.md`: RF-DON-01 y la tabla resumen;
+  - `scenarios.feature`: ESC-DON-53, nuevo, con `@RF-DON-01 @RN-05`;
+  - `traceability.csv`: RF-DON-01.
+
+  En la spec de E2 cambiaron FR-001, el escenario 12 de la historia 2 y el supuesto de `Idempotency-Key`.
+- **Resultado válido y cómo se verificó:** `audit_rtm.py` da 0 errores y 6 avisos `CONSOLIDADA_*`, esperados porque `rtm.csv` lo regenera Jose; DON queda con 13 requisitos y 53 escenarios. Todas las referencias `$ref` del OpenAPI resuelven. El Constitution Check del plan no tiene violaciones. No se escribió código en `src/`.
+- **Artefactos afectados:**
+  - `specs/002-donations-inventory/`: `plan.md`, `research.md`, `data-model.md`, `quickstart.md`, `contracts/api.md`, `contracts/eventos.md`, `contracts/puertos.md` y `spec.md`;
+  - `docs/architecture/`: `openapi/donations-inventory.json`, `modelo-datos-don.md` y `modelo-datos-don.mmd`;
+  - los cuatro archivos de E1 nombrados arriba y esta bitácora.
+
+## PL-DON-20 — Idempotencia de `comprometer` acotada por reserva, con `spec-writer` (Entrega 2, K2-02 y K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `spec-writer` para la parte de E1)
+- **Objetivo:** corregir, antes de `/speckit-tasks`, la restricción de idempotencia de `don.asignacion` que eligió la IA en PL-DON-19 y llevar el ajuste a la spec de E1.
+- **Técnica aplicada y por qué:** revisión humana del plan contra el código y el contrato vigentes. La corrección se hizo como cadena de cambio:
+  - `spec-writer` editó lo mínimo, conservó los IDs y escribió la salida esperada antes de editar;
+  - el texto de I-LOT-7 lo editó Kelly como dueña del dominio, porque `spec-writer` solo lee `domain.md`;
+  - al final se ejecutó `audit_rtm.py`.
+- **Prompt (de Kelly, resumido):**
+  > Ajuste de idempotencia de `comprometer`, antes de `/speckit-tasks` (usa `spec-writer` para la parte de E1): (1) en `data-model.md`, `research.md` (R2) y `modelo-datos-don.md`/`.mmd`, cambia `clave_idempotencia UNIQUE` por `UNIQUE (reserva_id, clave_idempotencia)`: misma reserva y misma clave con el mismo lote y la misma cantidad devuelve la original; con otro lote u otra cantidad, `clave_idempotencia_reutilizada`; otra reserva es una asignación distinta. Justificación: contratos-frontera §2 y el `InventarioFake` ya comparan (clave, reserva); RES genera un `reserva_id` nuevo por reserva y pasa la clave del cliente sin acotar (`service.py:142`). (2) Acota I-LOT-7 y el caso borde 7 a la misma reserva; revisa que ESC-DON-12 y 13 sigan siendo ciertos. (3) Quita de `plan.md` el punto de hablar con Jose sobre la clave; deja solo el PR a `shared/`. (4) `audit_rtm.py` con 0 errores, PL-DON-20 y commit sin push.
+- **Respuesta obtenida (reporte de `spec-writer`):**
+
+  ```markdown
+  ## spec-writer — 2026-12-06 — idempotencia de comprometer acotada por reserva
+  - Entrada: descripción del cambio (sin informe de domain-modeler; I-LOT-7 lo ajusta la dueña del dominio)
+  - Esperado: modificado RF-DON-02 (enunciado, tabla resumen, criterios y traceability.csv); intactos ESC-DON-12 y 13; posible escenario nuevo para «misma clave, otra reserva»
+  - Observado: modificado RF-DON-02; nuevo ESC-DON-54 (RF-DON-02, sin RN); intactos ESC-DON-12, ESC-DON-13 y los demás
+  - Diferencias esperado vs. observado: ninguna
+  - Casos inalcanzables (sin escenario): ninguno
+  - Fuera de alcance (para otro contexto o Skill): Jose: regenerar docs/specs/rtm.csv con audit_rtm.py --write; revisar el PR-1 a shared/ (rechazo por otro lote u otra cantidad en InventarioFake)
+  - audit_rtm.py: 0 errores, 8 avisos (CONSOLIDADA_*, esperados)
+  ```
+
+  - **ESC-DON-12 y ESC-DON-13 siguen siendo ciertos sin cambios.** Los dos usan la misma reserva "R-01": el reintento igual devuelve la misma asignación y el cambio de cantidad se rechaza.
+  - **Comportamiento nuevo:** «misma clave con otra reserva» no tenía escenario, así que se agregó ESC-DON-54. Es alcanzable: el lote tiene 40 unidades, R-01 compromete 30 y R-02 compromete 5 con la misma clave; el lote sigue elegible y queda con 5. Va sin `@RN`: RN-07 trata de no duplicar confirmaciones repetidas y este caso no es una repetición.
+- **Qué falló o quedó incompleto:**
+  - **AQ. Restricción más estricta que el contrato vigente (error de la IA en PL-DON-19).** La IA puso UNIQUE global de la clave porque I-LOT-7 decía «con otro contenido se rechaza». Pero `contratos-frontera.md` §2 dice «misma clave y misma reserva», el *fake* compara `(clave, reserva)` y RES pasa la clave del cliente sin acotar (`service.py:142`). En vez de señalar el conflicto entre la invariante y el contrato, la IA propuso cambiar RES. Lo detectó Kelly al contrastar el plan con `service.py` y contratos-frontera. Registrado como RH-DON-03 en `skills/revision-humana.md`.
+  - El prompt nombraba cuatro archivos de E2, pero la regla también estaba en `spec.md` (FR-007, escenario 5 de la historia 1 y casos borde), `contracts/puertos.md` y RF-DON-02 de `requirements.md`. Se actualizaron todos para que no quedara la versión anterior.
+- **Cambios:**
+  - **E1:**
+    - `domain.md`: I-LOT-7, el campo `claveIdempotencia` y el caso borde 7;
+    - `requirements.md`: RF-DON-02 y la tabla resumen;
+    - `scenarios.feature`: ESC-DON-54;
+    - `traceability.csv`: RF-DON-02.
+  - **E2:**
+    - `spec.md`;
+    - `research.md`: R2, la alternativa descartada, R6 (alcance) y R7 (PR-1);
+    - `data-model.md` y `contracts/puertos.md`;
+    - `plan.md`: queda solo el PR-1 como dependencia con Jose.
+  - **Arquitectura:** `modelo-datos-don.md` y `.mmd`. El OpenAPI no cambia, porque `comprometer` no es una ruta HTTP.
+- **Resultado válido y cómo se verificó:** `audit_rtm.py` da 0 errores y 8 avisos `CONSOLIDADA_*`, esperados porque `rtm.csv` lo regenera Jose; DON queda con 13 requisitos y 54 escenarios. Una búsqueda de «UNIQUE global» y «clave acotada» en los artefactos de E2 solo encuentra la alternativa descartada de research R2.
+- **Artefactos afectados:** los nombrados en «Cambios», `skills/revision-humana.md` (RH-DON-03) y esta bitácora.
+
+## PL-DON-21 — Tareas de DON con `/speckit-tasks` (Entrega 2, K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `speckit-tasks`)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt](../../ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt) (una sola sesión de Claude Code, de PL-DON-21 a PL-DON-24; exportada con /export el 7-dic-2026)
+- **Objetivo:** generar `specs/002-donations-inventory/tasks.md` a partir de `plan.md`, `research.md`, `data-model.md` y `contracts/`, ya con la idempotencia por `(reserva_id, clave_idempotencia)` de PL-DON-20, sin escribir código.
+- **Técnica aplicada y por qué:** `/speckit-tasks` con un prompt que fija el orden y los puntos de parada del plan, exige pruebas primero y separa las tareas de código de las de coordinación con otros dueños. Antes de escribir, la IA leyó el código de RES (`composicion.py`, `tests/reservations_logistics/`) y `shared/dependencias.py` para comprobar cómo se iba a cumplir SC-005.
+- **Prompt (de Kelly, resumido):**
+  > Tareas de DON para la E2 en español. Pruebas sí: primero las pruebas, con ESC-DON y @RF-DON en el nombre o el docstring (research R6); unitarias sin base y PostgreSQL con `@pytest.mark.integracion`; en US1, concurrencia de `comprometer` contra PostgreSQL (SC-001) y una prueba que corra RES con el adaptador real (SC-005). Orden: base (migración 001, dominio, repositorios); US1 y US2 → punto de parada 1, «MVP mínimo para la integración (Fase 2 del plan del equipo)»; US3 y US5 → punto de parada 2; US4 y US6 omitibles. En cada parada, los comandos de AGENTS.md §8. Rutas exactas; nada de `main.py`, `shared/` ni otros contextos: lo que dependa de un PR a `shared/` va como coordinación con el sustituto local. [P] solo si es paralelizable de verdad. Al final, RH-DON-NN y exportar la sesión de implementación. Bitácora después de PL-DON-20 y commit sin push.
+- **Respuesta obtenida:** `tasks.md` con 72 tareas en 9 fases:
+  - preparación (2) y base (13);
+  - US1 (10), US2 (8) y el punto de parada 1 (3);
+  - US3 (8), US5 (9) y el punto de parada 2 (2);
+  - US4 (4) y US6 (9), omitibles;
+  - cierre y evidencia (4).
+
+  Hay 31 tareas marcadas [P]. Tres son de coordinación, sin código en la rama: T023 (PR-1 con Jose, con el sustituto local `domain/errores.py`), T024 (siembra de las pruebas de RES) y T058 (PR-2 con David, con el sustituto `deps.extras`). La prueba de trazabilidad (T002) tiene un conjunto `HISTORIAS_IMPLEMENTADAS` que se amplía al cerrar cada historia, para que pase en cada punto de parada sin exigir pruebas de las historias que no se han hecho.
+- **Qué falló o quedó incompleto:**
+  - **AR. SC-005 no se cumple tal como lo dejó el plan (error de la IA en PL-DON-19, detectado por la IA en esta sesión).** research R6 decía que las pruebas de RES «se ejecutan también» con el adaptador real «sin cambiar el código de RES». Pero `tests/reservations_logistics/test_composicion.py` siembra el lote con la API propia del *fake* (`deps.inventario.agregar_lote(...)` antes de `create_app` y `deps.inventario.lotes[...]` después). En cuanto exista `proveer` de DON, `create_app` reemplaza el *fake* y esas pruebas no encuentran el lote. El código de producción de RES no cambia, pero sus pruebas sí tienen que cambiar la siembra. No se cerró la decisión: queda como T024 `[PENDIENTE: Kelly y Jose]`, que bloquea solo la fusión a `develop`. La prueba propia de DON (T019) recorre los mismos flujos de RES con el adaptador real sin tocar la carpeta de RES. Queda a decisión de Kelly registrarlo como RH-DON-04.
+  - Las pruebas de RES en `test_service.py` usan su propio `InventarioDePrueba` y no dependen de `deps.inventario`, así que no se ven afectadas.
+  - ESC-DON-15 y 16 hablan de lotes `Cerrado` y `Vencido`, que E2 no tiene; las tareas los prueban con el lote no vigente por la hora, como dicen la spec (Supuestos) y data-model.md.
+- **Resultado válido y cómo se verificó:** las 72 líneas cumplen el formato `- [ ] T### [P?] [US?] descripción con ruta`; las tareas de historia llevan su etiqueta y las de preparación, base, paradas y cierre no. Cada campo con regla de `data-model.md` se cita como `Entidad.campo` en al menos una tarea. Ninguna tarea de código cae fuera de `src/rescate/donations_inventory/` o `tests/donations_inventory/`. No hay `.specify/extensions.yml`, así que no hubo *hooks*. No se escribió código.
+- **Artefactos afectados:** `specs/002-donations-inventory/tasks.md` y esta bitácora.
+
+## PL-DON-22 — Análisis de consistencia con `/speckit-analyze` y correcciones (Entrega 2, K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `speckit-analyze`)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt](../../ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt) (una sola sesión de Claude Code, de PL-DON-21 a PL-DON-24; exportada con /export el 7-dic-2026)
+- **Objetivo:** revisar la consistencia de `spec.md`, `plan.md`, `tasks.md` y `data-model.md` contra la constitución antes de `/speckit-implement`, y corregir lo que Kelly aprobó.
+- **Técnica aplicada y por qué:** `/speckit-analyze` es de solo lectura: produjo el informe y propuso ediciones concretas, y Kelly decidió cuáles aplicar. Así las decisiones de alcance las toma la dueña del contexto y no la IA (AGENTS.md §5.3).
+- **Prompt (de Kelly, resumido):**
+  > `/speckit-analyze`. Luego: «sí» a las ediciones propuestas; «K1 la A, F1 lo consulto mañana con Jose».
+- **Respuesta obtenida:** 13 hallazgos.
+  - **CRITICAL (2), principio I de la constitución, «cada RF `MVP` tiene al menos una prueba»:**
+    - K1: RF-DON-07 es `MVP` en E1 y queda fuera de E2 sin prueba;
+    - K2: la única prueba de RF-DON-11 estaba en una historia omitible.
+  - **HIGH (3):**
+    - F1: SC-005 no se puede cumplir tal como está escrito (el hallazgo de PL-DON-21);
+    - C1 y C2: campos con regla de `data-model.md` sin cita explícita en las tareas.
+  - **MEDIUM (5):** C3 (reintento después de una reversión, ESC-DON-38), C4 (lotes distintos no se bloquean), C5 (NFR sin tarea de medición, opcional), I1 (`Cerrado`/`Vencido` en la historia 1) y U1 (tarea horaria en pruebas).
+  - **LOW (3).**
+  - Cobertura: 28 de 29 FR/SC con al menos una tarea; solo falta SC-007, que es opcional.
+- **Decisiones de Kelly y cambios aplicados:**
+  - **K1, opción A:** en `plan.md`, fila I del Constitution Check, la regla se acota al alcance del prototipo (RF-DON-01 a 06, 10 y 11). RF-DON-07 queda pendiente y documentado, sin cambiar su prioridad en E1.
+  - **K2:** US4 deja de ser omitible y pasa antes del punto de parada 2, en `tasks.md` (las tareas se renumeran: las de US4 pasan a T054–T057 y la parada 2 a T058–T059) y en `plan.md` (resumen y «Orden de construcción»). Solo US6 sigue siendo omitible.
+  - **C1 y C2:** citas explícitas en T010, T021 y T029.
+  - **C3 y C4:** se amplía T018.
+  - **I1:** historia 1, escenario 6 de `spec.md`.
+  - **U1:** T067. La tarea horaria no arranca con `entorno="pruebas"`. Es una decisión propia de DON, porque RES sí arranca la suya en pruebas.
+  - **F1, pendiente:** Kelly lo consulta con Jose el 7-dic junto con T024. Hasta entonces no cambian SC-005 de la spec, el plan ni research R6.
+- **Qué falló o quedó incompleto:**
+  - **AS. Renumeración que dañó el texto (error de la IA, detectado por la IA).** Para renumerar las tareas, el script usó `§` como marcador temporal y después lo reemplazó por `T` en todo el archivo. Así convirtió también las referencias legítimas (`AGENTS.md §8`, `domain.md §3.3`) en `T8` y `T3.3`. La IA lo vio al revisar la salida, restauró `tasks.md` desde el commit y repitió las ediciones con una renumeración que solo toca los identificadores `T` de tres dígitos. Comprobó que el archivo conserva los 13 `§` originales más el nuevo. El error no llegó a ningún commit.
+  - Al aplicar K2 apareció una inconsistencia que el informe no traía: el plan decía «las P3 son opcionales». Se corrigió en el mismo cambio.
+  - C5 (medición de NFR) y los hallazgos LOW no se aplicaron: son opcionales o de estilo.
+- **Resultado válido y cómo se verificó:**
+  - El diff de `spec.md` y `plan.md` contiene solo las líneas previstas.
+  - `tasks.md` sigue con 72 tareas con el formato correcto, y las referencias cruzadas renumeradas (por ejemplo, «Hace pasar T054» y «T056 (PR-2)») son coherentes.
+  - No se escribió código.
+- **Artefactos afectados:** `specs/002-donations-inventory/spec.md`, `plan.md`, `tasks.md` y esta bitácora.
+
+## PL-DON-23 — Implementación de DON hasta el punto de parada 1 con `/speckit-implement` (Entrega 2, K2-04)
+
+- **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `speckit-implement`)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt](../../ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt) (una sola sesión de Claude Code, de PL-DON-21 a PL-DON-24; exportada con /export el 7-dic-2026)
+- **Objetivo:** implementar las fases 1 a 4 de `tasks.md` (base, US1 y US2) hasta el punto de parada 1, «MVP mínimo para la integración (Fase 2 del plan del equipo)», con las pruebas primero.
+- **Técnica aplicada y por qué:**
+  - TDD por tarea: primero la prueba, que debe fallar, y después el código.
+  - Pruebas en cuatro niveles: dominio, aplicación en memoria, HTTP y PostgreSQL real (Docker Compose, servicio `db`).
+  - Después de cada fase: Ruff, pytest y `hexagonal-guard`, y un commit por fase.
+  - Antes de escribir se leyeron el código compartido (`uow.py`, `contratos/`, `fakes.py`, `api.py`), RES y las reglas de `hexagonal-guard`. Así se supo, por ejemplo, que `domain/` no puede importar `shared.contratos` y que la aplicación debe lanzar los errores del contrato.
+- **Prompt (de Kelly):**
+  > `/speckit-implement` (sin argumentos), tras acordar parar en el punto de parada 1.
+- **Respuesta obtenida:** 5 commits: dominio, puertos, repositorios y migración 001; la prueba de trazabilidad; `GestionInventario` real y `proveer`; publicación y «mis lotes»; las correcciones de la verificación.
+  - **Pruebas de DON:** 148 en total, de las cuales 13 son de integración; todas pasan contra PostgreSQL 16.
+  - **`test_trazabilidad.py`:** confirma los 29 escenarios de US1 y US2 con sus etiquetas.
+- **Verificación del punto de parada 1 (T034):**
+  - Ruff y el formato pasan; `hexagonal-guard` da 0 violaciones (los 2 avisos son de `main.py` y `shared/`, anteriores a DON).
+  - `uv run pytest`: 197 pasan y 2 fallan.
+  - `-m integracion`: 16 pasan y 1 falla.
+  - Las 3 fallas son de `tests/reservations_logistics/test_composicion.py` y son las previstas en T024.
+  - Se confirmó la causa: en un *worktree* del commit anterior a `composicion.py`, RES pasa 17 de 17.
+- **Quickstart §2, pasos 1 a 5 (T035), con uvicorn en memoria:**
+  - publicar da 201 (2 `Publicado` y 1 `Borrador`); el reintento, 200 con la misma donación; otro cuerpo con la misma clave, 409 `clave_idempotencia_reutilizada`;
+  - «mis lotes» muestra 3 lotes; otra organización ve 0;
+  - una reserva de RES sobre un lote de DON da 201 y deja disponible 10 y comprometido 30; pedir 11 da 409 `inventario_insuficiente`;
+  - `lote-demo-1` se puede reservar;
+  - el paso 4 (catálogo) es de US3 y no entra en la parada 1.
+- **Qué falló o quedó incompleto (errores de la IA en esta sesión):**
+  - **AT. `__init__.py` en las pruebas.** T001 decía «sin `__init__.py`», pero `test_composicion.py` y `test_integracion_postgres.py` ya existen en otras carpetas de `tests/`, y pytest no importa dos módulos con el mismo nombre. Se creó `tests/donations_inventory/__init__.py` y se corrigió T001.
+  - **AU. Tarea marcada sin hacer.** La IA marcó T002 como hecha sin haber escrito `test_trazabilidad.py`. Se dio cuenta al repasar las tareas y la escribió.
+  - **AV. Commit con un error de sintaxis.** El docstring de `test_trazabilidad.py` tenía comillas triples dentro de otro docstring. La cadena `pytest … | tail && git commit` siguió porque `tail` devolvió 0. Se corrigió y se rehizo el commit, que era local.
+  - **AW. Evento no serializable (error de código).** `LotePublicado` llevaba `fechaLimite` como `date`. El *outbox* SQL serializa con `json.dumps`, que no admite `date`; las pruebas en memoria no serializan, así que no lo veían. Lo detectó una prueba de integración nueva (publicación contra PostgreSQL). Se envía en texto ISO.
+  - **AX. Pruebas mal escritas, detectadas al correrlas.**
+    - Un `pytest.raises(match=…)` comparaba con el mensaje y no con el `codigo`.
+    - Cuatro pruebas esperaban un único motivo, pero un lote con la fecha límite pasada también tiene el plazo posterior a ella, y el dominio informa todos los motivos (research R3).
+    - Una prueba de integración buscaba su lote entre los primeros 50 de un donante compartido con corridas anteriores.
+  - **AY. Fecha mal calculada en el script del quickstart.** El script calculó «ayer» en UTC (cerca de la medianoche de Colombia). Por eso el lote no recibió `fecha_limite_vencida`: era la fecha de hoy en Colombia y vale hasta el final del día (FR-005). Con una fecha realmente pasada sí aparece el motivo.
+- **Decisiones de implementación que cambian `data-model.md` (actualizado en el mismo cambio):**
+  - `don.donacion.lotes text[]`, para devolver los lotes en el orden enviado.
+  - El `CHECK` de I-LOT-5 no se exige a los `Borrador`, porque un borrador guarda una cantidad inválida con su motivo; a cambio, un `Borrador` no puede tener movimientos. Hay otros `CHECK` de consistencia para los lotes publicados.
+- **Hallazgos para Kelly:**
+  - ESC-DON-42 en `scenarios.feature` termina con «el lote sigue en estado "Cerrado"», pero el escenario parte de un lote `Agotado`. La prueba verifica `Agotado`.
+  - `proveer` guarda los repositorios en `deps.extras["donations_inventory.repositorios"]` para pasárselos a `registrar` y a las pruebas. No es un puerto entre contextos.
+- **Pendiente:**
+  - T023: PR-1 con Jose.
+  - T024: siembra de las pruebas de RES, para decidir con Jose junto con F1.
+  - T036: PR a `develop`; lo bloquea T024.
+  - US3 a US6 y el cierre, desde T037.
+  - Decidir si AT–AW van a `skills/revision-humana.md` como RH-DON-NN.
+- **Resultado válido y cómo se verificó:** los comandos de AGENTS.md §8, la integración con PostgreSQL y el recorrido manual del quickstart, todo descrito arriba.
+- **Artefactos afectados:**
+  - `src/rescate/donations_inventory/` (dominio, aplicación, adaptadores, migración 001 y `composicion.py`);
+  - `tests/donations_inventory/` (10 módulos y `conftest.py`);
+  - `specs/002-donations-inventory/tasks.md` y `data-model.md`;
+  - esta bitácora.
+
+## PL-DON-24 — Revisión de los PR del equipo e implementación hasta el punto de parada 2 (Entrega 2, K2-04)
+
+- **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (continuación de `speckit-implement`)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt](../../ai-sessions/don/2026-12-06-al-07-tareas-analisis-e-implementacion.txt) (una sola sesión de Claude Code, de PL-DON-21 a PL-DON-24; exportada con /export el 7-dic-2026)
+- **Objetivo:** revisar lo que el equipo fusionó en `develop` desde el punto de parada 1, ver si afecta a DON y seguir con las tareas pendientes: US3, US5 y US4 hasta el punto de parada 2.
+- **Prompt inicial:** «Volví, mis compañeros estuvieron subiendo PRs, revisa los cambios y si me influyen. Debemos proseguir con mis tareas pendientes.»
+- **Revisión de `develop` (fusionado en la rama, sin push):**
+  - PR #12 (CUM completo) y PR #17 (documentación de RES). En `shared/` solo cambia el modelo de Gemini por defecto (`config.py`).
+  - **Afecta a DON:** `tests/compliance_traceability/test_api.py` (2 pruebas) y `test_integracion_postgres.py` (1) siembran con `deps.inventario.agregar_lote`, como las de RES. Con `proveer` de DON fallan igual que las 3 de RES: es el mismo problema de T024, que se amplía a David. La rama sin fusionar `feature/identity-access-e2` repite el patrón (`tests/identity_access/bdd/test_iam_bdd.py`).
+  - **Favorable:** CUM toma `donanteId` como participante de cualquier evento. DON ya lo incluye en los eventos de inventario, así que la «nota de acceso» de CUM queda atendida para el donante. CUM además espera el catálogo de categorías de DON (su README, R8), que llega con US4.
+  - Ramas sin fusionar que conviene seguir: `feature/cum-e2-cierre` (constitución 1.0.1: «cada RF MVP incluido en la entrega», coherente con K1) y `docs/adr-004-007` (`contratos-frontera.md` §6: `[PENDIENTE]` del puerto de prevalidación DON → CUM, para Kelly y David).
+- **Respuesta obtenida:**
+  - **US3 (T037–T044):** `GET /lotes` con filtros por municipio, categoría y disponible mínimo, orden por `limite_utc` y lote, y elegibilidad por la hora. Hay repositorio en memoria y en SQL (`JOIN` con la donación para la dirección), con prueba contra PostgreSQL dentro de una transacción revertida para no depender de los datos de otras pruebas.
+  - **US5 (T045–T053):** al publicar a menos de 5 días se guardan el aviso y `AlertaVencimientoEmitida` en la misma transacción, como máximo uno por lote y tipo (`ON CONFLICT DO NOTHING`), y se expone `GET /avisos` para el donante y el administrador con `ADMINISTRAR`.
+  - **US4 (T054, T055, T057):** `deps.extras["catalogo_categorias"].listar()`, que devuelve una copia de CAT-01..06.
+- **Verificación del punto de parada 2 (T058):**
+  - `ruff check` y `ruff format --check` pasan; `hexagonal-guard` da 0 violaciones. Hay 4 avisos: 2 nuevos de CUM (SQL con f-string en `auditoria.py`, para David) y los 2 anteriores de `main.py` y `shared/`.
+  - DON tiene 190 pruebas y todas pasan con PostgreSQL.
+  - `uv run pytest`: 292 pasan y 4 fallan; `-m integracion`: 19 pasan y 2 fallan. Las 6 fallas son de RES (3) y CUM (3), todas por `lote_no_encontrado` o `agregar_lote` (T024).
+- **Quickstart §2, pasos 4 y 6 (T059), con uvicorn en memoria y la hora real:**
+  - publicar 4 lotes da 201 (3 `Publicado` y 1 `Borrador` con `categoria_no_admitida`);
+  - `GET /lotes?municipio=Funza&disponibleMinimo=10` como receptora devuelve 3 lotes ordenados por fecha límite (incluido `lote-demo-1`), con la dirección;
+  - como donante ve también el de 8 unidades (ESC-DON-51); sin actor da 401 y con un municipio fuera del piloto, 422;
+  - un lote `CAT-06` de tipo `vencimiento` a 3 días da `alertaVencimiento: true` y uno `estimada`, `false`;
+  - `GET /avisos` muestra 1 aviso al donante y al administrador; la receptora recibe 403.
+- **Qué falló o quedó incompleto:**
+  - **AZ. Archivos con BOM.** La IA editó dos pruebas con `Set-Content -Encoding utf8` de PowerShell 5.1, que antepone un BOM. Lo vio en el diff y lo quitó.
+  - **BA. Edición que no se aplicó.** El entorno bloqueó un comando de PowerShell con un *here-string*, y la IA no lo notó hasta revisar el `git diff`. Se repitió con el editor.
+  - **BB. Prueba con una aserción enredada.** La primera versión de ESC-DON-22 comprobaba los estados con un conjunto por comprensión difícil de leer y quería distinguir «fecha límite cumplida» de «plazo cumplido». Eso no se puede, porque el plazo nunca pasa de la fecha límite. Se simplificó y se dejó el motivo en el docstring.
+- **Pendiente:**
+  - T023 (PR-1 con Jose) y T056 (PR-2 con David): coordinación sin código.
+  - **T024, ampliado:** decidir con Jose, David y Yeiner cómo siembran sus pruebas con el inventario real. Bloquea T036 (PR a `develop`).
+  - US6 (opcional) y el cierre (T070–T072).
+- **Artefactos afectados:**
+  - `src/rescate/donations_inventory/`: `domain/aviso.py` (nuevo), `categorias.py`, `application/puertos.py`, `consultas.py`, `publicacion.py`, los dos repositorios, `adapters/api.py` y `composicion.py`;
+  - `tests/donations_inventory/`: `test_catalogo.py`, `test_avisos.py` y `test_categorias.py` (nuevos), `test_api.py`, `test_integracion_postgres.py` y `test_trazabilidad.py`;
+  - `specs/002-donations-inventory/tasks.md`;
+  - esta bitácora.
+- **Continuación (mismo día) — cierre parcial, T070 y T071:**
+  - **T070:** se exportó el OpenAPI de la app y se comparó con `docs/architecture/openapi/donations-inventory.json`. `skills/contract-checker` da 0 diferencias en `/donaciones`, `/lotes` y `/avisos`. Un script aparte comparó los parámetros y los campos de las respuestas 2xx: coinciden. El archivo documenta además 401, 403, 409 y 503, que FastAPI no declara. No hubo que cambiarlo. Se completó «Resultado de la validación» en `quickstart.md`.
+  - **T071:** Kelly eligió registrar AW como RH-DON-04 (`integracion`) y AX como RH-DON-05 (`regla-rota`) en `skills/revision-humana.md`. Los demás errores (AT–AV, AY–BB) son de proceso y quedan solo en esta bitácora.
+  - **BC. Hallazgo falso de la IA.** En PL-DON-23 la IA informó que ESC-DON-42 terminaba en «Cerrado» aunque partía de un lote `Agotado`. Al ir a corregirlo se comprobó que ESC-DON-42 dice «Agotado» y que la frase «sigue en estado "Cerrado"» es de ESC-DON-15, que sí parte de un lote `Cerrado`. No se cambió `scenarios.feature`. Ese hallazgo de PL-DON-23 queda anulado.
+
+## PL-DON-25 — Fixtures comunes para preparar lotes con el inventario real (T024, Entrega 2, K2-04)
+
+- **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** aplicar la opción 1 de T024 que eligieron Jose (RES) y David (CUM): las pruebas preparan lotes por el contrato público de DON y no por la API propia del *fake*.
+- **Prompt inicial:** respuestas de Jose («Si puedes preparar el helper común `publicar_lote(...)` en `tests/conftest.py`, yo me encargo de adaptar las tres pruebas de RES») y de David («que devuelva el loteId y, si es fácil, también el donacionId […] incluyas el ajuste de las pruebas de CUM en tu mismo PR […] ajusta la lista esperada; no la quites»).
+- **Respuesta obtenida:**
+  - En `tests/conftest.py` hay dos *fixtures* y no funciones sueltas, porque `tests/` no es un paquete y `conftest.py` no se importa de forma fiable:
+    - `publicar_lote(cliente, cantidad, *, donante, ahora, **campos) -> LoteDePrueba(lote_id, donacion_id)` publica por `POST /donaciones`, con la ventana de recogida ya abierta (RES valida `inicio <= ahora < fin` al recoger) y la fecha límite a 10 días, sin alerta.
+    - `lote_del_donante(cliente, lote_id, *, donante) -> dict` lee el lote en `GET /lotes/propios`.
+  - Las pruebas propias están en `tests/donations_inventory/test_apoyo_compartido.py`: reserva y recogida enseguida, otro donante, hora fija de la app y un error claro si el lote queda en `Borrador`.
+  - En CUM, a pedido de David:
+    - `test_api.py` usa una *fixture* nueva, `lote_id`, y consulta el expediente por ese id. La lista esperada pasa a `["LotePublicado", "InventarioComprometido", "ReservaCreada"]`, con 3 registros verificados.
+    - `test_integracion_postgres.py` publica por la API y agrega `LotePublicado` al conjunto esperado.
+- **Qué falló o quedó incompleto:**
+  - **BD. Fixture compartida rota.** La IA cambió `app_cum` para que devolviera tres valores, sin ver que otras cuatro pruebas de CUM la desempaquetan en dos. Fallaron 6 pruebas de prevalidación que no tenían que ver con el lote. Se dejó `app_cum` como estaba y el lote pasó a una *fixture* aparte, con lo que el cambio en el archivo de David es mínimo.
+- **Resultado válido y cómo se verificó:** con `DATABASE_URL`, `uv run pytest` da 318 pasan y 3 fallan; sin base, 298 pasan, 2 fallan y 21 se omiten. Las fallas son solo las de RES en `test_composicion.py`, que adapta Jose. CUM y DON pasan completos.
+- **Pendiente:** que Jose adapte las 3 pruebas de RES sobre esta rama; la respuesta de Yeiner para `tests/identity_access/bdd/test_iam_bdd.py`; y después el PR a `develop` (T036).
+- **Artefactos afectados:** `tests/conftest.py`, `tests/donations_inventory/test_apoyo_compartido.py`, `tests/compliance_traceability/test_api.py` y `test_integracion_postgres.py`, `specs/002-donations-inventory/tasks.md` y esta bitácora.
+- **Continuación (mismo día) — IAM:**
+  - Tras fusionar la PR #16 (IAM) en `develop`, se trajo `develop` a la rama. Hubo un conflicto en `skills/revision-humana.md`, porque las dos ramas agregaban entradas al final; se resolvió conservando ambas.
+  - Las *fixtures* `publicar_lote` y `lote_del_donante` aceptan ahora `cabeceras` para el modo `iam` (token Bearer y `X-Organizacion-Id`).
+  - Yeiner aceptó que las 7 pruebas de IAM se adaptaran en esta rama:
+    - `test_actor_integrado.py` publica el lote con el donante verificado y compara lo comprometido en «mis lotes» en lugar de contar asignaciones del *fake*;
+    - `bdd/test_iam_bdd.py` (ESC-IAM-11) compara el lote leído antes y después de autorizar;
+    - ESC-IAM-17 sigue comprobando que IAM no emite eventos, pero filtra el *outbox* por contexto, porque el lote de DON deja su `LotePublicado`.
+  - **BE. Atajo poco claro en una prueba ajena.** La primera versión pasaba el id del lote a `reservar` guardándolo en `deps.extras` y leyéndolo de `app.state`. Se cambió a un parámetro explícito.
+  - **Resultado:** con PostgreSQL, 416 pasan y 3 fallan; sin base, 380 pasan, 2 fallan y 37 se omiten. Las fallas son solo las de RES que adapta Jose.
+  - **Pendiente:** P-DON-01. Yeiner respondió «Sí, pienso que en DON está bien», y no queda claro si eso confirma también que el donante debe estar `Verificada` para publicar. Kelly lo confirma con él antes de registrarlo.
+- **P-DON-01 resuelto (decisión de Kelly, 7-dic):** «yo creo que sigamos con el verificada, para agilizar». Para publicar, el donante debe estar en una organización `Verificada` con membresía activa de perfil Donante, que es lo que IAM ya aplica en `PUBLICAR` (PR #16). Se actualizaron `domain.md` (puerto `HabilitacionDonante` y lista de pendientes), `process-inventario.mmd`, la tabla de casos pendientes de `requirements.md` y la fila P-DON-01 de esta bitácora. No hacen falta escenarios nuevos de DON: la negativa ya la cubre ESC-DON-49, y el criterio, ESC-IAM-11 y 29. No se editaron `docs/plan/propuesta.md` (RN-01 es global) ni `docs/research/normativa.md`, que todavía dice «solo reservan y reciben»: hay que avisar al equipo para alinearlos.
+
+## PL-DON-26 — Diagrama C4 de componentes y modelo de datos consolidado (Entrega 2, K2-02 y K2-04)
+
+- **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** cerrar dos entregables de arquitectura que faltaban: el diagrama C4 nivel 3 (K2-04, marcado `[PENDIENTE]` en ADR-001) y el modelo de datos consolidado de los cuatro esquemas (K2-02).
+- **Prompt inicial:** «ya les mande el mensaje a yeiner y jose, en que puedo ir avanzando?», después de revisar las asignaciones K2-01 a K2-06 contra `docs/plan/plan-entrega-2.md`.
+- **Técnica:** generar los diagramas desde el código y no desde el plan. Los componentes salen de cada `composicion.py` y sus servicios; las tablas, de las migraciones SQL de los cuatro contextos y de `shared.outbox`.
+- **Respuesta obtenida:**
+  - `docs/architecture/c4-componentes.mmd`: los cuatro contextos con sus rutas, servicios y puertos (`obtener_actor`, `PuertoAutorizacion`, `GestionInventario`, `CatalogoCategorias`), el núcleo compartido (unidad de trabajo, *outbox* y bus), PostgreSQL y Gemini. El puerto `PrevalidadorDonaciones` queda sin flecha porque sigue pendiente (contratos-frontera §6). ADR-001 ya no lo marca como pendiente.
+  - `docs/architecture/modelo-datos.mmd`: las 18 tablas de `iam`, `don`, `res`, `cum` y `shared`, con FK reales dentro de cada esquema y referencias lógicas punteadas entre esquemas (ADR-002).
+  - `modelo-datos-don.mmd` y `.md` se alinearon con `001_don.sql`: identificadores en `text`, columna `lotes` y el `CHECK` de `disponible`, que no se exige a los `Borrador`. Era deuda de la implementación (PL-DON-23).
+- **Qué falló o quedó incompleto:**
+  - **BF. Reemplazo que borró un espacio.** Al cambiar `uuid` por `string` en el diagrama de DON, el editor quitó el espacio final y dejó líneas como `stringid PK`, que Mermaid no habría leído. Se detectó al revisar el resultado y se corrigió.
+  - **BG. Descripción inexacta de RES.** La primera versión decía que `res.reserva` guarda el «código cifrado». Al revisar el adaptador se vio que guarda el *hash* del código. Se corrigió.
+  - **Sin validación automática de Mermaid:** el entorno no permitió descargar `@mermaid-js/mermaid-cli`. Kelly debe abrir los dos diagramas en un visor (VS Code o mermaid.live) antes del PR.
+- **Artefactos afectados:** `docs/architecture/c4-componentes.mmd` (nuevo), `docs/architecture/modelo-datos.mmd` (nuevo), `docs/architecture/modelo-datos-don.mmd` y `.md`, `docs/architecture/adr/ADR-001.md` y esta bitácora.
+- **Continuación (mismo día) — revisión de ADR-006 de IAM:** la ADR entró en `develop` con la PR #16 y pedía «revisión de Kelly/equipo». Kelly la revisó contra el código fusionado y dejó los comentarios en la PR #16, porque Yeiner es quien la edita:
+  - la sección del primer incremento quedó desactualizada frente a T003;
+  - falta justificar la opción 3 frente al token opaco;
+  - la política de clave no está en las consecuencias;
+  - hay 3 transacciones por petición protegida;
+  - el administrador global llega con `organizacion_id` vacío;
+  - faltan el 422 `organizacion_requerida` y los enlaces a ADR-001 y ADR-007.
+
+  **Decisión de Kelly sobre la carrera entre suspensión y operación, en la parte de DON:** se acepta que una publicación autorizada justo antes de una suspensión se complete, porque publicar no compromete inventario. Quedó en `domain.md`, en la fila del puerto `HabilitacionDonante`. La parte de RES sigue en T003.
+
+## PL-DON-27 — Escenarios BDD ejecutables con pytest-bdd, fase 10 (Entrega 2, K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** cumplir lo que pide K2-03 («pruebas BDD de los escenarios MVP») ejecutando con pytest-bdd un subconjunto representativo de `scenarios.feature`: ESC-DON-01 y 48 (RF-DON-01), ESC-DON-08 y 13 (RF-DON-02), ESC-DON-14 (RF-DON-03) y ESC-DON-18 (RF-DON-04). Es la opción B que eligió Kelly: las pruebas con docstring y `test_trazabilidad.py` se quedan.
+- **Prompt inicial:** `/speckit-implement Implementa solo la Fase 10 de specs/002-donations-inventory/tasks.md (T073 a T077)…`, con reglas explícitas: solo `tests/donations_inventory/bdd/`, `specs/002-donations-inventory/` y la documentación de DON; aplicación de DON en memoria con la hora de los «Antecedentes»; no cambiar el texto del `.feature`; T075 obligatoria; sin commit del código roto.
+- **Técnica:** el mismo patrón de `tests/identity_access/bdd/` (PR #16). Los pasos llaman a `ServicioPublicacion` (con `AutorizacionFake` sembrado con el donante y la receptora de los «Antecedentes») y a `ServicioInventario` sobre los repositorios en memoria de `tests/donations_inventory/conftest.py`. `parsers.parse` para los pasos con datos; varios textos del `.feature` comparten función («queda en estado…»/«vuelve a estado…», «para la reserva "R-01"…»/«para "R-01"…»). En ESC-DON-48 los IDs `L-30` a `L-32` salen de la tabla y se inyectan con `generar_id`, sin tocar el servicio.
+- **Respuesta obtenida:**
+  - `tests/donations_inventory/bdd/__init__.py`, `conftest.py` (etiquetas como marcas y `pytest_bdd_apply_tag`) y `test_don_bdd.py` con 6 `@scenario`. Las 6 pasan. Las marcas sirven para filtrar: `-m "RF_DON_02 and RN_07"` elige solo ESC-DON-13.
+  - **T075, cada prueba detecta su regla rota** (cambio a mano en `src/`, prueba en rojo, `git checkout` del archivo; nada se hizo commit):
+
+    | Escenario | Regla rota | Resultado |
+    |---|---|---|
+    | ESC-DON-01 | `_crear` no registra `LotePublicado` | rojo: no hay evento |
+    | ESC-DON-48 | I-LOT-1 no agrega `fecha_limite_vencida` | rojo: L-31 solo trae `plazo_posterior_a_fecha_limite` |
+    | ESC-DON-08 | `comprometer` pasa a Agotado con `disponible <= 10` | rojo: queda Agotado con 10 |
+    | ESC-DON-13 | la clave solo compara el lote, no la cantidad (I-LOT-7) | rojo: no hay conflicto |
+    | ESC-DON-14 | `liberar` conserva el estado Agotado | rojo: no vuelve a Publicado |
+    | ESC-DON-18 | `Asignacion.consumir` deja el estado Comprometida | rojo: no queda Consumida |
+
+  - Research R6, la convención al inicio de `tasks.md`, el árbol de `plan.md` y el quickstart describen ahora las dos formas: BDD para estos seis y docstrings para todo el alcance.
+- **Qué falló o quedó incompleto:**
+  - **BH. Script de T075 sin manejo de codificación.** La primera corrida del script que aplicaba las mutaciones se cayó al leer la salida de pytest, que en Windows venía en cp1252. El `finally` revirtió `src/` con `git checkout`, así que no quedó código roto. Se corrigió con `errors="replace"` y `PYTHONIOENCODING=utf-8`, y se repitieron las seis mutaciones.
+  - **BI. Paso que se verificaba a sí mismo.** En ESC-DON-48, el paso «los tres lotes tienen los demás datos válidos y la declaración de aptitud aceptada» comprobaba primero que la declaración estuviera aceptada (lo estaba por el valor por defecto de `datos_lote`) y después la aceptaba. La comprobación no probaba nada y se quitó; el paso solo prepara los datos.
+  - **BJ. Formato.** Dos líneas pasaban de 100 caracteres; se corrigieron con `ruff format`.
+  - **Interpretaciones (no cambian el `.feature`):** «las condiciones de conservación se muestran como declaradas por el donante, no como certificadas» se verifica en la aplicación: el texto es el del donante, la declaración la aceptó su usuario y ni el lote ni la respuesta tienen campos de certificación. «Referencia estable» se verifica buscando la asignación por reserva y clave. La receptora de los «Antecedentes» se registra en el fake de IAM aunque ningún paso de DON la usa, porque quien reserva es RES.
+  - `test_trazabilidad.py` no revisa la carpeta `bdd/` (usa `glob("test_*.py")` sin recursión), así que los dos mecanismos no se cruzan.
+- **Verificación (`AGENTS.md` §8):** `ruff check` y `ruff format --check` limpios. `hexagonal_guard.py`: 0 violaciones y 4 avisos ajenos a DON. `uv run pytest`: 386 pasan, 37 se omiten y fallan 2. Con `DATABASE_URL`: 422 pasan y fallan 3. Las fallas son las de `tests/reservations_logistics/test_composicion.py` (T024, pendientes de Jose).
+- **Artefactos afectados:** `tests/donations_inventory/bdd/` (nuevo), `specs/002-donations-inventory/tasks.md` (T073 a T077 y convención), `research.md` (R6), `plan.md`, `quickstart.md` y esta bitácora.
+
+## PL-DON-28 — Prueba manual de caída de PostgreSQL, ESC-DON-38 (Entrega 2, K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** cerrar el paso del quickstart que quedó «no se probó a mano»: ESC-DON-38 (NFR-DON-02).
+- **Prompt inicial:** «vamos con el 3», sobre la propuesta de cerrar ESC-DON-38 del quickstart.
+- **Técnica:** la app con uvicorn en el host, `DATABASE_URL` a PostgreSQL de `docker compose` y autenticación fake. Un script publica un lote y hace una reserva de 30 de 40, cuya respuesta se da por perdida. Luego detiene `db` 30 s, reintenta la misma reserva con la misma `Idempotency-Key` durante la caída, arranca `db`, reintenta hasta tener respuesta y cuenta las asignaciones en `don.asignacion`.
+- **Respuesta obtenida:**
+
+  | Corrida | 503 durante la caída | Tras la vuelta | Asignaciones |
+  |---|---|---|---|
+  | `localhost` | 2,03 s, 4,03 s, 4,05 s | 200, misma reserva, 1,1 s | 1 (30), disponible 10 |
+  | `127.0.0.1` | 2,02 s, 2,05 s, 2,05 s | 200, misma reserva, 0,1 s | 1 (30), disponible 10 |
+
+- **Lectura:**
+  - La recuperación se cumple: la asignación original vuelve sin duplicarse, muy por debajo de los 60 s.
+  - El 503 en ≤ 2 s no se cumple en este entorno. `shared/bd.py` usa `connect_timeout = max(2, …)` (el mínimo de libpq). Docker Desktop en Windows sigue aceptando conexiones en el puerto con el contenedor detenido, así que cada intento espera el límite completo y la respuesta llega a 2,0x s. Con `localhost` se espera dos veces, una por `::1` y otra por `127.0.0.1`.
+  - Dentro de `docker compose`, con la API contra el servicio `db`, el fallo debería ser inmediato, pero no se midió.
+  - Es una observación de laboratorio, no una medición del NFR.
+- **Pendientes para el equipo** (fuera de DON, en `shared/` y la documentación común):
+  - Con libpq el límite no baja de 2 s, así que, para respetar el NFR, el 503 tendría que cortarse antes por otro camino (p. ej. un límite propio alrededor de la conexión, como la sonda de RH-SHA-01).
+  - Conviene usar `127.0.0.1` en lugar de `localhost` en `.env.example` y en el README para el desarrollo en el host.
+  - Repetir la medición dentro de `docker compose`.
+- **Artefactos afectados:** `specs/002-donations-inventory/quickstart.md` («Resultado de la validación») y esta bitácora. No se cambió código.
+
+## PL-DON-29 — Revisión de las PR #15 y #19 y cierre de T024 con las pruebas de RES (Entrega 2, K2-03 y K2-05)
+
+- **Fecha / autor / herramienta y modelo:** 8-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** revisar lo que el equipo pidió antes del corte de las 6 p. m. (PR #15 de David y PR #19 de Yeiner), comprobar que la PR #20 (contrato IAM–RES) no afecte a DON y cerrar T024, la única condición que faltaba para el PR de DON.
+- **Prompts:** «revisa los cambios que han habido en develop y esto que me han compartido mis compañeros…» y «Adapta las pruebas, Jose no puede continuar».
+- **Revisiones:**
+  - **PR #15 (CUM):** David atendió los cuatro comentarios: el diagrama ya muestra que DON guarda el lote en `Borrador` con sus motivos, están las RH-CUM-03 y 04, la constitución quedó en 1.1.0 y el NFR usa 10 min. Con PostgreSQL pasan 226 pruebas. Se recomendó aprobar, con una nota: `TODO(PYTEST_BDD)` sigue diciendo que pytest-bdd no está en `pyproject.toml`.
+  - **PR #19 (IAM):** IAM rechaza antes de ir a la base al actor sin organización o con un perfil que no corresponde, el solicitante queda en conflicto de interés (migración 005), la contraseña tiene un máximo de 1024 caracteres y se registra en el log cuando la clave es efímera. Con PostgreSQL pasan 229 pruebas. Se recomendó aprobar.
+  - **PR #20 (IAM–RES):** agrega `receptora_id`, un parámetro opcional, a `PuertoAutorizacion` y al fake. Fusionada sobre esta rama, DON y CUM pasan; solo fallaban las pruebas de RES de T024. DON no necesita cambios.
+- **T024 cerrada:** `tests/reservations_logistics/test_composicion.py` publica el lote con `publicar_lote` y lee el saldo con `lote_del_donante`. Las tres pruebas mantienen lo que verificaban: el flujo completo, la idempotencia y la reversión de la reserva y del inventario cuando falla el registro de la recogida. En esta última se agrega `LotePublicado` al conjunto de eventos esperado, por la preparación del lote.
+- **Qué falló o quedó incompleto:**
+  - **BK. Pruebas colgadas.** Docker Desktop se apagó a mitad de la corrida de la PR #15 y pytest quedó esperando la base más de 10 minutos. Se detuvo, se esperó a que Kelly abriera Docker y se repitió.
+  - **BL. Fusión simulada vacía.** La primera fusión de la PR #20 con esta rama se hizo con `HEAD`, en una copia sin la rama, y pytest no ejecutó nada («no tests ran»). Se repitió con el nombre de la rama.
+- **Verificación final (`AGENTS.md` §8), con `develop` 5cb249c fusionado:** `ruff check` y `ruff format --check` limpios. `uv run pytest`: sin base, 388 pasan y 37 se omiten; con PostgreSQL, 425 pasan y 0 fallan. `hexagonal_guard.py`: 0 violaciones. DON: 201 pruebas.
+- **Pendiente:** abrir el PR de DON a `develop` (T036), con Jose como revisor.
+- **Artefactos afectados:** `tests/reservations_logistics/test_composicion.py`, `specs/002-donations-inventory/tasks.md` y esta bitácora.

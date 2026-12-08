@@ -1,0 +1,53 @@
+sequenceDiagram
+    actor Donante
+    participant API as CUM · API
+    participant SVC as CUM · Prevalidación
+    participant IAM as IAM · Autorización
+    participant IA as Extractor de etiquetas<br/>(Gemini con cortocircuito)
+    participant BD as PostgreSQL<br/>(cum y shared.outbox)
+    participant DON as Donaciones e inventario
+    participant AUD as CUM · Auditoría
+
+    Donante->>API: POST /prevalidaciones (lote declarado, imagen opcional)
+    API->>SVC: prevalidar(actor, lote, loteId, imagen)
+    SVC->>IAM: ¿Puede publicar este donante?
+    alt No es donante o no está autorizado
+        SVC-->>API: NoAutorizado
+        API-->>Donante: 403
+    else Autorizado
+        SVC->>SVC: Aplicar R-PRE-1..4 (siempre, en cualquier modo)
+        alt Sin imagen
+            Note over SVC: modo Reglas · Completada
+        else Con imagen y sin clave de IA
+            Note over SVC: modo Reglas · Degradada (IADeshabilitada), sin llamar a la IA
+        else Con imagen e IA configurada
+            SVC->>IA: extraer(imagen, mime)
+            alt Circuito abierto (5 fallos seguidos, durante 60 s)
+                IA-->>SVC: IATiempoAgotado, sin llamar a Gemini
+                Note over SVC: modo Reglas · Degradada (Timeout)
+            else Gemini responde en ≤ 20 s con JSON válido
+                IA-->>SVC: Fecha límite, tipo de fecha y producto
+                SVC->>SVC: Comparar con lo declarado (IA-FECHA, IA-TIPO-FECHA, IA-SIN-FECHA)
+                Note over SVC: modo IA · Completada · datos por confirmar
+            else Más de 20 s, error del proveedor o salida fuera de esquema
+                IA-->>SVC: Falla de IA
+                Note over SVC: modo Reglas · Degradada (Timeout, ErrorProveedor o SalidaInvalida)
+            end
+        end
+        SVC->>BD: En una transacción: guardar la prevalidación y registrar PrevalidacionCompletada o PrevalidacionDegradada en el outbox
+        SVC-->>API: Prevalidación con hallazgos
+        API-->>Donante: 201 · hallazgos consultivos, sin estado aprobado ni rechazado
+    end
+
+    Note over Donante,DON: Los hallazgos no deciden: el donante corrige o sigue, y DON publica con sus propias invariantes
+    Donante->>DON: Publicar el lote con lo declarado (nunca con lo extraído)
+    DON->>DON: Verificar sus invariantes (fecha límite, categoría, cantidad)
+    alt Lote válido
+        DON->>BD: En una transacción: guardar el lote y registrar LotePublicado en el outbox
+        DON-->>Donante: Lote publicado
+        BD-)AUD: El outbox entrega LotePublicado (al menos una vez)
+        AUD->>BD: Asentar un registro encadenado por idEvento (sin duplicados)
+    else Lote no cumple invariantes
+        DON->>BD: Guardar el lote en Borrador con sus motivos, sin LotePublicado
+        DON-->>Donante: 201 · lote en Borrador con sus motivos (ESC-DON-48)
+    end

@@ -1,5 +1,4 @@
 from decimal import Decimal
-from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,15 +10,15 @@ from rescate.shared.dependencias import construir
 from rescate.shared.migraciones import aplicar
 
 
-def _flujo(cfg, motor=None):
+def _flujo(cfg, publicar_lote, lote_del_donante, motor=None):
     deps = construir(cfg, motor)
-    lote_id = str(uuid4())
-    deps.inventario.agregar_lote(lote_id, 40, donante_id="panaderia", unidad="pan")
     eventos = []
     deps.bus.suscribir("*", eventos.append)
     app = create_app(cfg, deps)
 
     with TestClient(app) as cliente:
+        # El lote se publica por la API de DON (inventario real; T024 de DON).
+        lote_id, _ = publicar_lote(cliente, "40", donante="panaderia")
 
         def post(ruta, clave, cuerpo, perfil="RECEPTORA", organizacion="fundacion"):
             return cliente.post(
@@ -40,7 +39,7 @@ def _flujo(cfg, motor=None):
         codigo = reserva.pop("codigo")
         assert creada.headers["Cache-Control"] == "no-store"
         saldo = Decimal("9.99999999999999")
-        assert deps.inventario.lotes[lote_id].disponible == saldo
+        assert Decimal(lote_del_donante(cliente, lote_id)["disponible"]) == saldo
         repetida = post("/reservas", lote_id, solicitud)
         assert repetida.status_code == 200 and repetida.json() == reserva
         ruta = "/reservas/" + reserva["reservaId"]
@@ -54,9 +53,9 @@ def _flujo(cfg, motor=None):
         assert recogida.status_code == 200, recogida.text
         assert recogida.json()["cantidadFaltante"] == "20.00000000000001"
         assert "codigo" not in recogida.json()
-        lote = deps.inventario.lotes[lote_id]
-        assert lote.disponible == saldo
-        assert lote.faltante == Decimal("20.00000000000001")
+        lote = lote_del_donante(cliente, lote_id)
+        assert Decimal(lote["disponible"]) == saldo
+        assert Decimal(lote["faltante"]) == Decimal("20.00000000000001")
         recibida = post(
             ruta + "/confirmaciones",
             lote_id,
@@ -92,23 +91,25 @@ def _flujo(cfg, motor=None):
                 assert codigo not in str(guardada)
 
 
-def test_flujo_con_contratos_compartidos(cfg):
+def test_flujo_con_contratos_compartidos(cfg, publicar_lote, lote_del_donante):
     """RF-RES-01/02/04/05: REST, inventario y outbox de la aplicacion."""
-    _flujo(cfg)
+    _flujo(cfg, publicar_lote, lote_del_donante)
 
 
 @pytest.mark.integracion
-def test_flujo_con_persistencia_postgres(cfg, url_bd):
+def test_flujo_con_persistencia_postgres(cfg, url_bd, publicar_lote, lote_del_donante):
     cfg.database_url = url_bd
     motor = crear_motor(cfg)
     try:
         aplicar(motor)
-        _flujo(cfg, motor)
+        _flujo(cfg, publicar_lote, lote_del_donante, motor)
     finally:
         motor.dispose()
 
 
-def test_fallo_al_encolar_recogida_revierte_reserva_e_inventario(cfg, monkeypatch):
+def test_fallo_al_encolar_recogida_revierte_reserva_e_inventario(
+    cfg, monkeypatch, publicar_lote, lote_del_donante
+):
     """RF-RES-04: un fallo de outbox revierte la recogida en la transaccion compartida."""
     from rescate.shared.uow import UnidadDeTrabajoEnMemoria
 
@@ -120,7 +121,6 @@ def test_fallo_al_encolar_recogida_revierte_reserva_e_inventario(cfg, monkeypatc
         registrar(uow, evento)
 
     deps = construir(cfg)
-    deps.inventario.agregar_lote("lote", 40, donante_id="panaderia", unidad="pan")
     eventos = []
     deps.bus.suscribir("*", eventos.append)
     app = create_app(cfg, deps)
@@ -138,7 +138,11 @@ def test_fallo_al_encolar_recogida_revierte_reserva_e_inventario(cfg, monkeypatc
     }
 
     with TestClient(app) as cliente:
-        creada = cliente.post("/reservas", headers=titular, json={"loteId": "lote", "cantidad": 30})
+        # El lote se publica por la API de DON (inventario real; T024 de DON).
+        lote_id, _ = publicar_lote(cliente, "40", donante="panaderia")
+        creada = cliente.post(
+            "/reservas", headers=titular, json={"loteId": lote_id, "cantidad": 30}
+        )
         assert creada.status_code == 201, creada.text
         reserva = creada.json()
         ruta = f"/reservas/{reserva['reservaId']}/recogidas"
@@ -151,13 +155,20 @@ def test_fallo_al_encolar_recogida_revierte_reserva_e_inventario(cfg, monkeypatc
             cambios.setattr(UnidadDeTrabajoEnMemoria, "registrar_evento", fallar_en_recogida)
             fallida = cliente.post(ruta, headers=donante, json=entrega)
         assert fallida.status_code == 500
-        assert deps.inventario.lotes["lote"].disponible == 10
-        assert deps.inventario.lotes["lote"].faltante == 0
+        # La recogida fallida no movió el inventario: sigue comprometido, sin faltante.
+        lote = lote_del_donante(cliente, lote_id)
+        assert (Decimal(lote["disponible"]), Decimal(lote["comprometida"])) == (10, 30)
+        assert Decimal(lote["faltante"]) == 0
         deps.publicador.publicar_pendientes()
-        assert {evento.tipo for evento in eventos} == {"InventarioComprometido", "ReservaCreada"}
+        # LotePublicado viene de publicar el lote por la API de DON.
+        assert {evento.tipo for evento in eventos} == {
+            "LotePublicado",
+            "InventarioComprometido",
+            "ReservaCreada",
+        }
 
         reintento = cliente.post(ruta, headers=donante, json=entrega)
         assert reintento.status_code == 200, reintento.text
         deps.publicador.publicar_pendientes()
-        assert deps.inventario.lotes["lote"].faltante == 20
+        assert Decimal(lote_del_donante(cliente, lote_id)["faltante"]) == 20
         assert [evento.tipo for evento in eventos].count("RecogidaRegistrada") == 1
