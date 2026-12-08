@@ -92,6 +92,11 @@ La IA escribe todo el código del proyecto (constitución, principio VII), así 
 - El script detecta patrones, no intención. De los 16 errores reales registrados en `revision-humana.md` (en `develop` y en los PR abiertos #13, #15 y #16), solo uno lo habría señalado de forma automática (RH-SHA-04, como aviso). El resto salió de la lista de revisión, de ejecutar el sistema o de `/speckit-analyze`. Ver `evidence/ejecucion-real.md`.
 - `REF-INEXISTENTE` solo revisa rutas que empiezan en una carpeta raíz conocida. `adapters/ia/gemini.py`, citada sin `src/rescate/…`, no se revisa.
 - `ERROR-TRAGADO` no distingue un `except Exception` justificado. El revisor decide.
+- `SIN-TIEMPO-LIMITE` solo ve llamadas directas a `requests` o `httpx` (`requests.get(…)`). No detecta una sesión o un cliente guardado en una variable (`cliente.get(url)` sin `timeout=`).
+- `PRINT` se desactiva en todo el archivo si aparece `__main__`, y `es_log` toma por log cualquier llamada `.log(`, `.error(`, etc. (también `math.log` o `parser.error`).
+- `ENLACE-ROTO` no entiende enlaces absolutos (`/docs/x.md`) ni rutas con `%20`, y no revisa referencias de la forma `archivo.py:42` ni `pytest::nodo`.
+- `--raiz` debe ser la raíz del repositorio. El script no la busca con `git rev-parse --show-toplevel`.
+- La carpeta `evidence/` de esta Skill no se revisa, porque contiene los defectos sembrados a propósito como texto de ejemplo.
 - Solo revisa Python y Markdown, más las marcas de IA y los nombres de modelo en cualquier archivo de texto. No revisa SQL (para eso está `hexagonal-guard`) ni OpenAPI (para eso está `contract-checker`).
 
 ## Validación de la Skill

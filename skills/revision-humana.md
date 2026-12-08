@@ -202,3 +202,21 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** usar firma/reloj reales y comprobar expediente de ReservaCreada, emitiendo desde RES y publicando outbox. No añadir eventos ni cambiar código del otro contexto para satisfacer la prueba.
 - **Evidencia:** test_actor_integrado.py; suite final 223 pruebas PostgreSQL. No confundir el 503 esperado antes de implementar Actor con un defecto generado.
 - **Lección:** verificar los contratos reales de fixtures y del evento consumido antes de afirmar integración.
+
+### RH-SHA-05 — El script de ai-code-reviewer fallaba o callaba con entradas comunes
+
+- **Fecha / autor:** 2026-12-08 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** el script determinista de la Skill `ai-code-reviewer` (`skills/ai-code-reviewer/scripts/revisar_cambios.py`), con salida 0 sin hallazgos, 1 con hallazgos y 2 si no puede analizar.
+- **Qué generó mal:** seis errores, todos reproducidos ejecutando el script:
+  1. Un archivo que no está en UTF-8 en el diff lo hacía caer con salida 1, que significa "hay hallazgos", en lugar de 2.
+  2. Saltaba sin avisar los archivos con tildes o espacios en el nombre (`población.py`), porque git escribe esas rutas entre comillas o con un tabulador al final.
+  3. Con `diff.noprefix=true` en la configuración de git de quien lo corre, no revisaba ningún archivo y salía 0.
+  4. Un archivo con BOM daba un `ERROR-SINTAXIS` falso.
+  5. `SIN-TIEMPO-LIMITE` marcaba `httpx.Timeout(5.0)` y `requests.Session()`, que no hacen peticiones.
+  6. `except (KeyError, ValueError): pass` salía como `ERROR-TRAGADO "(sin tipo)"`, que bloquea. Además, no revisaba las pruebas dentro de una clase ni las `async def`.
+- **Categoría:** `otro` (robustez de una herramienta de revisión)
+- **Cómo se detectó:** revisión del PR #18 en un worktree aislado, con archivos de prueba para cada caso. La siembra de defectos de la Skill no los mostraba, porque solo usaba nombres ASCII, UTF-8 sin BOM y la configuración de git por defecto.
+- **Corrección:** se pidió fijar el formato del diff (`core.quotePath=false`, `--src-prefix=a/ --dst-prefix=b/ --no-ext-diff --no-textconv`), leer con `errors="replace"` y `utf-8-sig`, reconocer la cabecera `+++` solo después de `---`, limitar `SIN-TIEMPO-LIMITE` a los verbos HTTP, tratar las tuplas de excepciones y revisar métodos y pruebas `async`. Se comprobó que la siembra sigue dando la misma salida (9 hallazgos y 6 avisos). Lo que no se corrigió quedó en "Límites conocidos" del SKILL.md.
+- **Evidencia:** rama `fix/ai-code-reviewer-robustez`.
+- **Lección / límite de la IA:** la IA generó un revisor que funcionaba con sus propios ejemplos, y la siembra que diseñó la misma IA no probaba las entradas que ella no imaginó. Una herramienta de revisión generada por IA también necesita revisión, con casos que no vengan del mismo autor.
