@@ -172,5 +172,5 @@ No se escribieron escenarios para estos casos porque el comportamiento aún no e
 
 | Caso | Pendiente |
 |---|---|
-| Criterio con que IAM habilita a un donante para publicar (por ejemplo, si debe estar verificado). La negativa de IAM ya tiene escenario (ESC-DON-49) | P-DON-01 (Yeiner) |
+| ~~Criterio con que IAM habilita a un donante para publicar~~. Resuelto el 7-dic: organización `Verificada` con membresía activa de perfil Donante (IAM, acción `PUBLICAR`). La negativa ya tiene escenario (ESC-DON-49) y el criterio lo prueban los escenarios de IAM (ESC-IAM-11 y 29) | P-DON-01 (resuelto) |
 | Rótulo con solo mes y año; hora de corte de la fecha límite | Supuestos F de PL-DON-02 (equipo) |

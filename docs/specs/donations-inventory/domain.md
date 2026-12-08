@@ -230,7 +230,7 @@ DON no se suscribe a eventos. RES le pide los cambios de inventario por el puert
 | `ConsultaCatalogo` | Entrada | API, RES | Lotes elegibles con cantidad disponible > 0, con filtros por municipio, categoría y disponibilidad (cantidad mínima disponible) (propuesta §5). La consulta cualquier usuario autenticado (PL-DON-17) |
 | `ConsultaLotesDonante` | Entrada | API | Lotes de la organización del donante en todos los estados, con sus cantidades y el motivo de los `Borrador` (RF-DON-10) |
 | `CatalogoCategorias` | Entrada (solo lectura) | CUM | Categorías admitidas y si requieren cadena de frío. Es el puerto que CUM ya definió |
-| `HabilitacionDonante` | Salida | IAM | Indica si un usuario puede publicar en nombre de una organización. El criterio está pendiente (P-DON-01). Mientras tanto se simula con un *mock* (`plan-general.md`, Trabajo paralelo) |
+| `HabilitacionDonante` | Salida | IAM | Indica si un usuario puede publicar en nombre de una organización. Criterio (P-DON-01, decidido el 7-dic): membresía activa con perfil Donante en una organización `Verificada`; lo evalúa IAM con la acción `PUBLICAR` (PR #16). Con `AUTENTICACION=fake` se simula con `AutorizacionFake` |
 | `Prevalidador` | Salida (opcional) | CUM | `prevalidar(loteDeclarado)`. Es consultivo: su resultado no bloquea y su falla no impide publicar (RN-09) |
 | `Notificador` | Salida | Infraestructura | Envía la alerta de RN-10 a los administradores y al donante, según §5.1 |
 
@@ -278,6 +278,6 @@ DON no se suscribe a eventos. RES le pide los cambios de inventario por el puert
 - P-DON-05, punto 1 **resuelto** (30-nov, Kelly y Jose): la cantidad no entregada en una recogida parcial va a `cantidadFaltante` y no vuelve al catálogo (I-LOT-9). Se aplicó con la Skill `spec-writer`, caso 2.
 - Resueltos con Jose el 30-nov: la recogida y el cierre de la asignación son atómicos; el retiro con reservas activas se rechaza (caso 6); la carga del compromiso queda en 20 RPS, igual que en RES.
 - `[PENDIENTE: acordar con Jose]` Resto de P-DON-05: la firma de `GestionInventario` y los casos borde 4 y 5 de §3.4. I-LOT-4 lo decidió Kelly el 6-dic (rechazar sin recortar, PL-DON-17); falta informarlo a Jose, aunque no cambia RES. Registrar el motivo del faltante queda `Posterior`.
-- `[PENDIENTE: IAM]` P-DON-01: si el donante debe estar verificado para publicar.
+- Resuelto el 7-dic, P-DON-01: el donante debe estar verificado para publicar (organización `Verificada` con membresía activa de perfil Donante). Lo decidió Kelly con la implementación de IAM (PR #16); RN-01 de `propuesta.md` §7 («publicar o reservar») queda como la lectura vigente.
 - `[PENDIENTE: equipo]` Hora de corte de la fecha límite. La lista de unidades admitidas quedó decidida el 6-dic (§3.1, PL-DON-17).
 - `[PENDIENTE: David]` P-DON-04: que CUM consuma los eventos de inventario nuevos (§4.1) y que use `fechaLimite` con su tipo, en lugar de una sola «fecha de vencimiento», en `LoteDeclarado` y en R-PRE-1/R-PRE-3.
