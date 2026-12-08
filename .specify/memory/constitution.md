@@ -1,6 +1,6 @@
 <!--
 Sync Impact Report
-- Versión: 1.0.0 → 1.0.1 (PATCH: aclaración de redacción)
+- Versión: 1.0.0 → 1.1.0 (MINOR: acota un DEBE del principio I y agrega la obligación de declarar fuera de alcance)
 - Principio I: "cada RF `MVP` tiene al menos una prueba" se precisa como "cada RF `MVP` incluido
   en la entrega"; los RF `MVP` que el plan deja para otra entrega se declaran fuera de alcance en
   la spec. Origen: `/speckit-analyze` de 004 (CUM: RF-CUM-03 y RF-CUM-06 van a E3).
@@ -133,4 +133,4 @@ Fuente: `AGENTS.md` §2 y §6.
 - Las ADR no se reescriben: una decisión cambia con una ADR nueva que reemplaza a la anterior.
 - TODO(ESTADO_ADR): ADR-001, 002, 003 y 005 están en estado Propuesto; actualizar al ratificarse.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-07
+**Version**: 1.1.0 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-07

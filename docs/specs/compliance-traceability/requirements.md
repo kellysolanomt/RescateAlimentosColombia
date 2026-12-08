@@ -84,7 +84,7 @@ Modelo de dominio: `domain.md`. Escenarios: `scenarios.feature` (cada escenario 
 
 ## Requisitos no funcionales
 
-**Supuestos de carga** (objetivos, no mediciones): piloto en 3 municipios con hasta 150 donantes y 60 receptoras; pico estimado de 20 publicaciones por hora por municipio en el cierre del día. Entorno de medición, alineado con IAM, DON y RES: Docker Compose con la API FastAPI limitada a 2 vCPU y 2 GiB y PostgreSQL 16 con pgvector a 2 vCPU y 2 GiB, en el mismo host, sin cargas competidoras y con el cliente de carga fuera de esas cuotas; prueba con Locust o k6 de 15 minutos tras 60 s de calentamiento, medida desde el cliente HTTP. En modo `IA` la latencia incluye la del proveedor externo, que no controla el entorno, y se reporta con el modelo y la región usados. Disponibilidad medida mensualmente con un monitor sintético cada 60 s.
+**Supuestos de carga** (objetivos, no mediciones): piloto en 3 municipios con hasta 150 donantes y 60 receptoras; pico estimado de 20 publicaciones por hora por municipio en el cierre del día. Entorno de medición, alineado con IAM, DON y RES: Docker Compose con la API FastAPI limitada a 2 vCPU y 2 GiB y PostgreSQL 16 con pgvector a 2 vCPU y 2 GiB, en el mismo host, sin cargas competidoras y con el cliente de carga fuera de esas cuotas; prueba con Locust o k6 de 10 minutos tras 60 s de calentamiento, medida desde el cliente HTTP. En modo `IA` la latencia incluye la del proveedor externo, que no controla el entorno, y se reporta con el modelo y la región usados. Disponibilidad medida mensualmente con un monitor sintético cada 60 s.
 
 ### NFR-CUM-01 — Desempeño y disponibilidad de la prevalidación
 

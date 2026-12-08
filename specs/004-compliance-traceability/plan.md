@@ -38,7 +38,7 @@ Las decisiones están en [research.md](research.md); las entidades, en [data-mod
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Verificado contra la constitución v1.0.1 (`.specify/memory/constitution.md`). Este plan se escribió el 2026-12-06 contra los principios acordados, antes de que se ratificara la constitución; la tabla se rehízo el 2026-12-07 con `/speckit-analyze`.
+Verificado contra la constitución v1.1.0 (`.specify/memory/constitution.md`). Este plan se escribió el 2026-12-06 contra los principios acordados, antes de que se ratificara la constitución; la tabla se rehízo el 2026-12-07 con `/speckit-analyze`.
 
 | Principio | Cómo lo cumple el plan | Estado |
 |---|---|---|
@@ -58,7 +58,7 @@ Verificado contra la constitución v1.0.1 (`.specify/memory/constitution.md`). E
 
 | ID | Severidad | Hallazgo | Cierre |
 |---|---|---|---|
-| D1 | Crítica | RF-CUM-03 y RF-CUM-06 son MVP sin prueba (principio I) | Constitución 1.0.1 ("cada RF MVP incluido en la entrega"), acordada con Kelly; fuera de alcance declarado en la spec |
+| D1 | Crítica | RF-CUM-03 y RF-CUM-06 son MVP sin prueba (principio I) | Constitución 1.1.0 ("cada RF MVP incluido en la entrega"), acordada con Kelly; fuera de alcance declarado en la spec |
 | D2 | Crítica | analyze después de implement (principio I) | Registrado aquí; el historial no se reescribe |
 | F1 | Alta | Constitution Check contra la plantilla | Tabla rehecha arriba |
 | C1 | Alta | La spec daba ESC-CUM-17 por cubierto | Se separa lo probado (reintento con el mismo `idEvento`) de lo pendiente |
