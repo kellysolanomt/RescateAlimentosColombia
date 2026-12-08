@@ -838,3 +838,12 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - **BG. Descripción inexacta de RES.** La primera versión decía que `res.reserva` guarda el «código cifrado». Al revisar el adaptador se vio que guarda el *hash* del código. Se corrigió.
   - **Sin validación automática de Mermaid:** el entorno no permitió descargar `@mermaid-js/mermaid-cli`. Kelly debe abrir los dos diagramas en un visor (VS Code o mermaid.live) antes del PR.
 - **Artefactos afectados:** `docs/architecture/c4-componentes.mmd` (nuevo), `docs/architecture/modelo-datos.mmd` (nuevo), `docs/architecture/modelo-datos-don.mmd` y `.md`, `docs/architecture/adr/ADR-001.md` y esta bitácora.
+- **Continuación (mismo día) — revisión de ADR-006 de IAM:** la ADR entró en `develop` con la PR #16 y pedía «revisión de Kelly/equipo». Kelly la revisó contra el código fusionado y dejó los comentarios en la PR #16, porque Yeiner es quien la edita:
+  - la sección del primer incremento quedó desactualizada frente a T003;
+  - falta justificar la opción 3 frente al token opaco;
+  - la política de clave no está en las consecuencias;
+  - hay 3 transacciones por petición protegida;
+  - el administrador global llega con `organizacion_id` vacío;
+  - faltan el 422 `organizacion_requerida` y los enlaces a ADR-001 y ADR-007.
+
+  **Decisión de Kelly sobre la carrera entre suspensión y operación, en la parte de DON:** se acepta que una publicación autorizada justo antes de una suspensión se complete, porque publicar no compromete inventario. Quedó en `domain.md`, en la fila del puerto `HabilitacionDonante`. La parte de RES sigue en T003.
