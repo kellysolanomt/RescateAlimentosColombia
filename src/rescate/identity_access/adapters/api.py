@@ -25,13 +25,15 @@ class Registro(BaseModel):
     model_config = ConfigDict(extra="forbid")
     correo: str = Field(min_length=1)
     nombre: str = Field(min_length=1)
-    contrasena: str = Field(min_length=1, repr=False, json_schema_extra={"writeOnly": True})
+    contrasena: str = Field(
+        min_length=1, max_length=1024, repr=False, json_schema_extra={"writeOnly": True}
+    )
 
 
 class Credenciales(BaseModel):
     model_config = ConfigDict(extra="forbid")
     correo: str
-    contrasena: str = Field(repr=False, json_schema_extra={"writeOnly": True})
+    contrasena: str = Field(max_length=1024, repr=False, json_schema_extra={"writeOnly": True})
 
 
 class UsuarioPublico(BaseModel):

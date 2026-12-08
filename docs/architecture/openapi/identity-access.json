@@ -1228,7 +1228,8 @@
           "contrasena": {
             "type": "string",
             "title": "Contrasena",
-            "writeOnly": true
+            "writeOnly": true,
+            "maxLength": 1024
           }
         },
         "additionalProperties": false,
@@ -1668,7 +1669,8 @@
             "type": "string",
             "minLength": 1,
             "title": "Contrasena",
-            "writeOnly": true
+            "writeOnly": true,
+            "maxLength": 1024
           }
         },
         "additionalProperties": false,

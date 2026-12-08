@@ -81,6 +81,8 @@ Entorno de recuperación: el mismo de NFR-IAM-01, fallos inyectados con cuentas 
 
 ## Límites y seguimiento
 
+Actualización de revisión (2026-12-08): RF-IAM-04/ESC-IAM-42 conserva solicitanteId y trata al solicitante como interesado aunque no tenga membresía; no puede revisar evidencia ni decidir su expediente. RF-IAM-03/ESC-IAM-43 deniega PUBLICAR/RESERVAR a administrador global sin organización antes de consultar una columna UUID. RF-IAM-01/02 limitan la contraseña HTTP a 1024 caracteres antes del hash; es un límite de entrada, no política de fortaleza ni requisito legal.
+
 - Diseño completo de política documental, altas de membresía, cambios sensibles, snapshots y carreras de suspensión: [pendientes del dominio](./domain.md).
 - BDD en [scenarios.feature](./scenarios.feature), trazabilidad en [traceability.csv](./traceability.csv).
 - Las etiquetas RN se usan solo cuando la regla global aplica. NFR y autenticación no reciben una RN inventada para satisfacer un formato.

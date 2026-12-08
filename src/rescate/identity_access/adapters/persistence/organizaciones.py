@@ -23,6 +23,7 @@ def _parametros(org):
         "contacto": org.datos.contacto,
         "estado": org.estado,
         "version": org.version,
+        "solicitante_id": org.solicitante_id,
     }
 
 
@@ -52,9 +53,9 @@ class RepositorioOrganizacionesSql:
                 text(
                     "INSERT INTO iam.organizaciones "
                     "(id,nombre,perfil,identificacion_tipo,identificacion_valor,"
-                    "municipio,contacto,estado,version) "
+                    "municipio,contacto,estado,version,solicitante_id) "
                     "VALUES (:id,:nombre,:perfil,:identificacion_tipo,:identificacion_valor,"
-                    ":municipio,:contacto,:estado,:version)"
+                    ":municipio,:contacto,:estado,:version,:solicitante_id)"
                 ),
                 _parametros(org),
             )
@@ -97,6 +98,7 @@ class RepositorioOrganizacionesSql:
             PerfilOrganizacion(fila["perfil"]),
             estado=fila["estado"],
             version=fila["version"],
+            solicitante_id=str(fila["solicitante_id"]) if fila["solicitante_id"] else None,
             datos=DatosOrganizacion(
                 fila["identificacion_tipo"],
                 fila["identificacion_valor"],

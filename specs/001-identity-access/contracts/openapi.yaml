@@ -100,6 +100,7 @@ components:
         contrasena:
           type: string
           minLength: 1
+          maxLength: 1024
           writeOnly: true
           description: Política adicional de fortaleza pendiente; este contrato no promete una ya acordada.
     Credenciales:
@@ -111,6 +112,7 @@ components:
           type: string
         contrasena:
           type: string
+          maxLength: 1024
           writeOnly: true
     Usuario:
       type: object

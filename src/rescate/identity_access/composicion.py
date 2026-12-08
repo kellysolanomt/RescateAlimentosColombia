@@ -1,5 +1,6 @@
 """Composición IAM: cuenta, expediente y proveedor de Actor autenticado."""
 
+import logging
 import os
 import secrets
 
@@ -20,6 +21,8 @@ from rescate.identity_access.application.autorizacion import ServicioAutorizacio
 from rescate.identity_access.application.identidad import ServicioIdentidad
 from rescate.identity_access.application.organizaciones import ServicioOrganizaciones
 
+log = logging.getLogger(__name__)
+
 
 def proveer(deps):
     clave = os.environ.get("IAM_JWT_KEY")
@@ -27,6 +30,8 @@ def proveer(deps):
         raise ValueError("IAM en producción requiere AUTENTICACION=iam")
     if deps.configuracion.entorno == "produccion" and (not clave or deps.motor is None):
         raise ValueError("IAM en producción requiere IAM_JWT_KEY y PostgreSQL")
+    if not clave:
+        log.warning("iam_clave_efimera", extra={"entorno": deps.configuracion.entorno})
     seguridad = SeguridadIdentidad(clave or secrets.token_urlsafe(48))
     repo = RepositorioIdentidadSql() if deps.motor is not None else RepositorioIdentidadMemoria()
     deps.extras["iam_identidad"] = ServicioIdentidad(

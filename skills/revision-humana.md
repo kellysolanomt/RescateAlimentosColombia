@@ -227,3 +227,21 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** usar firma/reloj reales y comprobar expediente de ReservaCreada, emitiendo desde RES y publicando outbox. No añadir eventos ni cambiar código del otro contexto para satisfacer la prueba.
 - **Evidencia:** test_actor_integrado.py; suite final 223 pruebas PostgreSQL. No confundir el 503 esperado antes de implementar Actor con un defecto generado.
 - **Lección:** verificar los contratos reales de fixtures y del evento consumido antes de afirmar integración.
+
+### RH-IAM-05 — Administrador global provocaba consulta de UUID vacío
+
+- **Fecha / autor / herramienta de corrección:** 2026-12-08 · Yeiner · Codex/GPT-6 (variante no expuesta).
+- **Origen humano:** David publicó y declaró verificar el hallazgo 1 en el comentario de revisión de #16; reproducción posterior automática con PostgreSQL, no una nueva aprobación humana del arreglo.
+- **Defecto:** Actor global con organizacion_id vacío llegaba a SELECT por columna UUID antes de revisar perfil. PUBLICAR/RESERVAR producían DataError/500.
+- **Corrección:** denegar perfil incompatible o ID vacío antes de la consulta. Dos regresiones SQL rojas antes y verdes después.
+- **Categoría:** regla-negocio-rota / contrato.
+- **Evidencia:** PL-IAM-19 y test_rf_iam_03_admin_global_sin_org_no_consulta_uuid_vacio; suite 229 pruebas PostgreSQL.
+
+### RH-IAM-06 — Solicitante sin membresía podía revisar su propia organización
+
+- **Fecha / autor / herramienta de corrección:** 2026-12-08 · Yeiner · Codex/GPT-6 (variante no expuesta).
+- **Origen humano:** hallazgo 2 de David en #16, declarado verificado mediante lectura; reproducción automática DID NOT RAISE NoAutorizado.
+- **Defecto:** el conflicto comprobaba membresía, pero solicitar no crea membresía. Administrador solicitante podía aceptar evidencias y decidir su expediente.
+- **Corrección:** conservar solicitante_id desde sesión y comprobarlo junto con membresías en revisión, decisión y asignación de representación; migración 005 recupera historial disponible sin inventar solicitantes.
+- **Categoría:** regla-negocio-rota.
+- **Evidencia:** pruebas de servicio y recarga PostgreSQL, ESC-IAM-42, PL-IAM-19. Revisar el arreglo por Kelly; no marcarlo aprobado por la revisión del defecto.
