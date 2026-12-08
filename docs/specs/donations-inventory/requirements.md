@@ -8,15 +8,17 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 
 | ID | Requisito | Prioridad | Reglas | Escenarios |
 |---|---|---|---|---|
-| RF-DON-01 | Publicar un lote | MVP | RN-03, RN-05, RN-09, RN-12 | ESC-DON-01 a 07 |
-| RF-DON-02 | Comprometer inventario para una reserva | MVP | RN-02, RN-05, RN-07, RN-08 | ESC-DON-08 a 13 |
+| RF-DON-01 | Publicar un lote | MVP | RN-03, RN-05, RN-09, RN-12 | ESC-DON-01 a 07, 44, 45, 48, 49, 53 |
+| RF-DON-02 | Comprometer inventario para una reserva | MVP | RN-02, RN-05, RN-07, RN-08 | ESC-DON-08 a 13, 54 |
 | RF-DON-03 | Liberar inventario de una reserva cancelada o expirada | MVP | RN-04, RN-07, RN-08 | ESC-DON-14 a 17 |
 | RF-DON-04 | Consumir inventario al registrar una recogida | MVP | RN-07, RN-08 | ESC-DON-18 a 20, 41, 42 |
-| RF-DON-05 | Consultar el catálogo con filtros y prioridad por fecha límite | MVP | RN-05, RN-10 | ESC-DON-21, 22 |
+| RF-DON-05 | Consultar el catálogo con filtros y prioridad por fecha límite | MVP | RN-05, RN-10 | ESC-DON-21, 22, 46, 50, 51 |
 | RF-DON-06 | Alertar y avisar sobre lotes próximos a vencer o cerrados | MVP | RN-07, RN-08, RN-10 | ESC-DON-23 a 29 |
 | RF-DON-07 | Cerrar y vencer lotes | MVP | RN-03, RN-05, RN-08 | ESC-DON-30 a 32 |
 | RF-DON-08 | Retirar un lote | Posterior | RN-08 | ESC-DON-33, 43 |
 | RF-DON-09 | Extender el plazo de aprovechamiento | Posterior | RN-03, RN-05 | ESC-DON-34, 35 |
+| RF-DON-10 | Consultar los lotes propios | MVP | — | ESC-DON-47 |
+| RF-DON-11 | Exponer las categorías admitidas a CUM | MVP | — | ESC-DON-52 |
 | NFR-DON-01 | Desempeño del catálogo y del compromiso de inventario | MVP | RN-02 | ESC-DON-36, 37 |
 | NFR-DON-02 | Disponibilidad y tolerancia a fallos del inventario y las notificaciones | MVP | RN-02, RN-07, RN-08 | ESC-DON-38, 39, 40 |
 
@@ -27,15 +29,16 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 - **Enunciado:** el donante debe poder publicar un lote en `Borrador` (T1). El sistema lo pasa a `Publicado` solo si se cumplen todas estas condiciones:
   - la fecha límite no ha pasado, sea cual sea su tipo (I-LOT-1);
   - la categoría es una de las admitidas, CAT-01 a CAT-06 (I-LOT-2);
-  - el plazo de aprovechamiento no supera la fecha límite (I-LOT-3);
-  - la ventana de recogida es válida (I-LOT-4);
+  - el plazo de aprovechamiento es posterior a la hora de publicación y no supera la fecha límite (I-LOT-3);
+  - la ventana de recogida es válida: empieza antes de terminar y su fin no supera el plazo de aprovechamiento; si no, se rechaza sin recortarla (I-LOT-4);
+  - la unidad es una de las admitidas: `unidad`, `kg`, `litro` o `paquete` (`domain.md` §3.1);
   - el donante aceptó la declaración de aptitud para consumo humano (I-LOT-11).
 
   Si alguna falla, el lote sigue en `Borrador` con el motivo del rechazo. La publicación no depende de la prevalidación de CUM (I-LOT-12).
 - **Justificación:** RN-03 es la invariante de producto que impide donar alimentos vencidos o de categorías no admitidas. Lo que declara el donante no es una certificación (RN-12, Ley 1990 art. 18). La exigencia de la declaración de aptitud se apoya en una regla candidata (RN-13, PL-DON-01) que no se etiqueta hasta que el equipo la agregue a `propuesta.md` §7.
 - **Reglas:** RN-03, RN-05, RN-09, RN-12.
 - **Prioridad:** MVP.
-- **Criterios de aceptación:** ESC-DON-01 a ESC-DON-07.
+- **Criterios de aceptación:** ESC-DON-01 a ESC-DON-07, ESC-DON-44, ESC-DON-45, ESC-DON-48, ESC-DON-49 y ESC-DON-53.
 
 ### RF-DON-02 — Comprometer inventario para una reserva
 
@@ -43,11 +46,11 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
   - el lote es elegible según la hora del momento, sin confiar en el estado guardado (§3.4);
   - la cantidad pedida no supera la disponible (I-LOT-5).
 
-  Devuelve una asignación con referencia estable, cantidad y unidad. Si deja el disponible en 0, el lote pasa a `Agotado`. La misma clave de idempotencia con el mismo contenido devuelve la misma asignación; con otro contenido se rechaza (I-LOT-7).
+  Devuelve una asignación con referencia estable, cantidad y unidad. Si deja el disponible en 0, el lote pasa a `Agotado`. La misma clave de idempotencia para la misma reserva, con el mismo lote y la misma cantidad, devuelve la misma asignación; con otro lote u otra cantidad se rechaza. La misma clave con otra reserva crea una asignación distinta (I-LOT-7).
 - **Justificación:** RN-02 exige que ninguna reserva supere el inventario, ni siquiera con solicitudes concurrentes (caso borde 1).
 - **Reglas:** RN-02, RN-05, RN-07, RN-08.
 - **Prioridad:** MVP.
-- **Criterios de aceptación:** ESC-DON-08 a ESC-DON-13.
+- **Criterios de aceptación:** ESC-DON-08 a ESC-DON-13 y ESC-DON-54.
 
 ### RF-DON-03 — Liberar inventario de una reserva cancelada o expirada
 
@@ -71,11 +74,11 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 
 ### RF-DON-05 — Consultar el catálogo con filtros y prioridad por fecha límite
 
-- **Enunciado:** las receptoras y los administradores deben poder consultar los lotes elegibles con cantidad disponible mayor que 0, filtrando por municipio del punto de recogida, por categoría y por disponibilidad. El resultado se ordena por la fecha límite más próxima, sin importar su tipo (I-LOT-10, «priorizar»). No se muestran lotes `Agotado`, `Cerrado`, `Vencido`, `Retirado` ni `Borrador`.
+- **Enunciado:** cualquier usuario autenticado (receptora, donante o administrador) debe poder consultar los lotes elegibles con cantidad disponible mayor que 0, filtrando por municipio del punto de recogida, por categoría y por disponibilidad, entendida como una cantidad mínima de unidades disponibles. Reservar sigue exigiendo una receptora autorizada por IAM (RN-01), algo que valida RES. El resultado se ordena por la fecha límite más próxima, sin importar su tipo (I-LOT-10, «priorizar»). No se muestran lotes `Agotado`, `Cerrado`, `Vencido`, `Retirado` ni `Borrador`.
 - **Justificación:** el catálogo es el punto de entrada de la reserva (`propuesta.md` §5), y priorizar por fecha límite ayuda a rescatar primero lo que vence antes (RN-10).
 - **Reglas:** RN-05, RN-10.
 - **Prioridad:** MVP.
-- **Criterios de aceptación:** ESC-DON-21, ESC-DON-22.
+- **Criterios de aceptación:** ESC-DON-21, ESC-DON-22, ESC-DON-46, ESC-DON-50 y ESC-DON-51.
 
 ### RF-DON-06 — Alertar y avisar sobre lotes próximos a vencer o cerrados
 
@@ -116,6 +119,22 @@ Generado con el prompt PL-DON-04 (`prompt-logbook.md`). Modelo de dominio: `doma
 - **Prioridad:** Posterior (decisión de Kelly).
 - **Criterios de aceptación:** ESC-DON-34, ESC-DON-35.
 
+### RF-DON-10 — Consultar los lotes propios
+
+- **Enunciado:** el donante debe poder consultar los lotes de su organización en todos los estados, con la cantidad total, disponible, comprometida, entregada, faltante y no aprovechada, y el motivo de rechazo de los que siguen en `Borrador`. No ve lotes de otras organizaciones. Es una consulta de solo lectura: editar o eliminar un `Borrador` sigue siendo `Posterior`.
+- **Justificación:** con la publicación lote por lote, un lote rechazado queda en `Borrador` y no aparece en el catálogo; el donante necesita ver su motivo y el efecto de las reservas sobre su inventario (I-LOT-5).
+- **Reglas:** ninguna RN directa; protege la titularidad del donante (I-DON-2).
+- **Prioridad:** MVP (decisión de Kelly, 6-dic, PL-DON-17).
+- **Criterios de aceptación:** ESC-DON-47.
+
+### RF-DON-11 — Exponer las categorías admitidas a CUM
+
+- **Enunciado:** por el puerto `CatalogoCategorias` (`domain.md` §5), CUM debe poder consultar en solo lectura las categorías admitidas, CAT-01 a CAT-06 (`domain.md` §3.3), cada una con su código, su nombre y si requiere cadena de frío. En el piloto ninguna la requiere. El puerto no permite crear, modificar ni eliminar categorías.
+- **Justificación:** CUM usa las categorías en su regla R-PRE-2 de prevalidación. Consultarlas a DON evita que CUM mantenga una copia que se aparte de la lista con la que DON valida la publicación (I-LOT-2).
+- **Reglas:** ninguna RN directa; comparte con CUM la lista con la que DON aplica I-LOT-2 al publicar.
+- **Prioridad:** MVP (decisión de Kelly, 6-dic, PL-DON-17).
+- **Criterios de aceptación:** ESC-DON-52.
+
 ## Requisitos no funcionales
 
 **Supuestos de carga y entorno** (objetivos, no mediciones):
@@ -153,6 +172,5 @@ No se escribieron escenarios para estos casos porque el comportamiento aún no e
 
 | Caso | Pendiente |
 |---|---|
-| Publicación de un donante no habilitado por IAM | P-DON-01 (Yeiner) |
-| Ventana de recogida que termina después del plazo (I-LOT-4) | P-DON-05, punto 2 (Jose) |
-| Rótulo con solo mes y año; hora de corte de la fecha límite; unidades admitidas | Supuestos F de PL-DON-02 (equipo) |
+| ~~Criterio con que IAM habilita a un donante para publicar~~. Resuelto el 7-dic: organización `Verificada` con membresía activa de perfil Donante (IAM, acción `PUBLICAR`). La negativa ya tiene escenario (ESC-DON-49) y el criterio lo prueban los escenarios de IAM (ESC-IAM-11 y 29) | P-DON-01 (resuelto) |
+| Rótulo con solo mes y año; hora de corte de la fecha límite | Supuestos F de PL-DON-02 (equipo) |

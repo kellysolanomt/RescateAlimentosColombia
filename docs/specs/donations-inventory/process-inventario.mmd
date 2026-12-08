@@ -9,7 +9,7 @@ sequenceDiagram
   participant Notificador
 
   Donante->>DON: publicar lote en Borrador (RF-DON-01)
-  DON->>IAM: HabilitacionDonante (criterio pendiente, P-DON-01)
+  DON->>IAM: HabilitacionDonante (PUBLICAR: organización Verificada, P-DON-01)
   IAM-->>DON: donante habilitado
   opt Prevalidación consultiva (RN-09: no bloquea)
     DON->>CUM: prevalidar(loteDeclarado)

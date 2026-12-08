@@ -81,10 +81,10 @@ def test_cadena_deduplicacion_y_alteracion_en_postgres(entorno):
     assert (integridad["integra"], integridad["primerRegistroRoto"]) == (False, 2)
 
 
-def test_flujo_reserva_outbox_y_prevalidacion_en_postgres(entorno):
+def test_flujo_reserva_outbox_y_prevalidacion_en_postgres(entorno, publicar_lote):
     cliente, deps, motor = entorno
-    lote = f"lote-{uuid4()}"
-    deps.inventario.agregar_lote(lote, 40, donante_id="panaderia", unidad="pan")
+    # El lote se publica por la API de DON (inventario real; T024 de DON).
+    lote, _ = publicar_lote(cliente, "40", donante="panaderia")
     creada = cliente.post(
         "/reservas",
         headers={
@@ -98,7 +98,11 @@ def test_flujo_reserva_outbox_y_prevalidacion_en_postgres(entorno):
     assert creada.status_code == 201, creada.text
     deps.publicador.publicar_pendientes()
     registros = cliente.get(f"/auditoria/expedientes/{lote}", headers=ADMIN).json()["registros"]
-    assert {r["tipo"] for r in registros} == {"ReservaCreada", "InventarioComprometido"}
+    assert {r["tipo"] for r in registros} == {
+        "LotePublicado",
+        "ReservaCreada",
+        "InventarioComprometido",
+    }
 
     p = cliente.post(
         "/prevalidaciones",

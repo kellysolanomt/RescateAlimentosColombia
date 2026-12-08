@@ -1,0 +1,79 @@
+%% C4 nivel 3: componentes del contenedor "API - monolito modular" (ADR-001, K2-04).
+%% Generado desde el código de develop (72b658f) más feature/donations-inventory-sdd.
+%% Todas las flechas entre contextos son llamadas en proceso a puertos de
+%% src/rescate/shared/contratos/ o eventos del bus; ningún contexto importa el interior de otro.
+%% Pendiente, sin flecha: el puerto PrevalidadorDonaciones DON -> CUM (contratos-frontera §6).
+C4Component
+    title RescateAlimentos Colombia - Componentes de la API (C4 nivel 3)
+
+    Person(usuario, "Donante, receptora o administrador", "Cliente HTTP")
+    ContainerDb(bd, "PostgreSQL 16", "Un esquema por contexto", "iam, don, res, cum y shared.outbox; sin FK entre esquemas (ADR-002)")
+    System_Ext(gemini, "Google Gemini", "Extrae datos de la etiqueta del lote")
+
+    Container_Boundary(api, "API - monolito modular (Python 3.12, FastAPI)") {
+
+        Boundary(iam, "IAM - Identidad y acceso") {
+            Component(iam_api, "Rutas /iam", "FastAPI", "Usuarios, sesiones, organizaciones, evidencias, decisiones y representantes")
+            Component(iam_srv, "ServicioIdentidad y ServicioOrganizaciones", "Aplicación", "Registro, sesiones de 30 min (Argon2 y JWT) y verificación de organizaciones")
+            Component(iam_actor, "ResolverActor", "Puerto obtener_actor", "Token Bearer y X-Organizacion-Id a Actor con membresía vigente")
+            Component(iam_aut, "ServicioAutorizacion", "Puerto PuertoAutorizacion", "PUBLICAR, RESERVAR y ADMINISTRAR con el estado vigente de la organización")
+        }
+
+        Boundary(don, "DON - Donaciones e inventario") {
+            Component(don_api, "Rutas /donaciones, /lotes y /avisos", "FastAPI", "Publicar, catálogo, mis lotes y bandeja de avisos")
+            Component(don_srv, "ServicioPublicacion y consultas", "Aplicación", "Publicación lote por lote con alerta de vencimiento; catálogo elegible por la hora")
+            Component(don_inv, "ServicioInventario", "Puerto GestionInventario", "comprometer, liberar y consumir con bloqueo de fila e idempotencia por reserva")
+            Component(don_cat, "CatalogoCategorias", "deps.extras", "CAT-01 a CAT-06")
+        }
+
+        Boundary(res, "RES - Reservas y logística") {
+            Component(res_api, "Rutas /reservas", "FastAPI", "Crear, cancelar, registrar recogida y confirmar recepción")
+            Component(res_srv, "ServicioReservas", "Aplicación", "Reserva parcial con código de recogida; expira reservas cada 60 s")
+        }
+
+        Boundary(cum, "CUM - Cumplimiento y trazabilidad") {
+            Component(cum_api, "Rutas /auditoria y /prevalidaciones", "FastAPI", "Expedientes y prevalidación consultiva")
+            Component(cum_aud, "ServicioAuditoria", "Suscriptor del bus", "Registro encadenado con SHA-256, deduplicado por idEvento")
+            Component(cum_pre, "ServicioPrevalidacion", "Aplicación", "Reglas R-PRE-1 a 4 y extracción con IA; nunca aprueba ni rechaza")
+        }
+
+        Boundary(nucleo, "Núcleo compartido (shared)") {
+            Component(uow, "Unidad de trabajo", "shared.uow", "Una transacción por caso de uso; los eventos van al outbox en la misma transacción")
+            Component(outbox, "Publicador del outbox", "shared.outbox", "Entrega al menos una vez; reintenta con el mismo idEvento")
+            Component(bus, "Bus de eventos", "shared.eventos", "Catálogo de eventos v1; suscriptores en proceso")
+        }
+    }
+
+    Rel(usuario, iam_api, "Se registra e inicia sesión", "JSON/HTTPS")
+    Rel(usuario, don_api, "Publica y consulta lotes", "JSON/HTTPS")
+    Rel(usuario, res_api, "Reserva, recoge y confirma", "JSON/HTTPS")
+    Rel(usuario, cum_api, "Prevalida y consulta expedientes", "JSON/HTTPS")
+
+    Rel(iam_api, iam_srv, "Usa")
+    Rel(don_api, don_srv, "Usa")
+    Rel(res_api, res_srv, "Usa")
+    Rel(cum_api, cum_pre, "Usa")
+    Rel(cum_api, cum_aud, "Consulta expedientes")
+
+    Rel(don_api, iam_actor, "Identifica al actor", "obtener_actor")
+    Rel(res_api, iam_actor, "Identifica al actor", "obtener_actor")
+    Rel(cum_api, iam_actor, "Identifica al actor", "obtener_actor")
+    Rel(don_srv, iam_aut, "autorizar PUBLICAR", "en proceso")
+    Rel(res_srv, iam_aut, "autorizar RESERVAR, recogida y recepción", "en proceso")
+    Rel(cum_pre, iam_aut, "autorizar PUBLICAR o ADMINISTRAR", "en proceso")
+
+    Rel(res_srv, don_inv, "comprometer, liberar y consumir", "en proceso, dentro de la transacción de RES")
+    Rel(cum_pre, don_cat, "Categorías admitidas", "deps.extras (CUM aún usa su lista fija)")
+
+    Rel(iam_srv, uow, "Organizaciones y eventos")
+    Rel(don_srv, uow, "Donaciones, lotes, avisos y eventos")
+    Rel(don_inv, uow, "Lotes y asignaciones")
+    Rel(res_srv, uow, "Reservas y eventos")
+    Rel(cum_aud, uow, "Registros de auditoría")
+    Rel(uow, bd, "Lee y escribe", "SQL, una transacción por caso de uso")
+    Rel(outbox, bd, "Lee los eventos pendientes", "SQL")
+    Rel(outbox, bus, "Entrega eventos")
+    Rel(bus, cum_aud, "Todos los eventos del catálogo", "al menos una vez")
+    Rel(cum_pre, gemini, "Extrae datos de la etiqueta", "HTTPS, 20 s, cortocircuito y respaldo de reglas")
+
+    UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="2")
