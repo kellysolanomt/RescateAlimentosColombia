@@ -118,6 +118,7 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió describir los dos puertos en ADR-004 §3, corregir la fila del plan en el mismo PR y dejar como `[PENDIENTE]` en `contratos-frontera.md` §6 el contrato del puerto de entrada, que no existe en `shared/contratos/`.
 - **Evidencia:** PR #13, revisión de Kelly.
 - **Lección / límite de la IA:** ante dos fuentes que no coinciden (plan y código), la IA inventó una historia que las reconciliara en lugar de buscar la fuente de verdad (el dominio de E1). Hay que pedirle que cite dónde está definido cada nombre.
+
 ### RH-CUM-04 — ADR-004 daba NFR-CUM-01 por cumplido sin haberlo medido
 
 - **Fecha / autor:** 2026-12-07 · David
@@ -129,6 +130,30 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió reemplazar la afirmación por el alcance comprobado (límite del extractor, respaldo de reglas y cortocircuito, probados con dobles) y dejar el tiempo de 21 s extremo a extremo, P95/P99 y la disponibilidad como objetivos pendientes de medición, sin cambiar los NFR ni el código.
 - **Evidencia:** PR #13, revisión de Yeiner.
 - **Lección / límite de la IA:** la IA tiende a convertir "hay un mecanismo que lo limita" en "el requisito se cumple". Un NFR solo se da por cumplido con una medición y su entorno; hasta entonces, la ADR debe decir qué está probado y qué no.
+
+### RH-CUM-05 — Spec que daba por cubierto ESC-CUM-17 sin medirlo
+
+- **Fecha / autor:** 2026-12-07 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** con `/speckit-specify`, la spec de CUM para E2 con sus casos borde.
+- **Qué generó mal:** el caso borde de una falla al asentar decía "NFR-CUM-02, ESC-CUM-17, cubierto por la Fase 0". La Fase 0 prueba el reintento del *outbox* con el mismo `idEvento`, pero ESC-CUM-17 pide 300 eventos durante una caída de la base de auditoría y recuperación en ≤ 5 min, que nadie midió. Además, con ADR-002 la auditoría y los emisores comparten la instancia de PostgreSQL, así que el escenario no se da tal como está escrito. En la misma spec, un caso borde decía que `PrevalidacionCompletada` "se audita igual si cambia un estado", cuando el código (research R2) no audita los eventos de prevalidación.
+- **Categoría:** `otro` (evidencia sobrestimada)
+- **Cómo se detectó:** `/speckit-analyze` contra la constitución v1.0.0, corrido después de la implementación, y revisión humana del reporte.
+- **Corrección:** se pidió separar en la spec lo probado (reintento sin duplicados) de lo pendiente (ESC-CUM-17 como objetivo sin medir, con la restricción de ADR-002) y precisar que los eventos de prevalidación no se auditan en E2.
+- **Evidencia:** rama `feature/cum-e2-cierre`, `specs/004-compliance-traceability/plan.md` ("Análisis posterior a la implementación").
+- **Lección / límite de la IA:** es el mismo patrón que RH-CUM-04: la IA confunde "el mecanismo existe" con "el objetivo se cumple". Correr analyze antes de implementar lo habría atrapado antes.
+
+### RH-CUM-06 — El diagrama de publicación inventó un rechazo de DON
+
+- **Fecha / autor:** 2026-12-07 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** el diagrama de secuencia *publicación con prevalidación y respaldo de reglas* (`docs/architecture/publicacion-prevalidacion.mmd`), desde la prevalidación de CUM hasta la publicación en DON.
+- **Qué generó mal:** en la rama del lote inválido escribió "Rechazo con el motivo de DON". DON no rechaza ese lote: lo guarda en `Borrador` con sus motivos, `POST /donaciones` responde 201 y no emite `LotePublicado` (ESC-DON-48, `specs/002-donations-inventory/contracts/api.md`).
+- **Categoría:** `contrato`
+- **Cómo se detectó:** revisión cruzada de Kelly en el PR #15, contrastando con el contrato de DON.
+- **Corrección:** se pidió reescribir esa rama del diagrama según el contrato: el lote queda en `Borrador` con sus motivos, respuesta 201 y sin `LotePublicado`.
+- **Evidencia:** PR #15 (`feature/cum-e2-cierre`), revisión de Kelly.
+- **Lección / límite de la IA:** al dibujar el lado de otro contexto, la IA completó el comportamiento con lo habitual ("inválido, entonces rechazo") en lugar de leer su contrato. En los diagramas que cruzan contextos, cada mensaje del otro contexto debe citar su contrato o su escenario.
 
 ### RH-DON-01 — Rama creada con seguimiento a la rama de otro integrante
 
@@ -154,6 +179,44 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Evidencia:** `skills/hexagonal-guard/evidence/defectos-sembrados.md` (ronda 2) y `defectos-sembrados-ronda2.patch`.
 - **Lección / límite de la IA:** una herramienta de verificación generada por IA hereda los puntos ciegos de su propio diseño; 0 violaciones no prueba ausencia de problemas si los casos no cubiertos no se avisan. Los límites se convierten en avisos visibles, no en notas al pie.
 
+### RH-DON-03 — Clave de idempotencia de `comprometer` más estricta que el contrato vigente
+
+- **Fecha / autor:** 2026-12-06 · Kelly
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** el plan técnico de DON con `/speckit-plan`, que debía reutilizar el contrato `GestionInventario`, `contratos-frontera.md` y el `InventarioFake` (PL-DON-19).
+- **Qué generó mal:** en `research.md` R2 y `data-model.md` definió `clave_idempotencia` con UNIQUE global en `don.asignacion` y rechazaba la misma clave con otra reserva. El contrato vigente dice «misma clave y misma reserva» (contratos-frontera §2), y el *fake* compara `(clave, reserva)`. Como RES pasa la clave del cliente sin acotar por organización (`reservations_logistics/application/service.py:142`), dos receptoras con la misma clave habrían chocado en DON. En lugar de ajustarse al contrato, la IA propuso que RES cambiara su código.
+- **Categoría:** `contrato`
+- **Cómo se detectó:** revisión de Kelly del plan antes de `/speckit-tasks`, al contrastar la propuesta de la IA con `service.py` y `contratos-frontera.md`.
+- **Corrección:** se pidió a la IA cambiar la restricción a `UNIQUE (reserva_id, clave_idempotencia)` (misma reserva con otro lote u otra cantidad: `clave_idempotencia_reutilizada`; otra reserva: asignación distinta) y llevarlo a I-LOT-7, RF-DON-02 y el nuevo ESC-DON-54 con la Skill `spec-writer`.
+- **Evidencia:** commit `0c3fd92` (plan con la restricción global) y el commit de PL-DON-20 (corrección).
+- **Lección / límite de la IA:** la IA leyó el contrato y aun así eligió una regla más estricta por coherencia con el texto de I-LOT-7, sin notar que el texto mismo iba más allá del contrato acordado. Ante una diferencia entre una invariante y un contrato vigente entre contextos, debe señalarla como conflicto para que decida el dueño, no resolverla trasladando el costo a otro contexto.
+
+### RH-DON-04 — Evento `LotePublicado` que el *outbox* de PostgreSQL no podía guardar
+
+- **Fecha / autor:** 2026-12-06 · Kelly
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** la publicación de donaciones (US2, T026–T033) con `/speckit-implement`, registrando `LotePublicado` con los campos de `contracts/eventos.md` en la misma unidad de trabajo (PL-DON-23).
+- **Qué generó mal:** en `application/publicacion.py` el evento llevaba `"fechaLimite": lote.fecha_limite`, un `date`. El *outbox* SQL serializa la carga con `json.dumps(evento.a_dict())`, que no admite `date`, así que en PostgreSQL toda publicación válida fallaba. Las pruebas en memoria pasaban porque la `UnidadDeTrabajoEnMemoria` guarda el objeto sin serializarlo.
+- **Categoría:** `integracion`
+- **Cómo se detectó:** una prueba de integración nueva (`test_publicacion_reintento_y_mis_lotes_en_postgres`), escrita para correr la publicación contra PostgreSQL, falló con `TypeError: Object of type date is not JSON serializable`.
+- **Corrección:** se pidió enviar la fecha en texto ISO (`lote.fecha_limite.isoformat()`) con un comentario del motivo. La misma regla se aplicó después a `AlertaVencimientoEmitida` (US5).
+- **Evidencia:** commit `32502f4` y `tests/donations_inventory/test_integracion_postgres.py`.
+- **Lección / límite de la IA:** la IA da por bueno un caso de uso cuando pasan las pruebas con dobles en memoria, que no reproducen la serialización real. Cada camino que escribe en la base necesita al menos una prueba contra PostgreSQL; los *fakes* no demuestran la integración (contratos-frontera §5).
+
+### RH-DON-05 — Pruebas que esperaban un solo motivo de rechazo o dependían de datos ajenos
+
+- **Fecha / autor:** 2026-12-06 · Kelly
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** las pruebas de US1 y US2 antes del código (TDD), con los escenarios ESC-DON de `scenarios.feature` (PL-DON-23).
+- **Qué generó mal:**
+  - Cuatro pruebas de publicación esperaban exactamente un motivo (`motivos == ("fecha_limite_vencida",)`). La regla de research R3 dice que el dominio informa todos los motivos, y un lote con la fecha límite pasada también tiene el plazo posterior a ella.
+  - Un `pytest.raises(..., match="lote_no_elegible")` comparaba con el mensaje y no con el `codigo` estable del error (AGENTS.md §8).
+  - Una prueba de integración buscaba su lote entre los primeros 50 de un donante fijo, compartido con las corridas anteriores en la misma base; con suficientes datos acumulados habría fallado sin cambiar el código.
+- **Categoría:** `regla-rota` (las pruebas contradecían R3 y la convención de errores)
+- **Cómo se detectó:** al correr las pruebas: las tres primeras fallaron contra un código correcto, y la de integración se revisó al ver que dependía del orden de datos ajenos.
+- **Corrección:** se pidió comprobar la pertenencia (`"fecha_limite_vencida" in motivos`), comparar `error.value.codigo` y usar un donante único por prueba (`uuid`). Para las consultas en SQL de US3 se usó además una transacción revertida, para no depender de los datos de otras pruebas.
+- **Evidencia:** `tests/donations_inventory/test_publicacion.py`, `test_inventario.py` y `test_integracion_postgres.py` (commits `902a733` y `32502f4`).
+- **Lección / límite de la IA:** al escribir la prueba antes del código, la IA fija una expectativa más simple que la regla que ella misma documentó. Una prueba que falla no siempre señala un error del código: hay que contrastarla con la spec antes de «arreglar» la implementación para que pase.
 ### RH-IAM-01 — Administrador miembro podía aceptar evidencia propia
 
 - **Fecha / autor del aporte:** 2026-12-06 · Yeiner.

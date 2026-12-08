@@ -13,16 +13,14 @@ from rescate.identity_access.domain.organizaciones import (
 )
 from rescate.main import create_app
 from rescate.shared.dependencias import construir
-from rescate.shared.fakes import InventarioFake
 
 
 @pytest.fixture
-def integrada(cfg):
+def integrada(cfg, publicar_lote):
     cfg.autenticacion = "iam"
     deps = construir(cfg)
     ahora = [datetime(2026, 12, 7, 16, tzinfo=UTC)]
     deps.reloj = lambda: ahora[0]
-    deps.inventario = InventarioFake(deps.reloj)
     with TestClient(create_app(cfg, deps)) as cliente:
         identidad = deps.extras["iam_identidad"]
         orgs = deps.extras["iam_organizaciones"].repositorio
@@ -43,11 +41,11 @@ def integrada(cfg):
             organizaciones[perfil.value] = org
         token, _ = identidad.iniciar(usuario.correo, "sintetica")
         token_admin, _ = identidad.iniciar(admin.correo, "sintetica")
-        # Inventario fake explícito: la implementación DON no está integrada aún.
-        deps.inventario.agregar_lote(
-            "lote-iam", 40, unidad="pan", donante_id=organizaciones["DONANTE"].id
+        # Lote publicado por la API de DON con el donante verificado (T024 de DON).
+        lote_id, _ = publicar_lote(
+            cliente, "40", ahora=ahora[0], cabeceras=cabeceras(token, organizaciones["DONANTE"])
         )
-        yield cliente, deps, identidad, orgs, organizaciones, token, token_admin, ahora
+        yield cliente, deps, identidad, orgs, organizaciones, token, token_admin, ahora, lote_id
 
 
 def cabeceras(token, org=None):
@@ -57,14 +55,15 @@ def cabeceras(token, org=None):
     return resultado
 
 
-def reservar(cliente, headers):
-    return cliente.post("/reservas", json={"loteId": "lote-iam", "cantidad": "2"}, headers=headers)
+def reservar(cliente, lote_id, headers):
+    return cliente.post("/reservas", json={"loteId": lote_id, "cantidad": "2"}, headers=headers)
 
 
 def test_rf_iam_02_03_no_confia_en_cabeceras_fake(integrada):
-    cliente, _, _, _, orgs, _, _, _ = integrada
+    cliente, _, _, _, orgs, _, _, _, lote_id = integrada
     respuesta = reservar(
         cliente,
+        lote_id,
         {
             "X-Actor-Usuario": "falso",
             "X-Actor-Organizacion": orgs["RECEPTORA"].id,
@@ -74,10 +73,10 @@ def test_rf_iam_02_03_no_confia_en_cabeceras_fake(integrada):
     assert respuesta.status_code == 401
 
 
-def test_rf_iam_03_reserva_con_iam_real_y_suspension(integrada):
-    cliente, deps, _, _, orgs, token, _, _ = integrada
+def test_rf_iam_03_reserva_con_iam_real_y_suspension(integrada, lote_del_donante):
+    cliente, deps, _, _, orgs, token, _, _, lote_id = integrada
     headers = cabeceras(token, orgs["RECEPTORA"])
-    creada = reservar(cliente, headers)
+    creada = reservar(cliente, lote_id, headers)
     assert creada.status_code == 201
     assert creada.json()["cantidadReservada"] == "2"
     servicio = deps.extras["iam_organizaciones"]
@@ -87,35 +86,37 @@ def test_rf_iam_03_reserva_con_iam_real_y_suspension(integrada):
         if u.administrador_global
     )
     servicio.suspender(admin.id, orgs["RECEPTORA"].id, 1, "Revisión")
-    negada = reservar(cliente, cabeceras(token, orgs["RECEPTORA"]))
+    negada = reservar(cliente, lote_id, cabeceras(token, orgs["RECEPTORA"]))
     assert negada.status_code == 403
     assert negada.json()["codigo"] == "organizacion_no_verificada"
-    assert len(deps.inventario.asignaciones) == 1
+    # Solo la primera reserva comprometió inventario (2 de 40).
+    lote = lote_del_donante(cliente, lote_id, cabeceras=cabeceras(token, orgs["DONANTE"]))
+    assert (lote["comprometida"], lote["disponible"]) == ("2", "38")
 
 
 def test_rf_iam_03_seleccion_sin_membresia_y_perfil_falso(integrada):
-    cliente, _, _, repo, orgs, token, _, _ = integrada
+    cliente, _, _, repo, orgs, token, _, _, lote_id = integrada
     donante = orgs["DONANTE"]
     perfil_falso = cabeceras(token, donante) | {"X-Actor-Perfil": "RECEPTORA"}
-    assert reservar(cliente, perfil_falso).status_code == 403
+    assert reservar(cliente, lote_id, perfil_falso).status_code == 403
     receptora = orgs["RECEPTORA"]
     repo.organizaciones[receptora.id] = replace(receptora, membresias=())
-    assert reservar(cliente, cabeceras(token, receptora)).status_code == 403
-    assert reservar(cliente, cabeceras(token)).status_code == 422
+    assert reservar(cliente, lote_id, cabeceras(token, receptora)).status_code == 403
+    assert reservar(cliente, lote_id, cabeceras(token)).status_code == 422
 
 
 @pytest.mark.parametrize("revocada", [False, True])
 def test_rf_iam_02_sesion_vigente_obligatoria(integrada, revocada):
-    cliente, _, identidad, _, orgs, token, _, ahora = integrada
+    cliente, _, identidad, _, orgs, token, _, ahora, lote_id = integrada
     if revocada:
         identidad.cerrar(token)
     else:
         ahora[0] += timedelta(minutes=30)
-    assert reservar(cliente, cabeceras(token, orgs["RECEPTORA"])).status_code == 401
+    assert reservar(cliente, lote_id, cabeceras(token, orgs["RECEPTORA"])).status_code == 401
 
 
 def test_rf_iam_03_cum_usa_donante_y_admin_reales(integrada):
-    cliente, deps, _, _, orgs, token, token_admin, _ = integrada
+    cliente, deps, _, _, orgs, token, token_admin, _, lote_id = integrada
     respuesta = cliente.post(
         "/prevalidaciones",
         headers=cabeceras(token, orgs["DONANTE"]),
@@ -130,7 +131,7 @@ def test_rf_iam_03_cum_usa_donante_y_admin_reales(integrada):
         },
     )
     assert respuesta.status_code == 201
-    reserva = reservar(cliente, cabeceras(token, orgs["RECEPTORA"]))
+    reserva = reservar(cliente, lote_id, cabeceras(token, orgs["RECEPTORA"]))
     assert reserva.status_code == 201
     deps.publicador.publicar_pendientes()
     # El catálogo de auditoría incluye ReservaCreada, no el resultado consultivo de prevalidación.

@@ -1,11 +1,13 @@
 <!--
 Sync Impact Report
-- Versión: plantilla sin versión → 1.0.0 (adopción inicial)
-- Principios: I–VII nuevos (la plantilla traía 5 marcadores; se usan 7)
-- Secciones añadidas: Restricciones técnicas, Flujo de trabajo, Gobernanza
-- Secciones eliminadas: ninguna
-- Plantillas dependientes: no se modifican (las leen en ejecución)
-- TODO diferidos: TODO(PYTEST_BDD), TODO(ADR_004), TODO(ADR_007), TODO(ESTADO_ADR)
+- Versión: 1.0.0 → 1.1.0 (MINOR: acota un DEBE del principio I y agrega la obligación de declarar fuera de alcance)
+- Principio I: "cada RF `MVP` tiene al menos una prueba" se precisa como "cada RF `MVP` incluido
+  en la entrega"; los RF `MVP` que el plan deja para otra entrega se declaran fuera de alcance en
+  la spec. Origen: `/speckit-analyze` de 004 (CUM: RF-CUM-03 y RF-CUM-06 van a E3).
+- Principios añadidos o eliminados: ninguno
+- Plantillas dependientes: no se modifican
+- TODO resueltos: TODO(ADR_004) y TODO(ADR_007), con ADR-004 y ADR-007 ya en el repositorio
+- TODO diferidos: TODO(PYTEST_BDD), TODO(ESTADO_ADR)
 -->
 # Constitución de RescateAlimentos Colombia
 
@@ -21,8 +23,9 @@ Adopta decisiones ya justificadas; el detalle vive en las fuentes enlazadas, no 
 - `spec.md` DEBE referenciar los IDs de E1 (`RF-`, `NFR-`, `RN-`, `ESC-`) de
   `docs/specs/<contexto>/` en lugar de copiarlos; si el código obliga a cambiar una regla, la
   spec de E1 se actualiza en el mismo cambio.
-- Las pruebas BDD DEBEN conservar la etiqueta `@RF-…` del escenario; cada RF `MVP` tiene al
-  menos una prueba.
+- Las pruebas BDD DEBEN conservar la etiqueta `@RF-…` del escenario; cada RF `MVP` incluido en
+  la entrega tiene al menos una prueba. Un RF `MVP` que el plan deja para otra entrega se declara
+  fuera de alcance en la `spec.md` de esa entrega.
 - Lo generado antes de tener spec (Fase 0, primera versión de RES) DEBE marcarse como
   especificación posterior al código.
 
@@ -72,8 +75,8 @@ Fuente: [ADR-003](../../docs/architecture/adr/ADR-003.md);
   manual autorizado.
 - `domain/` y `application/` no importan el SDK de IA.
 
-Fuente: RN-09 y RN-12 (`docs/plan/propuesta.md` §6–7); ADR-001 §3. TODO(ADR_004): la ADR de IA
-aún no está en el repositorio; enlazarla al publicarse.
+Fuente: RN-09 y RN-12 (`docs/plan/propuesta.md` §6–7); ADR-001 §3;
+[ADR-004](../../docs/architecture/adr/ADR-004.md).
 
 ### VI. Calidad y operación verificables
 - Pruebas con pytest; las de PostgreSQL llevan `@pytest.mark.integracion`. Antes de cada PR:
@@ -83,8 +86,8 @@ aún no está en el repositorio; enlazarla al publicarse.
 - Dominio y aplicación lanzan subclases de `shared.errores` con `codigo` estable en snake_case;
   la traducción a HTTP ocurre solo en el adaptador.
 - Logs JSON con `requestId` por petición (`logging.getLogger(__name__)`, datos en `extra`); nunca
-  se registran contraseñas, tokens ni códigos de recogida. TODO(ADR_007): ADR de observabilidad
-  pendiente.
+  se registran contraseñas, tokens ni códigos de recogida
+  ([ADR-007](../../docs/architecture/adr/ADR-007.md)).
 - Ante caída de PostgreSQL: 503 rápido, idempotencia por clave y reintentos del outbox con el
   mismo `idEvento` ([ADR-005](../../docs/architecture/adr/ADR-005.md)).
 - Cantidades y dinero en `Decimal`, también en JSON.
@@ -129,6 +132,6 @@ Fuente: `AGENTS.md` §2 y §6.
 - Se enmienda por PR revisada por el equipo, con versión semántica: MAJOR si elimina o redefine un
   principio, MINOR si agrega uno o amplía guías, PATCH si aclara redacción.
 - Las ADR no se reescriben: una decisión cambia con una ADR nueva que reemplaza a la anterior.
-- TODO(ESTADO_ADR): ADR-001, 002, 003 y 005 están en estado Propuesto; actualizar al ratificarse.
+- TODO(ESTADO_ADR): ADR-001, 002, 003, 004, 005 y 007 están en estado Propuesto; actualizar al ratificarse.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-06
+**Version**: 1.1.0 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-07
