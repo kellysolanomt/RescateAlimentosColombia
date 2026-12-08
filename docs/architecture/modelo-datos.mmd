@@ -1,0 +1,136 @@
+%% Modelo de datos consolidado de los cuatro esquemas (K2-02), generado el 7-dic desde las
+%% migraciones de src/rescate/*/adapters/persistence/migraciones/ y shared/migraciones_sql/.
+%% Línea continua: llave foránea real dentro de un esquema.
+%% Línea punteada: referencia lógica entre esquemas, guardada como texto sin FK (ADR-002).
+%% Solo se muestran las columnas que identifican o relacionan; el detalle de DON y RES está en
+%% modelo-datos-don.mmd y modelo-datos-res.mmd.
+erDiagram
+    IAM_USUARIOS {
+        uuid id PK
+        text correo_normalizado UK
+        text estado "Activo o Deshabilitado"
+        boolean administrador_global
+    }
+    IAM_SESIONES {
+        uuid id PK
+        uuid usuario_id FK
+        timestamptz expira_en "creada_en + 30 min"
+        timestamptz revocada_en
+    }
+    IAM_ORGANIZACIONES {
+        uuid id PK
+        text perfil "DONANTE o RECEPTORA"
+        text estado "Pendiente, Verificada, Rechazada o Suspendida"
+        integer version
+    }
+    IAM_MEMBRESIAS {
+        uuid usuario_id PK, FK
+        uuid organizacion_id PK, FK
+        text rol
+        boolean activa
+    }
+    IAM_EVIDENCIAS {
+        uuid id PK
+        uuid organizacion_id FK
+        text criterio
+        text resultado
+    }
+    IAM_DECISIONES {
+        uuid id PK
+        uuid organizacion_id FK
+        uuid administrador_id FK
+        text tipo_evento
+    }
+    IAM_ALTAS_REPRESENTANTES {
+        uuid id PK
+        uuid organizacion_id FK
+        uuid usuario_id FK
+        uuid administrador_id FK
+    }
+
+    DON_DONACION {
+        text id PK
+        text donante_id "organización de IAM"
+        text municipio "Funza, Mosquera o Madrid"
+        text_array lotes "al menos 1"
+    }
+    DON_LOTE {
+        text id PK
+        text donacion_id FK
+        text donante_id "organización de IAM"
+        text estado "Borrador, Publicado o Agotado"
+        numeric disponible "generada: total - comprometida - consumida - no_aprovechada - faltante"
+        timestamptz limite_utc
+    }
+    DON_ASIGNACION {
+        text id PK
+        text lote_id FK
+        text reserva_id "reserva de RES"
+        text clave_idempotencia "UNIQUE con reserva_id"
+        text estado "Comprometida, Liberada o Consumida"
+    }
+    DON_AVISO {
+        text id PK
+        text lote_id FK
+        text tipo "UNIQUE con lote_id"
+    }
+    DON_SOLICITUD_PUBLICACION {
+        text organizacion_id PK
+        text clave PK
+        text donacion_id FK
+        text huella
+    }
+
+    RES_RESERVA {
+        text id PK
+        text estado
+        timestamptz vence_en
+        jsonb datos "la reserva serializada: lote, receptora, asignación, cantidades y hash del código"
+    }
+    RES_REINTENTO {
+        text alcance PK
+        text solicitud
+        jsonb resultado
+    }
+
+    CUM_REGISTRO_AUDITORIA {
+        bigserial secuencia PK
+        text id_evento UK
+        text_array referencias "loteId, reservaId, organizacionId..."
+        text_array participantes
+        text huella_anterior
+        text huella
+    }
+    CUM_PREVALIDACION {
+        text id PK
+        text lote_id "lote de DON, opcional"
+        text organizacion_id "organización de IAM"
+        jsonb datos
+    }
+
+    SHARED_OUTBOX {
+        uuid id_evento PK
+        text tipo
+        text contexto
+        jsonb carga
+        timestamptz publicado_en "nulo si está pendiente"
+    }
+
+    IAM_USUARIOS ||--o{ IAM_SESIONES : inicia
+    IAM_USUARIOS ||--o{ IAM_MEMBRESIAS : representa
+    IAM_ORGANIZACIONES ||--o{ IAM_MEMBRESIAS : tiene
+    IAM_ORGANIZACIONES ||--o{ IAM_EVIDENCIAS : presenta
+    IAM_ORGANIZACIONES ||--o{ IAM_DECISIONES : recibe
+    IAM_ORGANIZACIONES ||--o{ IAM_ALTAS_REPRESENTANTES : registra
+
+    DON_DONACION ||--|{ DON_LOTE : agrupa
+    DON_LOTE ||--o{ DON_ASIGNACION : compromete
+    DON_LOTE ||--o{ DON_AVISO : genera
+    DON_DONACION ||--o| DON_SOLICITUD_PUBLICACION : registra
+
+    IAM_ORGANIZACIONES |o..o{ DON_DONACION : "donante_id"
+    RES_RESERVA |o..o| DON_ASIGNACION : "reserva_id"
+    DON_LOTE |o..o{ RES_RESERVA : "lote en datos"
+    IAM_ORGANIZACIONES |o..o{ RES_RESERVA : "receptora en datos"
+    DON_LOTE |o..o{ CUM_PREVALIDACION : "lote_id"
+    SHARED_OUTBOX |o..o{ CUM_REGISTRO_AUDITORIA : "id_evento"

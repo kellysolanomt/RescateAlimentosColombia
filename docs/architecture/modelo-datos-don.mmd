@@ -1,19 +1,22 @@
+%% Esquema don según adapters/persistence/migraciones/001_don.sql. Los identificadores son UUID
+%% guardados como text. Vista de los cuatro esquemas: modelo-datos.mmd.
 erDiagram
     DONACION ||--|{ LOTE : agrupa
     LOTE ||--o{ ASIGNACION : compromete
     LOTE ||--o{ AVISO : genera
     DONACION ||--o| SOLICITUD_PUBLICACION : registra
     DONACION {
-        uuid id PK
+        string id PK
         string donante_id
         string direccion
         string municipio
+        string_array lotes "en el orden enviado; al menos 1"
         datetime creada_en
         datetime publicada_en
     }
     LOTE {
-        uuid id PK
-        uuid donacion_id FK
+        string id PK
+        string donacion_id FK
         string donante_id
         string municipio
         string alimento
@@ -43,8 +46,8 @@ erDiagram
         datetime publicado_en
     }
     ASIGNACION {
-        uuid id PK
-        uuid lote_id FK
+        string id PK
+        string lote_id FK
         string reserva_id "UK con clave_idempotencia"
         string clave_idempotencia "UK con reserva_id"
         decimal cantidad
@@ -56,8 +59,8 @@ erDiagram
         datetime cerrada_en
     }
     AVISO {
-        uuid id PK
-        uuid lote_id "UK con tipo"
+        string id PK
+        string lote_id FK "UK con tipo"
         string donante_id
         string tipo "UK con lote_id"
         date fecha_limite
@@ -69,6 +72,6 @@ erDiagram
         string organizacion_id PK
         string clave PK
         string huella
-        uuid donacion_id FK
+        string donacion_id FK
         datetime creada_en
     }
