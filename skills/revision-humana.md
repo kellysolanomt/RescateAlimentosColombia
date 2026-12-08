@@ -94,6 +94,42 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió cambiar el valor por defecto a `gemini-3.8-flash`, que la documentación lista como estable, con entrada de imagen y salida estructurada, y sin fecha de retiro anunciada.
 - **Evidencia:** PR #12 (`feature/compliance-traceability-e2`).
 - **Lección / límite de la IA:** los nombres de modelos y de versiones de API salen del entrenamiento de la IA y caducan. Hay que verificarlos en la documentación vigente; las pruebas con un cliente simulado no lo detectan. El diseño limitó el daño: un modelo retirado degrada a `Reglas` y no bloquea (RN-09).
+
+### RH-SHA-03 — Los consumidores de eventos registraban sus logs sin el requestId
+
+- **Fecha / autor:** 2026-12-06 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** en la Fase 0, logs JSON con el `requestId` de cada petición, propagado a los eventos (ADR-007), y el publicador del *outbox*.
+- **Qué generó mal:** el evento guardaba el `requestId` en el *outbox*, pero `_entregar` (`shared/outbox.py`) despachaba el evento sin restaurarlo. Los consumidores corren en el hilo del publicador, así que sus logs (por ejemplo, `evento_auditado` de CUM) salían con `requestId: null` y no se podían unir a la petición que originó el evento.
+- **Categoría:** `regla-rota` (ADR-007)
+- **Cómo se detectó:** al redactar ADR-007 se siguió el recorrido del `requestId` por el código, tramo por tramo. Ninguna prueba lo cubría.
+- **Corrección:** se pidió escribir primero una prueba que leyera el `requestId` dentro del consumidor (falló con `[None]`), y después restaurarlo durante la entrega con un *token* que se restablece en `finally`, para que no se filtre al siguiente evento.
+- **Evidencia:** PR #13 (`docs/adr-004-007`), prueba `test_el_consumidor_ve_el_request_id_de_la_peticion_que_origino_el_evento`.
+- **Lección / límite de la IA:** la IA implementó cada pieza por separado (contexto, evento, *outbox*) y no comprobó el recorrido completo entre hilos. Escribir la decisión (la ADR) obligó a revisar ese recorrido.
+
+### RH-CUM-03 — ADR-004 inventó el renombre de un puerto que ya existía
+
+- **Fecha / autor:** 2026-12-06 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** redactar ADR-004 (modelo de IA) en formato MADR a partir del plan y de la implementación de CUM.
+- **Qué generó mal:** vio que el plan ponía a Gemini "detrás de `PrevalidadorDonacion`" y que el código usa `ExtractorEtiquetas`, y lo explicó como un renombre. No hubo renombre: el dominio de CUM define desde E1 dos puertos, `PrevalidadorDonaciones` (entrada, lo usa DON) y `ExtractorEtiquetas` (salida, hacia Gemini). Lo impreciso era la fila del plan.
+- **Categoría:** `perdida-contexto`
+- **Cómo se detectó:** revisión cruzada de Kelly en el PR #13, contrastando con `docs/specs/compliance-traceability/domain.md` §6 y el puerto `Prevalidador` del dominio de DON.
+- **Corrección:** se pidió describir los dos puertos en ADR-004 §3, corregir la fila del plan en el mismo PR y dejar como `[PENDIENTE]` en `contratos-frontera.md` §6 el contrato del puerto de entrada, que no existe en `shared/contratos/`.
+- **Evidencia:** PR #13, revisión de Kelly.
+- **Lección / límite de la IA:** ante dos fuentes que no coinciden (plan y código), la IA inventó una historia que las reconciliara en lugar de buscar la fuente de verdad (el dominio de E1). Hay que pedirle que cite dónde está definido cada nombre.
+### RH-CUM-04 — ADR-004 daba NFR-CUM-01 por cumplido sin haberlo medido
+
+- **Fecha / autor:** 2026-12-07 · David
+- **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
+- **Qué se pidió:** las consecuencias de ADR-004 (modelo de IA), con la evidencia de la implementación de CUM.
+- **Qué generó mal:** afirmó que "NFR-CUM-01 se cumple por construcción" porque el extractor corta a los 20 s y "las reglas no hacen E/S". Pasó por alto que el caso de uso también autoriza, persiste y escribe en el *outbox* contra PostgreSQL, fuera de ese límite. Además, una prueba con cliente simulado no mide latencia extremo a extremo, percentiles ni disponibilidad, y la misma ADR reconocía que la latencia en modo `IA` no se había medido.
+- **Categoría:** `otro` (evidencia sobrestimada)
+- **Cómo se detectó:** revisión cruzada de Yeiner en el PR #13.
+- **Corrección:** se pidió reemplazar la afirmación por el alcance comprobado (límite del extractor, respaldo de reglas y cortocircuito, probados con dobles) y dejar el tiempo de 21 s extremo a extremo, P95/P99 y la disponibilidad como objetivos pendientes de medición, sin cambiar los NFR ni el código.
+- **Evidencia:** PR #13, revisión de Yeiner.
+- **Lección / límite de la IA:** la IA tiende a convertir "hay un mecanismo que lo limita" en "el requisito se cumple". Un NFR solo se da por cumplido con una medición y su entorno; hasta entonces, la ADR debe decir qué está probado y qué no.
+
 ### RH-DON-01 — Rama creada con seguimiento a la rama de otro integrante
 
 - **Fecha / autor:** 2026-12-06 · Kelly
@@ -156,3 +192,51 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió comprobar la pertenencia (`"fecha_limite_vencida" in motivos`), comparar `error.value.codigo` y usar un donante único por prueba (`uuid`). Para las consultas en SQL de US3 se usó además una transacción revertida, para no depender de los datos de otras pruebas.
 - **Evidencia:** `tests/donations_inventory/test_publicacion.py`, `test_inventario.py` y `test_integracion_postgres.py` (commits `902a733` y `32502f4`).
 - **Lección / límite de la IA:** al escribir la prueba antes del código, la IA fija una expectativa más simple que la regla que ella misma documentó. Una prueba que falla no siempre señala un error del código: hay que contrastarla con la spec antes de «arreglar» la implementación para que pase.
+### RH-IAM-01 — Administrador miembro podía aceptar evidencia propia
+
+- **Fecha / autor del aporte:** 2026-12-06 · Yeiner.
+- **Herramienta/modelo:** Codex, GPT-6 (variante no expuesta).
+- **Estado humano:** pendiente de validación del integrante/revisor; detección automática en esta sesión, sin afirmar inspección humana independiente.
+- **Qué se pidió:** expedientes con revisión ajena según RF-IAM-04/I-IAM-10 y P-DON-01.
+- **Qué generó mal:** se impedía aprobar la organización propia pero no aceptar sus evidencias previamente.
+- **Categoría:** regla-negocio-rota.
+- **Detección:** test_admin_miembro_no_revisa_su_propia_evidencia falló con Failed: DID NOT RAISE NoAutorizado.
+- **Refinamiento:** comprobar conflicto de interés también al consignar un resultado documental distinto de Pendiente; fijar revisor desde sesión, nunca desde el cliente.
+- **Evidencia:** tests/identity_access/test_expedientes.py, ServicioOrganizaciones.agregar_evidencia y PL-IAM-12; suite final 110 pruebas con PostgreSQL.
+- **Lección:** revisar la transición final no cubre los pasos que la alimentan; separar prueba automática de aprobación humana pendiente.
+
+
+
+### RH-IAM-03 — Estado sintético no admitido por la base
+
+- **Fecha / autor / herramienta:** 2026-12-07 · Yeiner · Codex/GPT-6 (variante no expuesta).
+- **Estado humano:** revisión pendiente; detectado por pruebas automáticas, sin afirmar inspección humana.
+- **Qué se pidió:** probar inicialización rechazada para cuentas deshabilitadas.
+- **Qué falló:** la fixture actualizaba estado a Inactivo; migración 001 solo admite Activo/Deshabilitado. Dos pruebas fallaron por usuarios_estado_check antes de probar el caso de uso.
+- **Corrección:** consultar migración y cambiar el dato sintético a Deshabilitado. No modificar migración aplicada ni ampliar el enum.
+- **Evidencia:** PL-IAM-14 y test_integracion_bootstrap.py; tras corregir, 140 pruebas pasan. Incremento posterior de representantes: 151 pasan.
+- **Lección:** verificar el vocabulario de persistencia antes de generar fixtures; un error de preparación no acredita una denegación del servicio.
+
+### RH-IAM-02 — Fixture ocultaba formato de rol incompatible con SQL
+
+- **Fecha / autor:** 2026-12-07 · Yeiner.
+- **Herramienta/modelo:** Codex, GPT-6 (variante no expuesta).
+- **Estado humano:** pendiente de revisión; detectado automáticamente, sin atribuirlo a inspección humana.
+- **Qué se pidió:** autorización vigente RF-IAM-03/05 compatible con repositorios existentes.
+- **Qué falló:** servicio y fixture compartían Donante/Receptora; SQL guarda DONANTE/RECEPTORA. Los 19 casos en memoria pasaron, pero el caso SQL denegó una reserva válida.
+- **Categoría:** contrato-incompatible / prueba-enganosa.
+- **Detección:** test_rf_iam_03_05_esc_iam_13_20_autorizacion_sql_vigente esperaba PERMITIDO y obtuvo DENEGADO/PERFIL_INCOMPATIBLE.
+- **Corrección:** comparar el valor canónico del contrato y alinear fixture, manteniendo la prueba SQL de autorización seguida de suspensión confirmada.
+- **Evidencia:** PL-IAM-13, application/autorizacion.py y tests/identity_access/test_integracion_expedientes.py; 130 pruebas con PostgreSQL.
+- **Lección:** pruebas y productor generados juntos pueden compartir el mismo error; contrastar con el formato persistido real.
+
+### RH-IAM-04 — Firma inventada y expectativa errónea del expediente
+
+- **Fecha / autor / herramienta:** 2026-12-07 · Yeiner · Codex/GPT-6 (variante no expuesta).
+- **Estado humano:** revisión pendiente; detección automática en pruebas, no revisión independiente.
+- **Qué se pidió:** comprobar consumidores RES/CUM con sesión y autorización reales.
+- **Errores:** fixture llamaba InventarioFake.agregar_lote(donante=...), firma inexistente (donante_id); luego esperaba un expediente auditado de prevalidación, evento fuera del catálogo CUM.
+- **Detección:** TypeError de preparación; después HTTP 404 donde la prueba esperaba 200. PL-IAM-18 conserva la secuencia.
+- **Corrección:** usar firma/reloj reales y comprobar expediente de ReservaCreada, emitiendo desde RES y publicando outbox. No añadir eventos ni cambiar código del otro contexto para satisfacer la prueba.
+- **Evidencia:** test_actor_integrado.py; suite final 223 pruebas PostgreSQL. No confundir el 503 esperado antes de implementar Actor con un defecto generado.
+- **Lección:** verificar los contratos reales de fixtures y del evento consumido antes de afirmar integración.

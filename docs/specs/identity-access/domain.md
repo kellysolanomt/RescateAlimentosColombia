@@ -151,6 +151,8 @@ No incluir contraseñas, tokens ni documentos completos. Estado y hecho auditabl
 
 ## 8. Decisiones pendientes y siguientes artefactos
 
+Propuesta IAM E2 (2026-12-07, Yeiner; revisión de Kelly pendiente): un marcador durable de inicialización administrativa permite habilitar por comando local una sola cuenta Activa previamente registrada. No se reinicia al deshabilitar al administrador ni concede membresía. Concurrencia y fallo revierten o serializan la operación; no hay endpoint de promoción. RF-IAM-01 y ESC-IAM-38/39. La asignación controlada de representantes se implementa en un incremento distinto; los pendientes de suspensión con RES permanecen abiertos.
+
 1. P-DON-01: mínimo MVP incorporado tras propuesta de Kelly; faltan documentos aceptados/tipos de identificación, no la exigencia de verificar identidad y representación.
 2. Documentos admitidos, autoridad y vigencia para receptoras, con David; no completar con supuestos legales.
 3. Suspensión con reservas, recogidas o recepciones en curso: IAM bloquea nuevas publicaciones/reservas, no ordena cancelaciones ni impide cierres unilateralmente.
@@ -159,6 +161,8 @@ No incluir contraseñas, tokens ni documentos completos. Estado y hecho auditabl
 6. Requisitos cuantitativos, BDD y RTM redactados para revisión. Fuentes de [dominio](./domain.mmd) y [proceso](./process.mmd) renderizadas en Mermaid Live; [validación de cierre](./validacion-e1.md). Este modelo todavía no tiene cobertura ejecutada de aplicación. La aplicación de domain-modeler al caso común conserva I-IAM-04 y amplía su cobertura negativa mediante ESC-IAM-31/32; ver [evidencia](../../../.opencode/skills/domain-modeler/evidence/caso-1.md).
 
 ## 9. Referencias y alcance de la revisión
+
+Actualización E2 de representación (2026-12-07): propuesta implementada de alta inicial por administrador ajeno con dos evidencias aceptadas (identidad y representación del usuario concreto), motivo y versión. La membresía usa DONANTE/RECEPTORA, derivado del perfil de organización. Persiste actor, representado, referencias e instante junto con membresía/versión; no cambia estado ni emite evento nuevo hacia CUM. Gestión ampliada, bajas y reactivación siguen Posterior. La revisión documental de nuevas evidencias solo admite Pendiente/Rechazada en el flujo actual: para altas iniciales adjuntar y revisar evidencias antes de verificar la organización. No prometer onboarding de nuevos representantes en una organización Verificada sin evidencias ya revisadas. ESC-IAM-40/41 y administracion-inicial.md detallan la propuesta; revisión de Kelly pendiente.
 
 - [Propuesta y RN-01/RN-08](../../plan/propuesta.md), [ajustes](../../plan/ajustes-2026-11-29.md) y [plan E1](../../plan/plan-entrega-1.md).
 - [Base normativa del equipo](../../research/normativa.md): referencia interna, sin nueva verificación jurídica en esta iteración.

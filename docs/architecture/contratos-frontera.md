@@ -81,3 +81,7 @@ Dependencias disponibles en `deps`: `unidad_de_trabajo`, `autorizacion`, `obtene
 `shared/fakes.py` implementa cada contrato en memoria con sus reglas reales: errores, idempotencia, reversión con la unidad de trabajo y concurrencia. Están probados en `tests/shared/test_fakes_contratos.py`. Por defecto (`AUTENTICACION=fake`) la aplicación usa `AutorizacionFake` e `InventarioFake`; en el entorno `local` hay un lote de prueba `lote-demo-1` con 40 unidades de pan. En la Fase 2, IAM y DON los reemplazan desde su `proveer`.
 
 Pasar las pruebas contra los *fakes* no demuestra la integración. La prueba de punta a punta con PostgreSQL es la que cuenta.
+
+## 6. Prevalidación (DON → CUM)
+
+`[PENDIENTE: el puerto de entrada PrevalidadorDonaciones de CUM (Prevalidador en el dominio de DON, I-LOT-12) no tiene contrato en shared/contratos/. En E2 la prevalidación solo se expone por POST /prevalidaciones. Si DON la llama en proceso, se acuerda aquí la firma prevalidar(loteDeclarado) → Prevalidacion, con un fake que no bloquee la publicación (RN-09). Lo acuerdan Kelly y David.]`
