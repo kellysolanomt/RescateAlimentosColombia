@@ -14,8 +14,10 @@ description: "Lista de tareas de DON para la Entrega 2"
 RF del MVP tenga al menos una prueba que remita a su escenario. En cada historia se escriben
 **primero las pruebas** (deben fallar) y después la implementación.
 
-**Convención de las pruebas (research R6, mientras pytest-bdd no esté en `pyproject.toml`):**
-- cada prueba de un escenario se llama `test_esc_don_NN_<qué_prueba>`;
+**Convención de las pruebas (research R6):**
+- BDD ejecutable con pytest-bdd para el subconjunto de la fase 10 (ESC-DON-01, 48, 08, 13, 14 y 18)
+  en `tests/donations_inventory/bdd/`, sobre el texto de `scenarios.feature` sin cambios;
+- para todo el alcance (incluidos esos seis), cada prueba de un escenario se llama `test_esc_don_NN_<qué_prueba>`;
 - la primera línea de su docstring copia las etiquetas del escenario en
   `docs/specs/donations-inventory/scenarios.feature`, empezando por el ID:
   `"""ESC-DON-08 @RF-DON-02 @RN-02 @RN-08 — …"""`;
@@ -259,11 +261,11 @@ contar avisos y eventos.
 
 **Escenarios:** ESC-DON-01 y 48 (RF-DON-01), ESC-DON-08 y 13 (RF-DON-02), ESC-DON-14 (RF-DON-03) y ESC-DON-18 (RF-DON-04).
 
-- [ ] T073 Crear `tests/donations_inventory/bdd/__init__.py` y `tests/donations_inventory/bdd/conftest.py` con el mismo patrón que `tests/identity_access/bdd/conftest.py`: ruta a `docs/specs/donations-inventory/scenarios.feature`, registro de las etiquetas como marcas y `pytest_bdd_apply_tag` para conservar las etiquetas originales. El `__init__.py` evita choques de nombre con el `conftest.py` de IAM.
-- [ ] T074 Crear `tests/donations_inventory/bdd/test_don_bdd.py` con un `@scenario` por cada escenario de la fase y los pasos de sus «Antecedentes» (hora «2026-12-01 10:00» en Colombia, donante en Funza, receptora verificada, CAT-01 a CAT-06). Los pasos llaman a la aplicación de DON (`ServicioPublicacion` y `ServicioInventario` sobre los repositorios en memoria, como `tests/donations_inventory/conftest.py`), nunca a SQL ni a otros contextos. Usar `parsers.parse` cuando el texto lleve datos, para no duplicar pasos.
-- [ ] T075 Comprobar que cada prueba BDD falla si se rompe la regla que verifica: cambiar a mano, sin hacer commit, una condición del dominio (p. ej. el orden de validación de `comprometer` o el motivo `fecha_limite_vencida`), ver la prueba en rojo y revertir. Anotar el resultado en la bitácora.
-- [ ] T076 Actualizar research R6 en `specs/002-donations-inventory/research.md` y la convención de pruebas al inicio de este archivo: BDD ejecutable para el subconjunto de la fase 10 y docstrings con trazabilidad para el resto del alcance.
-- [ ] T077 Verificación de `AGENTS.md` §8 (ruff check, ruff format --check, `uv run pytest` con y sin `DATABASE_URL`, `hexagonal_guard.py` con 0 violaciones) y entrada en la bitácora de DON.
+- [X] T073 Crear `tests/donations_inventory/bdd/__init__.py` y `tests/donations_inventory/bdd/conftest.py` con el mismo patrón que `tests/identity_access/bdd/conftest.py`: ruta a `docs/specs/donations-inventory/scenarios.feature`, registro de las etiquetas como marcas y `pytest_bdd_apply_tag` para conservar las etiquetas originales. El `__init__.py` evita choques de nombre con el `conftest.py` de IAM.
+- [X] T074 Crear `tests/donations_inventory/bdd/test_don_bdd.py` con un `@scenario` por cada escenario de la fase y los pasos de sus «Antecedentes» (hora «2026-12-01 10:00» en Colombia, donante en Funza, receptora verificada, CAT-01 a CAT-06). Los pasos llaman a la aplicación de DON (`ServicioPublicacion` y `ServicioInventario` sobre los repositorios en memoria, como `tests/donations_inventory/conftest.py`), nunca a SQL ni a otros contextos. Usar `parsers.parse` cuando el texto lleve datos, para no duplicar pasos.
+- [X] T075 Comprobar que cada prueba BDD falla si se rompe la regla que verifica: cambiar a mano, sin hacer commit, una condición del dominio (p. ej. el orden de validación de `comprometer` o el motivo `fecha_limite_vencida`), ver la prueba en rojo y revertir. Anotar el resultado en la bitácora.
+- [X] T076 Actualizar research R6 en `specs/002-donations-inventory/research.md` y la convención de pruebas al inicio de este archivo: BDD ejecutable para el subconjunto de la fase 10 y docstrings con trazabilidad para el resto del alcance.
+- [X] T077 Verificación de `AGENTS.md` §8 (ruff check, ruff format --check, `uv run pytest` con y sin `DATABASE_URL`, `hexagonal_guard.py` con 0 violaciones) y entrada en la bitácora de DON.
 
 ---
 

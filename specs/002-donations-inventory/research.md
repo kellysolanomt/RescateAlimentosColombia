@@ -207,7 +207,7 @@ decide cómo se construyen.
 - **Si P3 no alcanza:** `registrar` no monta el *lifespan* y no existe `RevisionAlertas`. La alerta
   al publicar (historia 5) no depende de ella.
 
-## R6. Pruebas y trazabilidad sin pytest-bdd
+## R6. Pruebas y trazabilidad: docstrings y un subconjunto con pytest-bdd
 
 - **Decisión:**
   - Pruebas pytest normales. Cada prueba de un escenario se llama `test_esc_don_NN_<qué_prueba>` y
@@ -233,9 +233,20 @@ decide cómo se construyen.
       (ESC-DON-42).
   - **SC-005:** las pruebas de RES en `tests/reservations_logistics/` se ejecutan también con
     `deps.inventario` igual al `ServicioInventario` en memoria, sin cambiar el código de RES.
-- **Dependencia, no bloqueo:** cuando Yeiner publique la Skill `spec-to-tests` y pytest-bdd entre a
-  `pyproject.toml` (TODO(PYTEST_BDD) de la constitución), los escenarios se migran a
-  `scenarios(...)` conservando las etiquetas. La prueba de trazabilidad se puede retirar entonces.
+- **Actualización del 7-dic (fase 10 de tasks.md, opción B):** pytest-bdd entró a `pyproject.toml`
+  con la PR #16 de IAM. Desde entonces conviven dos formas:
+  - **BDD ejecutable** para un subconjunto representativo de RF-DON-01 a RF-DON-04: ESC-DON-01 y 48
+    (RF-DON-01), ESC-DON-08 y 13 (RF-DON-02), ESC-DON-14 (RF-DON-03) y ESC-DON-18 (RF-DON-04), en
+    `tests/donations_inventory/bdd/test_don_bdd.py`. Cada `@scenario` lee el texto de
+    `docs/specs/donations-inventory/scenarios.feature` tal como está (no se adapta a los pasos) y
+    el `conftest.py` de esa carpeta convierte sus etiquetas en marcas (`-m RF_DON_02`), con el
+    mismo patrón de `tests/identity_access/bdd/`. Los pasos usan la aplicación de DON en memoria
+    con la hora de los «Antecedentes»; nada de SQL ni de otros contextos.
+  - **Docstrings con trazabilidad** para todo el alcance de E2, incluidos esos seis escenarios. Las
+    pruebas con docstring y `test_trazabilidad.py` **no se borran**: siguen siendo las que exigen
+    cobertura completa (SC-008). `test_trazabilidad.py` solo mira los `test_*.py` de
+    `tests/donations_inventory/`, no la subcarpeta `bdd/`.
+  - Migrar el resto de escenarios a pytest-bdd queda como mejora posterior, no como requisito de E2.
 - **Alternativas:**
   - Marcadores `@pytest.mark.esc("ESC-DON-08")`: hay que registrarlos en `pyproject.toml`
     (compartido) o aceptar avisos.

@@ -156,7 +156,8 @@ tests/donations_inventory/
 ├── test_revision_alertas.py     # US6: ESC-DON-24..26, 40                            P3
 ├── test_api.py                  # HTTP de punta a punta con la app compartida
 ├── test_res_con_inventario_real.py  # SC-005
-├── test_trazabilidad.py         # SC-008 sin pytest-bdd (research R6)
+├── test_trazabilidad.py         # SC-008 con docstrings (research R6)
+├── bdd/test_don_bdd.py          # pytest-bdd: ESC-DON-01, 48, 08, 13, 14, 18 (fase 10)
 └── test_integracion_postgres.py # -m integracion: ESC-DON-09, CHECK I-LOT-5, ESC-DON-42
 ```
 

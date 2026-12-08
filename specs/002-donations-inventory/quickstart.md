@@ -25,7 +25,9 @@ python skills/hexagonal-guard/scripts/hexagonal_guard.py
 **Resultado esperado:**
 - todas las pruebas pasan y `hexagonal-guard` reporta 0 violaciones;
 - `test_trazabilidad.py` confirma que cada ESC-DON del alcance de E2 (research R6) tiene su prueba
-  con la misma etiqueta `@RF-DON`.
+  con la misma etiqueta `@RF-DON`;
+- los seis escenarios de `tests/donations_inventory/bdd/` se ejecutan con pytest-bdd sobre el texto
+  de `scenarios.feature` (`uv run pytest tests/donations_inventory/bdd -m RF_DON_02`, por ejemplo).
 
 ## 2. Flujo manual con la app (P1 y P2)
 

@@ -847,3 +847,32 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - faltan el 422 `organizacion_requerida` y los enlaces a ADR-001 y ADR-007.
 
   **Decisión de Kelly sobre la carrera entre suspensión y operación, en la parte de DON:** se acepta que una publicación autorizada justo antes de una suspensión se complete, porque publicar no compromete inventario. Quedó en `domain.md`, en la fila del puerto `HabilitacionDonante`. La parte de RES sigue en T003.
+
+## PL-DON-27 — Escenarios BDD ejecutables con pytest-bdd, fase 10 (Entrega 2, K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** cumplir lo que pide K2-03 («pruebas BDD de los escenarios MVP») ejecutando con pytest-bdd un subconjunto representativo de `scenarios.feature`: ESC-DON-01 y 48 (RF-DON-01), ESC-DON-08 y 13 (RF-DON-02), ESC-DON-14 (RF-DON-03) y ESC-DON-18 (RF-DON-04). Es la opción B que eligió Kelly: las pruebas con docstring y `test_trazabilidad.py` se quedan.
+- **Prompt inicial:** `/speckit-implement Implementa solo la Fase 10 de specs/002-donations-inventory/tasks.md (T073 a T077)…`, con reglas explícitas: solo `tests/donations_inventory/bdd/`, `specs/002-donations-inventory/` y la documentación de DON; aplicación de DON en memoria con la hora de los «Antecedentes»; no cambiar el texto del `.feature`; T075 obligatoria; sin commit del código roto.
+- **Técnica:** el mismo patrón de `tests/identity_access/bdd/` (PR #16). Los pasos llaman a `ServicioPublicacion` (con `AutorizacionFake` sembrado con el donante y la receptora de los «Antecedentes») y a `ServicioInventario` sobre los repositorios en memoria de `tests/donations_inventory/conftest.py`. `parsers.parse` para los pasos con datos; varios textos del `.feature` comparten función («queda en estado…»/«vuelve a estado…», «para la reserva "R-01"…»/«para "R-01"…»). En ESC-DON-48 los IDs `L-30` a `L-32` salen de la tabla y se inyectan con `generar_id`, sin tocar el servicio.
+- **Respuesta obtenida:**
+  - `tests/donations_inventory/bdd/__init__.py`, `conftest.py` (etiquetas como marcas y `pytest_bdd_apply_tag`) y `test_don_bdd.py` con 6 `@scenario`. Las 6 pasan. Las marcas sirven para filtrar: `-m "RF_DON_02 and RN_07"` elige solo ESC-DON-13.
+  - **T075, cada prueba detecta su regla rota** (cambio a mano en `src/`, prueba en rojo, `git checkout` del archivo; nada se hizo commit):
+
+    | Escenario | Regla rota | Resultado |
+    |---|---|---|
+    | ESC-DON-01 | `_crear` no registra `LotePublicado` | rojo: no hay evento |
+    | ESC-DON-48 | I-LOT-1 no agrega `fecha_limite_vencida` | rojo: L-31 solo trae `plazo_posterior_a_fecha_limite` |
+    | ESC-DON-08 | `comprometer` pasa a Agotado con `disponible <= 10` | rojo: queda Agotado con 10 |
+    | ESC-DON-13 | la clave solo compara el lote, no la cantidad (I-LOT-7) | rojo: no hay conflicto |
+    | ESC-DON-14 | `liberar` conserva el estado Agotado | rojo: no vuelve a Publicado |
+    | ESC-DON-18 | `Asignacion.consumir` deja el estado Comprometida | rojo: no queda Consumida |
+
+  - Research R6, la convención al inicio de `tasks.md`, el árbol de `plan.md` y el quickstart describen ahora las dos formas: BDD para estos seis y docstrings para todo el alcance.
+- **Qué falló o quedó incompleto:**
+  - **BH. Script de T075 sin manejo de codificación.** La primera corrida del script que aplicaba las mutaciones se cayó al leer la salida de pytest, que en Windows venía en cp1252. El `finally` revirtió `src/` con `git checkout`, así que no quedó código roto. Se corrigió con `errors="replace"` y `PYTHONIOENCODING=utf-8`, y se repitieron las seis mutaciones.
+  - **BI. Paso que se verificaba a sí mismo.** En ESC-DON-48, el paso «los tres lotes tienen los demás datos válidos y la declaración de aptitud aceptada» comprobaba primero que la declaración estuviera aceptada (lo estaba por el valor por defecto de `datos_lote`) y después la aceptaba. La comprobación no probaba nada y se quitó; el paso solo prepara los datos.
+  - **BJ. Formato.** Dos líneas pasaban de 100 caracteres; se corrigieron con `ruff format`.
+  - **Interpretaciones (no cambian el `.feature`):** «las condiciones de conservación se muestran como declaradas por el donante, no como certificadas» se verifica en la aplicación: el texto es el del donante, la declaración la aceptó su usuario y ni el lote ni la respuesta tienen campos de certificación. «Referencia estable» se verifica buscando la asignación por reserva y clave. La receptora de los «Antecedentes» se registra en el fake de IAM aunque ningún paso de DON la usa, porque quien reserva es RES.
+  - `test_trazabilidad.py` no revisa la carpeta `bdd/` (usa `glob("test_*.py")` sin recursión), así que los dos mecanismos no se cruzan.
+- **Verificación (`AGENTS.md` §8):** `ruff check` y `ruff format --check` limpios. `hexagonal_guard.py`: 0 violaciones y 4 avisos ajenos a DON. `uv run pytest`: 386 pasan, 37 se omiten y fallan 2. Con `DATABASE_URL`: 422 pasan y fallan 3. Las fallas son las de `tests/reservations_logistics/test_composicion.py` (T024, pendientes de Jose).
+- **Artefactos afectados:** `tests/donations_inventory/bdd/` (nuevo), `specs/002-donations-inventory/tasks.md` (T073 a T077 y convención), `research.md` (R6), `plan.md`, `quickstart.md` y esta bitácora.
