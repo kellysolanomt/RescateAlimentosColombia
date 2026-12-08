@@ -303,3 +303,31 @@ def test_rf_iam_02_03_actor_sql_refleja_baja_de_membresia(expediente_sql):
         )
     with pytest.raises(NoAutorizado, match="Representación no habilitada"):
         resolver.resolver(token, org.id)
+
+
+@pytest.mark.parametrize("accion", [Accion.PUBLICAR, Accion.RESERVAR])
+def test_rf_iam_03_admin_global_sin_org_no_consulta_uuid_vacio(expediente_sql, accion):
+    servicio, _, admin, _, _ = expediente_sql
+    autorizacion = ServicioAutorizacion(
+        servicio.fabrica, RepositorioIdentidadSql(), RepositorioOrganizacionesSql(), servicio.reloj
+    )
+    decision = autorizacion.autorizar(Actor(admin, "", Perfil.ADMINISTRADOR), accion)
+    assert decision.resultado is Resultado.DENEGADO
+    assert decision.motivo is Motivo.PERFIL_INCOMPATIBLE
+
+
+def test_rf_iam_04_solicitante_persistido_no_revisa_su_expediente(expediente_sql):
+    servicio, motor, _, persona, org = expediente_sql
+    with motor.begin() as c:
+        c.execute(
+            text("UPDATE iam.usuarios SET administrador_global=true WHERE id=:id"), {"id": persona}
+        )
+    recargada = servicio.consultar(persona, org.id)
+    assert recargada.solicitante_id == persona
+    prueba = Evidencia(
+        str(uuid4()), Criterio.ESAL, "ref", "tipo", "emisor", date(2026, 12, 1), "Aceptada"
+    )
+    with pytest.raises(NoAutorizado, match="conflicto_interes"):
+        servicio.agregar_evidencia(persona, org.id, org.version, prueba)
+    with pytest.raises(NoAutorizado, match="conflicto_interes"):
+        servicio.decidir(persona, org.id, org.version, False, "Revisión propia", ())

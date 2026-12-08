@@ -54,7 +54,7 @@ def test_lote_correcto_no_tiene_hallazgos():
 
 
 def test_esc_cum_12_fecha_limite_vencida_incumple_r_pre_1():
-    """ESC-CUM-12: las reglas señalan un lote con la fecha límite ya pasada."""
+    """@RF-CUM-05 @ESC-CUM-12: las reglas señalan un lote con la fecha límite ya pasada."""
     hallazgos = aplicar_reglas(lote(fecha_limite=date(2026, 12, 5)), AHORA)
     assert codigos(hallazgos) == ["R-PRE-1"]
     assert hallazgos[0].severidad is Severidad.INCUMPLE_REGLA
@@ -72,14 +72,14 @@ def test_la_fecha_limite_vale_hasta_el_final_del_dia_en_colombia():
 
 @pytest.mark.parametrize("tipo", [TipoFecha.VENCIMIENTO, TipoFecha.DURACION_MINIMA])
 def test_esc_cum_09_menos_de_5_dias_advierte(tipo):
-    """ESC-CUM-09: advertencia R-PRE-3 a menos de 5 días (vencimiento y duración mínima)."""
+    """@RF-CUM-04 @ESC-CUM-09: R-PRE-3 advierte a menos de 5 días (vencimiento, duración mínima)."""
     hallazgos = aplicar_reglas(lote(fecha_limite=date(2026, 12, 9), tipo_fecha=tipo), AHORA)
     assert codigos(hallazgos) == ["R-PRE-3"]
     assert hallazgos[0].severidad is Severidad.ADVERTENCIA
 
 
 def test_esc_cum_30_fecha_estimada_no_genera_la_advertencia():
-    """ESC-CUM-30: una fecha límite estimada no genera la advertencia de los 5 días."""
+    """@RF-CUM-05 @ESC-CUM-30: una fecha límite estimada no genera la advertencia de los 5 días."""
     hallazgos = aplicar_reglas(
         lote(fecha_limite=date(2026, 12, 7), tipo_fecha=TipoFecha.ESTIMADA), AHORA
     )
@@ -114,7 +114,7 @@ def test_las_reglas_se_acumulan():
 
 
 def test_esc_cum_08_fecha_extraida_distinta_genera_hallazgo_ia():
-    """ESC-CUM-08: la IA detecta que la fecha declarada no coincide con la etiqueta."""
+    """@RF-CUM-04 @ESC-CUM-08: la IA detecta que la fecha declarada no coincide con la etiqueta."""
     extraidos = DatosExtraidos("Arroz", date(2027, 2, 1), TipoFecha.DURACION_MINIMA)
     hallazgos = comparar_extraidos(lote(), extraidos)
     assert codigos(hallazgos) == ["IA-FECHA"]

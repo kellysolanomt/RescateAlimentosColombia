@@ -10,6 +10,6 @@ Fuentes leídas: skill-creator, AGENTS/constitución vigentes, requirements/scen
 
 Iteración real: bindings sin pasos → cinco StepDefinitionNotFoundError; pasos sobre servicios reales y TestClient → cinco pasan. Ajuste de comprobaciones: inventario comparado con snapshot sintético y outbox explícito, para evitar confundir ausencia de decisión con ausencia de evento. Copia temporal cambia expiración esperada en un segundo → AssertionError detectado. No se presenta ese defecto sembrado como error espontáneo de IA ni revisión humana.
 
-Regresión final con PostgreSQL: 156 pruebas pasan (151 previas + 5 BDD), un aviso previo TestClient/httpx; Ruff/formato correctos, guard 0 violaciones/2 avisos; quick_validate valida estructura. La [evidencia completa](../../../skills/spec-to-tests/evidence/iam.md) registra alcance y límites.
+Regresión final con PostgreSQL: 156 pruebas pasan (151 previas + 5 BDD), un aviso previo TestClient/httpx; Ruff/formato correctos, guard 0 violaciones/2 avisos; quick_validate valida estructura. La [evidencia completa](../../../../skills/spec-to-tests/evidence/iam.md) registra alcance y límites.
 
 Pendientes: 36 escenarios no enlazados a BDD, NFR sin medición, Actor/integración intercontextos, política de suspensión con RES y revisión Kelly. No modificar consolidada ni constitución compartida para eliminar sus avisos/TODO sin coordinación.

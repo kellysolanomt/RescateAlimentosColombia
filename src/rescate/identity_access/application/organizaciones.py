@@ -77,7 +77,7 @@ class ServicioOrganizaciones:
     ):
         with self.fabrica() as uow:
             actor = self._actor(uow, usuario_id)
-            org = Organizacion(str(uuid4()), nombre, perfil, datos=datos)
+            org = Organizacion(str(uuid4()), nombre, perfil, datos=datos, solicitante_id=actor.id)
             self.repositorio.crear(uow, org)
             self._movimiento(uow, org, actor, "SolicitudCreada", None)
         return org
@@ -136,9 +136,7 @@ class ServicioOrganizaciones:
                 raise Conflicto("estado_organizacion_incompatible")
             if evidencia.resultado != "Pendiente" and not actor.administrador_global:
                 raise NoAutorizado("revision_administrativa_requerida")
-            if evidencia.resultado != "Pendiente" and any(
-                m.usuario_id == actor.id for m in org.membresias
-            ):
+            if evidencia.resultado != "Pendiente" and org.tiene_conflicto(actor.id):
                 raise NoAutorizado("conflicto_interes")
             if (
                 evidencia.usuario_representado_id is not None

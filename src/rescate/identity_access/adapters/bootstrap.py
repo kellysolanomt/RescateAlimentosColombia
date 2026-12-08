@@ -5,6 +5,7 @@ Las migraciones se aplican mediante el arranque habitual, no desde este comando.
 """
 
 import argparse
+import logging
 import os
 import sys
 from datetime import UTC, datetime
@@ -15,6 +16,8 @@ from rescate.identity_access.adapters.persistence.inicializacion import Iniciali
 from rescate.identity_access.application.inicializacion import ServicioInicializacion
 from rescate.shared.errores import ErrorNegocio
 from rescate.shared.uow import UnidadDeTrabajoSql
+
+log = logging.getLogger(__name__)
 
 
 def main(argv=None) -> int:
@@ -40,8 +43,9 @@ def main(argv=None) -> int:
     except ErrorNegocio as error:
         print(error.codigo, file=sys.stderr)
         return 2
-    except Exception:
+    except Exception as error:
         # La consola no debe filtrar URL, credenciales ni trazas del controlador.
+        log.error("iam_inicializacion_fallida", extra={"tipo_error": type(error).__name__})
         print("inicializacion_no_disponible", file=sys.stderr)
         return 3
     finally:

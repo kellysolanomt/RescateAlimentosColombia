@@ -77,7 +77,7 @@ def inventario_comprometido(lote="lote-1", reserva="reserva-1") -> EventoDominio
 
 
 def test_esc_cum_01_se_audita_la_creacion_de_una_reserva(sistema):
-    """ESC-CUM-01: registro con actor, fecha, entidad, cambio y huella encadenada."""
+    """@RF-CUM-01 @ESC-CUM-01: registro con actor, fecha, entidad, cambio y huella encadenada."""
     servicio, repo = sistema
     registro = servicio.asentar_evento(reserva_creada())
     assert registro is not None and registro.secuencia == 1
@@ -95,7 +95,7 @@ def test_esc_cum_01_se_audita_la_creacion_de_una_reserva(sistema):
 
 
 def test_esc_cum_02_un_evento_recibido_dos_veces_no_duplica_la_auditoria(sistema):
-    """ESC-CUM-02: el mismo idEvento produce un solo registro (RN-07, I-AUD-2)."""
+    """@RF-CUM-01 @ESC-CUM-02: el mismo idEvento produce un solo registro (RN-07, I-AUD-2)."""
     servicio, repo = sistema
     evento = reserva_creada()
     assert servicio.asentar_evento(evento) is not None
@@ -160,7 +160,7 @@ def test_el_expediente_de_un_lote_incluye_sus_reservas_en_orden(sistema):
 
 
 def test_esc_cum_03_receptora_ajena_no_puede_consultar_y_queda_auditado(sistema):
-    """ESC-CUM-03: acceso negado a una entrega ajena; el intento queda en auditoría."""
+    """@RF-CUM-02 @ESC-CUM-03: acceso negado a una entrega ajena; el intento queda en auditoría."""
     servicio, repo = sistema
     servicio.asentar_evento(reserva_creada())
     with pytest.raises(NoAutorizado) as error:
@@ -192,7 +192,7 @@ def test_identificador_inexistente_404_para_admin_y_403_para_los_demas(sistema):
 
 
 def test_esc_cum_04_la_consulta_detecta_un_registro_alterado(sistema):
-    """ESC-CUM-04: un registro alterado fuera de la aplicación rompe la cadena."""
+    """@RF-CUM-02 @ESC-CUM-04: un registro alterado fuera de la aplicación rompe la cadena."""
     servicio, repo = sistema
     for i in range(3):
         servicio.asentar_evento(reserva_creada(reserva=f"r-{i}"))
