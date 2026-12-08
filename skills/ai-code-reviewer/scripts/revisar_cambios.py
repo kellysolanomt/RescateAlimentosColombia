@@ -18,6 +18,9 @@ from pathlib import Path
 
 LOG = {"debug", "info", "warning", "error", "exception", "critical", "log"}
 HTTP = {"requests", "httpx"}
+# Solo las llamadas que hacen la petición; `httpx.Timeout(…)` o `requests.Session()` no la hacen.
+VERBOS_HTTP = {"get", "post", "put", "patch", "delete", "head", "options", "request", "stream"}
+AMPLIOS = {"Exception", "BaseException"}
 SENSIBLE = re.compile(
     r"(password|contrasena|contraseña|token|api_?key|secret|codigo_recogida|imagen|contenido)",
     re.IGNORECASE,
@@ -47,8 +50,14 @@ class Hallazgo:
 
 
 def git(raiz: Path, *args: str) -> str:
+    # core.quotePath=false: rutas con tildes sin comillas ni escapes octales.
+    # errors="replace": un archivo que no está en UTF-8 no rompe la lectura del diff.
     salida = subprocess.run(
-        ["git", "-C", str(raiz), *args], capture_output=True, text=True, encoding="utf-8"
+        ["git", "-C", str(raiz), "-c", "core.quotePath=false", *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     if salida.returncode != 0:
         raise RuntimeError(salida.stderr.strip() or f"git {' '.join(args)} falló")
@@ -58,18 +67,36 @@ def git(raiz: Path, *args: str) -> str:
 def lineas_cambiadas(raiz: Path, base: str) -> dict[str, set[int]]:
     """Archivo -> números de línea agregados o modificados, contra el ancestro común."""
     ancestro = git(raiz, "merge-base", base, "HEAD").strip()
-    diff = git(raiz, "diff", "--unified=0", "--no-color", "--no-renames", ancestro)
+    # Prefijos y formato fijos: la configuración de git de cada quien no altera el diff.
+    diff = git(
+        raiz,
+        "diff",
+        "--unified=0",
+        "--no-color",
+        "--no-renames",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--src-prefix=a/",
+        "--dst-prefix=b/",
+        ancestro,
+    )
     cambios: dict[str, set[int]] = {}
     actual = None
+    anterior = ""
     for linea in diff.splitlines():
-        if linea.startswith("+++ "):
-            actual = None if linea.endswith("/dev/null") else linea[6:]
+        # Una línea agregada que empieza por "++ " también se ve como "+++ ": la cabecera
+        # del archivo siempre va justo después de la línea "--- ".
+        if linea.startswith("+++ ") and anterior.startswith("--- "):
+            # git agrega un tabulador al final si la ruta tiene espacios.
+            ruta = linea[4:].rstrip("\t")
+            actual = None if ruta == "/dev/null" else ruta.removeprefix("b/")
             if actual:
                 cambios.setdefault(actual, set())
         elif linea.startswith("@@") and actual:
             m = re.search(r"\+(\d+)(?:,(\d+))?", linea)
             inicio, cuenta = int(m.group(1)), int(m.group(2) or 1)
             cambios[actual].update(range(inicio, inicio + cuenta))
+        anterior = linea
     # Archivos nuevos sin confirmar: git diff no los muestra.
     for nuevo in git(raiz, "ls-files", "--others", "--exclude-standard").splitlines():
         ruta = raiz / nuevo
@@ -79,7 +106,8 @@ def lineas_cambiadas(raiz: Path, base: str) -> dict[str, set[int]]:
 
 
 def leer(ruta: Path) -> str:
-    return ruta.read_text(encoding="utf-8", errors="replace")
+    # utf-8-sig: un BOM de un editor de Windows no se vuelve un error de sintaxis falso.
+    return ruta.read_text(encoding="utf-8-sig", errors="replace")
 
 
 def nombre(nodo: ast.AST) -> str:
@@ -87,6 +115,8 @@ def nombre(nodo: ast.AST) -> str:
         return nodo.id
     if isinstance(nodo, ast.Attribute):
         return f"{nombre(nodo.value)}.{nodo.attr}"
+    if isinstance(nodo, ast.Tuple):
+        return f"({', '.join(nombre(e) for e in nodo.elts)})"
     return ""
 
 
@@ -117,7 +147,10 @@ def revisar_python(archivo: str, texto: str, lineas: set[int]) -> list[Hallazgo]
     for nodo in ast.walk(arbol):
         if isinstance(nodo, ast.ExceptHandler) and toca(nodo, lineas):
             tipo = nombre(nodo.type) if nodo.type is not None else ""
-            amplio = tipo in ("", "Exception", "BaseException")
+            tipos = (
+                [nombre(e) for e in nodo.type.elts] if isinstance(nodo.type, ast.Tuple) else [tipo]
+            )
+            amplio = nodo.type is None or any(t in AMPLIOS for t in tipos)
             relanza = any(isinstance(n, ast.Raise) for n in ast.walk(nodo))
             registra = any(isinstance(n, ast.Call) and es_log(n) for n in ast.walk(nodo))
             usa_error = nodo.name is not None and any(
@@ -152,7 +185,8 @@ def revisar_python(archivo: str, texto: str, lineas: set[int]) -> list[Hallazgo]
             and "tz" not in claves
         ):
             h("FECHA-SIN-ZONA", nodo, f"{funcion}() sin zona horaria; usa UTC o el reloj inyectado")
-        if en_src and funcion.split(".")[0] in HTTP and "timeout" not in claves:
+        partes = funcion.split(".")
+        if en_src and partes[0] in HTTP and partes[-1] in VERBOS_HTTP and "timeout" not in claves:
             h(
                 "SIN-TIEMPO-LIMITE",
                 nodo,
@@ -169,12 +203,15 @@ def revisar_python(archivo: str, texto: str, lineas: set[int]) -> list[Hallazgo]
                                 f"log con '{clave.value}': ¿secreto o dato personal?",
                             )
     if es_prueba:
-        for nodo in arbol.body:
-            if (
-                isinstance(nodo, ast.FunctionDef)
-                and nodo.name.startswith("test_")
-                and toca(nodo, lineas)
-            ):
+        # Funciones de módulo y métodos de clases Test…, también async.
+        candidatas = [
+            n
+            for padre in [arbol, *(c for c in arbol.body if isinstance(c, ast.ClassDef))]
+            for n in padre.body
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+        ]
+        for nodo in candidatas:
+            if nodo.name.startswith("test_") and toca(nodo, lineas):
                 # pytest-bdd: el escenario se declara vacío y afirma en sus pasos.
                 es_bdd = any(
                     "scenario" in nombre(getattr(d, "func", d)) for d in nodo.decorator_list
@@ -182,7 +219,8 @@ def revisar_python(archivo: str, texto: str, lineas: set[int]) -> list[Hallazgo]
                 afirma = es_bdd or any(
                     isinstance(n, ast.Assert)
                     or (
-                        isinstance(n, ast.With) and "raises" in ast.unparse(n.items[0].context_expr)
+                        isinstance(n, (ast.With, ast.AsyncWith))
+                        and any("raises" in ast.unparse(i.context_expr) for i in n.items)
                     )
                     or (
                         isinstance(n, ast.Call)
@@ -295,10 +333,13 @@ def main() -> int:
         return 2
     pruebas = nombres_de_pruebas(raiz)
     hallazgos: list[Hallazgo] = []
+    revisados = 0
     for archivo, lineas in sorted(cambios.items()):
         ruta = raiz / archivo
+        # evidence/ contiene los defectos sembrados a propósito, como texto de ejemplo.
         if not ruta.is_file() or archivo.startswith("skills/ai-code-reviewer/evidence/"):
             continue
+        revisados += 1
         texto = leer(ruta)
         if archivo.endswith(".py"):
             hallazgos += revisar_python(archivo, texto, lineas)
@@ -307,7 +348,7 @@ def main() -> int:
         print(hallazgo)
     bloquean = [x for x in hallazgos if not x.codigo.startswith("AVISO-")]
     avisos = len(hallazgos) - len(bloquean)
-    print(f"Archivos revisados: {len(cambios)} · Hallazgos: {len(bloquean)} · Avisos: {avisos}")
+    print(f"Archivos revisados: {revisados} · Hallazgos: {len(bloquean)} · Avisos: {avisos}")
     return 1 if bloquean else 0
 
 
