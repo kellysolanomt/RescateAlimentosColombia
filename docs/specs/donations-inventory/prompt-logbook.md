@@ -900,3 +900,20 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - Conviene usar `127.0.0.1` en lugar de `localhost` en `.env.example` y en el README para el desarrollo en el host.
   - Repetir la medición dentro de `docker compose`.
 - **Artefactos afectados:** `specs/002-donations-inventory/quickstart.md` («Resultado de la validación») y esta bitácora. No se cambió código.
+
+## PL-DON-29 — Revisión de las PR #15 y #19 y cierre de T024 con las pruebas de RES (Entrega 2, K2-03 y K2-05)
+
+- **Fecha / autor / herramienta y modelo:** 8-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** revisar lo que el equipo pidió antes del corte de las 6 p. m. (PR #15 de David y PR #19 de Yeiner), comprobar que la PR #20 (contrato IAM–RES) no afecte a DON y cerrar T024, la única condición que faltaba para el PR de DON.
+- **Prompts:** «revisa los cambios que han habido en develop y esto que me han compartido mis compañeros…» y «Adapta las pruebas, Jose no puede continuar».
+- **Revisiones:**
+  - **PR #15 (CUM):** David atendió los cuatro comentarios: el diagrama ya muestra que DON guarda el lote en `Borrador` con sus motivos, están las RH-CUM-03 y 04, la constitución quedó en 1.1.0 y el NFR usa 10 min. Con PostgreSQL pasan 226 pruebas. Se recomendó aprobar, con una nota: `TODO(PYTEST_BDD)` sigue diciendo que pytest-bdd no está en `pyproject.toml`.
+  - **PR #19 (IAM):** IAM rechaza antes de ir a la base al actor sin organización o con un perfil que no corresponde, el solicitante queda en conflicto de interés (migración 005), la contraseña tiene un máximo de 1024 caracteres y se registra en el log cuando la clave es efímera. Con PostgreSQL pasan 229 pruebas. Se recomendó aprobar.
+  - **PR #20 (IAM–RES):** agrega `receptora_id`, un parámetro opcional, a `PuertoAutorizacion` y al fake. Fusionada sobre esta rama, DON y CUM pasan; solo fallaban las pruebas de RES de T024. DON no necesita cambios.
+- **T024 cerrada:** `tests/reservations_logistics/test_composicion.py` publica el lote con `publicar_lote` y lee el saldo con `lote_del_donante`. Las tres pruebas mantienen lo que verificaban: el flujo completo, la idempotencia y la reversión de la reserva y del inventario cuando falla el registro de la recogida. En esta última se agrega `LotePublicado` al conjunto de eventos esperado, por la preparación del lote.
+- **Qué falló o quedó incompleto:**
+  - **BK. Pruebas colgadas.** Docker Desktop se apagó a mitad de la corrida de la PR #15 y pytest quedó esperando la base más de 10 minutos. Se detuvo, se esperó a que Kelly abriera Docker y se repitió.
+  - **BL. Fusión simulada vacía.** La primera fusión de la PR #20 con esta rama se hizo con `HEAD`, en una copia sin la rama, y pytest no ejecutó nada («no tests ran»). Se repitió con el nombre de la rama.
+- **Verificación final (`AGENTS.md` §8), con `develop` 5cb249c fusionado:** `ruff check` y `ruff format --check` limpios. `uv run pytest`: sin base, 388 pasan y 37 se omiten; con PostgreSQL, 425 pasan y 0 fallan. `hexagonal_guard.py`: 0 violaciones. DON: 201 pruebas.
+- **Pendiente:** abrir el PR de DON a `develop` (T036), con Jose como revisor.
+- **Artefactos afectados:** `tests/reservations_logistics/test_composicion.py`, `specs/002-donations-inventory/tasks.md` y esta bitácora.
