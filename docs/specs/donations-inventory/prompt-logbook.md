@@ -876,3 +876,27 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - `test_trazabilidad.py` no revisa la carpeta `bdd/` (usa `glob("test_*.py")` sin recursión), así que los dos mecanismos no se cruzan.
 - **Verificación (`AGENTS.md` §8):** `ruff check` y `ruff format --check` limpios. `hexagonal_guard.py`: 0 violaciones y 4 avisos ajenos a DON. `uv run pytest`: 386 pasan, 37 se omiten y fallan 2. Con `DATABASE_URL`: 422 pasan y fallan 3. Las fallas son las de `tests/reservations_logistics/test_composicion.py` (T024, pendientes de Jose).
 - **Artefactos afectados:** `tests/donations_inventory/bdd/` (nuevo), `specs/002-donations-inventory/tasks.md` (T073 a T077 y convención), `research.md` (R6), `plan.md`, `quickstart.md` y esta bitácora.
+
+## PL-DON-28 — Prueba manual de caída de PostgreSQL, ESC-DON-38 (Entrega 2, K2-03)
+
+- **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** cerrar el paso del quickstart que quedó «no se probó a mano»: ESC-DON-38 (NFR-DON-02).
+- **Prompt inicial:** «vamos con el 3», sobre la propuesta de cerrar ESC-DON-38 del quickstart.
+- **Técnica:** la app con uvicorn en el host, `DATABASE_URL` a PostgreSQL de `docker compose` y autenticación fake. Un script publica un lote y hace una reserva de 30 de 40, cuya respuesta se da por perdida. Luego detiene `db` 30 s, reintenta la misma reserva con la misma `Idempotency-Key` durante la caída, arranca `db`, reintenta hasta tener respuesta y cuenta las asignaciones en `don.asignacion`.
+- **Respuesta obtenida:**
+
+  | Corrida | 503 durante la caída | Tras la vuelta | Asignaciones |
+  |---|---|---|---|
+  | `localhost` | 2,03 s, 4,03 s, 4,05 s | 200, misma reserva, 1,1 s | 1 (30), disponible 10 |
+  | `127.0.0.1` | 2,02 s, 2,05 s, 2,05 s | 200, misma reserva, 0,1 s | 1 (30), disponible 10 |
+
+- **Lectura:**
+  - La recuperación se cumple: la asignación original vuelve sin duplicarse, muy por debajo de los 60 s.
+  - El 503 en ≤ 2 s no se cumple en este entorno. `shared/bd.py` usa `connect_timeout = max(2, …)` (el mínimo de libpq). Docker Desktop en Windows sigue aceptando conexiones en el puerto con el contenedor detenido, así que cada intento espera el límite completo y la respuesta llega a 2,0x s. Con `localhost` se espera dos veces, una por `::1` y otra por `127.0.0.1`.
+  - Dentro de `docker compose`, con la API contra el servicio `db`, el fallo debería ser inmediato, pero no se midió.
+  - Es una observación de laboratorio, no una medición del NFR.
+- **Pendientes para el equipo** (fuera de DON, en `shared/` y la documentación común):
+  - Con libpq el límite no baja de 2 s, así que, para respetar el NFR, el 503 tendría que cortarse antes por otro camino (p. ej. un límite propio alrededor de la conexión, como la sonda de RH-SHA-01).
+  - Conviene usar `127.0.0.1` en lugar de `localhost` en `.env.example` y en el README para el desarrollo en el host.
+  - Repetir la medición dentro de `docker compose`.
+- **Artefactos afectados:** `specs/002-donations-inventory/quickstart.md` («Resultado de la validación») y esta bitácora. No se cambió código.
