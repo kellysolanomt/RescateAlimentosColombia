@@ -46,3 +46,21 @@ def test_modo_iam_no_hereda_fake(cfg):
         )
         assert respuesta.status_code == 401
         assert respuesta.json()["codigo"] == "sesion_invalida"
+
+
+def test_contrasena_excesiva_se_rechaza_antes_del_hash(cfg, monkeypatch):
+    from rescate.identity_access.adapters.security.credenciales import SeguridadIdentidad
+
+    def no_hash(*args):
+        raise AssertionError("No debe procesar la entrada excesiva")
+
+    monkeypatch.setattr(SeguridadIdentidad, "hash", no_hash)
+    with TestClient(create_app(cfg, construir(cfg))) as cliente:
+        datos = {"correo": "p@example.org", "nombre": "Persona", "contrasena": "s" * 1025}
+        assert cliente.post("/iam/usuarios", json=datos).status_code == 422
+        assert (
+            cliente.post(
+                "/iam/sesiones", json={"correo": datos["correo"], "contrasena": datos["contrasena"]}
+            ).status_code
+            == 422
+        )

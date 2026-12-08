@@ -183,3 +183,11 @@
 - **Errores reales de pruebas:** firma donante inventada y expectativa de auditar prevalidación fuera del catálogo; corregidas las pruebas tras contrastar fuentes, sin cambiar shared/CUM.
 - **Validación:** 223 pruebas con PostgreSQL, Ruff/formato correctos, guard 0 violaciones/4 avisos revisados. RES usa inventario fake; CUM usa reglas sin Gemini real.
 - **Pendientes:** DON real, suspensión recogida/recepción, NFR y revisión de Kelly; no afirmar integración completa.
+
+## PL-IAM-19 — Revisión del equipo tras el merge de IAM
+
+- **Fecha / autor / herramienta:** 2026-12-08 / Yeiner / Codex-GPT-6 (variante no expuesta).
+- **Entrada y secuencia:** [PL-IAM-19](./prompts/PL-IAM-19.md), conversación compartida por el usuario y [comentario de David](https://github.com/kellysolanomt/RescateAlimentosColombia/pull/16#issuecomment-7498272821).
+- **Corrección:** perfil antes de UUID SQL; solicitante persistido también tiene conflicto aunque no sea miembro. Límite de entrada y diagnósticos sin secretos.
+- **Validación:** 229 pruebas con PostgreSQL; Ruff/formato, guard 0 violaciones/4 avisos. RTM 0 errores/6 avisos de consolidada pendiente.
+- **Revisión cruzada:** #18 aprobado tras siembra reproducida; #15 conserva bloqueos de Kelly y #13 ya fusionado. Propuesta a RES requiere receptora_id para recogida, sin tocar shared/RES aquí.
