@@ -811,3 +811,13 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 - **Resultado válido y cómo se verificó:** con `DATABASE_URL`, `uv run pytest` da 318 pasan y 3 fallan; sin base, 298 pasan, 2 fallan y 21 se omiten. Las fallas son solo las de RES en `test_composicion.py`, que adapta Jose. CUM y DON pasan completos.
 - **Pendiente:** que Jose adapte las 3 pruebas de RES sobre esta rama; la respuesta de Yeiner para `tests/identity_access/bdd/test_iam_bdd.py`; y después el PR a `develop` (T036).
 - **Artefactos afectados:** `tests/conftest.py`, `tests/donations_inventory/test_apoyo_compartido.py`, `tests/compliance_traceability/test_api.py` y `test_integracion_postgres.py`, `specs/002-donations-inventory/tasks.md` y esta bitácora.
+- **Continuación (mismo día) — IAM:**
+  - Tras fusionar la PR #16 (IAM) en `develop`, se trajo `develop` a la rama. Hubo un conflicto en `skills/revision-humana.md`, porque las dos ramas agregaban entradas al final; se resolvió conservando ambas.
+  - Las *fixtures* `publicar_lote` y `lote_del_donante` aceptan ahora `cabeceras` para el modo `iam` (token Bearer y `X-Organizacion-Id`).
+  - Yeiner aceptó que las 7 pruebas de IAM se adaptaran en esta rama:
+    - `test_actor_integrado.py` publica el lote con el donante verificado y compara lo comprometido en «mis lotes» en lugar de contar asignaciones del *fake*;
+    - `bdd/test_iam_bdd.py` (ESC-IAM-11) compara el lote leído antes y después de autorizar;
+    - ESC-IAM-17 sigue comprobando que IAM no emite eventos, pero filtra el *outbox* por contexto, porque el lote de DON deja su `LotePublicado`.
+  - **BE. Atajo poco claro en una prueba ajena.** La primera versión pasaba el id del lote a `reservar` guardándolo en `deps.extras` y leyéndolo de `app.state`. Se cambió a un parámetro explícito.
+  - **Resultado:** con PostgreSQL, 416 pasan y 3 fallan; sin base, 380 pasan, 2 fallan y 37 se omiten. Las fallas son solo las de RES que adapta Jose.
+  - **Pendiente:** P-DON-01. Yeiner respondió «Sí, pienso que en DON está bien», y no queda claro si eso confirma también que el donante debe estar `Verificada` para publicar. Kelly lo confirma con él antes de registrarlo.
