@@ -45,7 +45,7 @@ Verificado contra la constitución v1.1.0 (`.specify/memory/constitution.md`). E
 | I. Especificación primero y trazable | La spec referencia `docs/specs/compliance-traceability/` por ID. Las pruebas de escenario llevan `@RF-CUM-NN @ESC-CUM-NN` en el *docstring* (pytest-bdd sigue pendiente). RF-CUM-03 y RF-CUM-06 se declaran fuera del alcance de E2 en la spec. **Desviación de proceso:** `/speckit-analyze` corrió después de `implement`, porque la constitución se ratificó cuando CUM ya estaba implementado; ver "Análisis posterior a la implementación" | ⚠️ registrado |
 | II. Monolito modular hexagonal | Reglas, agregados y casos de uso en Python puro; FastAPI, SQLAlchemy y `google-genai` solo en `adapters/`. CUM se conecta con `composicion.py`. `hexagonal-guard`: 0 violaciones (los avisos de SQL dinámico interpolan solo la constante `_COLUMNAS`, revisado a mano) | ✅ |
 | III. Datos por contexto | Solo tablas `cum.*`; lotes, reservas y organizaciones se referencian por identificador, sin FK | ✅ |
-| IV. Contratos de frontera estables | CUM conoce a los demás solo por `EventoDominio` y `shared/contratos`; deduplicación por `idEvento` con clave única. El contrato de `PrevalidadorDonaciones` (DON → CUM) sigue `[PENDIENTE]` en contratos-frontera §6 | ✅ |
+| IV. Contratos de frontera estables | CUM conoce a los demás solo por `EventoDominio` y `shared/contratos`; deduplicación por `idEvento` con clave única. El contrato de `PrevalidadorDonaciones` (DON → CUM) sigue `[PENDIENTE]` en contratos-frontera §6 | ⚠️ parcial |
 | V. IA complementaria | La IA vive en `adapters/ia/` detrás de `ExtractorEtiquetas`, con tiempo límite de 20 s, cortocircuito y respaldo de reglas; solo extrae datos y nada aprueba ni rechaza | ✅ |
 | VI. Calidad y operación verificables | Ruff y pytest (con `-m integracion` en PostgreSQL); errores de `shared.errores`; logs JSON sin la imagen (prueba de FR-012); NFR-CUM-01/02 son objetivos sin medir en E2 | ✅ |
 | VII. Código generado con IA bajo revisión | Implementación con Claude Code; errores en `skills/revision-humana.md` (`RH-CUM-NN`) | ✅ |
@@ -65,7 +65,7 @@ Verificado contra la constitución v1.1.0 (`.specify/memory/constitution.md`). E
 | E1 | Alta | Sin cita de `Prevalidacion.datosExtraidos`, `.hallazgos` y `.traza` en tareas | Citas agregadas en T024 y T025 |
 | E2, E4 | Media | SC-004 y ESC-CUM-15 sin medición | Declarados objetivos sin medir en la spec |
 | E3 | Media | SC-001 solo con eventos publicados contra CUM | Depende de la prueba de punta a punta del grupo |
-| E5 | Media | FR-012 sin prueba | `test_los_logs_de_la_prevalidacion_no_llevan_la_imagen` |
+| E5 | Media | FR-012 sin prueba | `test_los_logs_de_la_prevalidacion_no_llevan_la_imagen`, en la capa de servicio con el extractor simulado. El adaptador Gemini no tiene prueba propia de logs; solo propaga el nombre de la clase de la excepción del SDK (`adapters/ia/gemini.py`), no su mensaje |
 | B1 | Media | Caso borde ambiguo sobre `PrevalidacionCompletada` | Precisado: los eventos de prevalidación no se auditan (R2) |
 | F2 | Media | Pruebas sin `@RF-CUM` | Etiquetas en los *docstrings* |
 | F3, F4 | Baja | "sin tocar `shared/`"; "cita" frente a `regla` | Precisados |

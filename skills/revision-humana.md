@@ -137,7 +137,7 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Herramienta y modelo:** Claude Code (Claude Opus 5.5)
 - **Qué se pidió:** con `/speckit-specify`, la spec de CUM para E2 con sus casos borde.
 - **Qué generó mal:** el caso borde de una falla al asentar decía "NFR-CUM-02, ESC-CUM-17, cubierto por la Fase 0". La Fase 0 prueba el reintento del *outbox* con el mismo `idEvento`, pero ESC-CUM-17 pide 300 eventos durante una caída de la base de auditoría y recuperación en ≤ 5 min, que nadie midió. Además, con ADR-002 la auditoría y los emisores comparten la instancia de PostgreSQL, así que el escenario no se da tal como está escrito. En la misma spec, un caso borde decía que `PrevalidacionCompletada` "se audita igual si cambia un estado", cuando el código (research R2) no audita los eventos de prevalidación.
-- **Categoría:** `prueba-enganosa`
+- **Categoría:** `otro` (evidencia sobrestimada)
 - **Cómo se detectó:** `/speckit-analyze` contra la constitución v1.0.0, corrido después de la implementación, y revisión humana del reporte.
 - **Corrección:** se pidió separar en la spec lo probado (reintento sin duplicados) de lo pendiente (ESC-CUM-17 como objetivo sin medir, con la restricción de ADR-002) y precisar que los eventos de prevalidación no se auditan en E2.
 - **Evidencia:** rama `feature/cum-e2-cierre`, `specs/004-compliance-traceability/plan.md` ("Análisis posterior a la implementación").
