@@ -69,6 +69,21 @@ def test_acepta_otro_donante_y_campos_del_lote(app, publicar_lote, lote_del_dona
         lote_del_donante(cliente, lote_id)  # otra organización no lo ve
 
 
+def test_cabeceras_explicitas_reemplazan_al_donante_fake(app, publicar_lote, lote_del_donante):
+    """Como en el modo `iam`, quien prueba identifica al donante con sus propias cabeceras."""
+    cliente, _ = app
+    propias = {
+        "X-Actor-Usuario": "u-verdulera",
+        "X-Actor-Organizacion": "verdulera",
+        "X-Actor-Perfil": "DONANTE",
+    }
+    lote_id, _ = publicar_lote(cliente, "5", donante="ignorado", cabeceras=propias)
+
+    assert lote_del_donante(cliente, lote_id, cabeceras=propias)["donacionId"]
+    with pytest.raises(AssertionError):
+        lote_del_donante(cliente, lote_id, donante="ignorado")
+
+
 def test_usa_la_hora_de_la_app_si_la_prueba_la_fija(cfg, publicar_lote, lote_del_donante):
     deps = construir(cfg)
     deps.reloj = Reloj()  # 2026-12-01 10:00 en Colombia

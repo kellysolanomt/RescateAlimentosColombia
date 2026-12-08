@@ -31,8 +31,9 @@ def url_bd() -> str:
 # --- Lotes de DON por su contrato público (T024 de DON) ----------------------------------
 # Con DON en la aplicación, `deps.inventario` es el inventario real y ya no tiene
 # `agregar_lote` ni `lotes`: las pruebas publican por POST /donaciones y leen el saldo por
-# GET /lotes/propios, como lo haría un donante. Requieren el modo de autenticación fake
-# (cabeceras X-Actor-*), que es el de `cfg`.
+# GET /lotes/propios, como lo haría un donante. Por defecto identifican al donante con las
+# cabeceras X-Actor-* del modo fake, que es el de `cfg`; con AUTENTICACION=iam, pasar
+# `cabeceras={"Authorization": "Bearer …", "X-Organizacion-Id": …}` de un donante verificado.
 
 
 class LoteDePrueba(NamedTuple):
@@ -55,17 +56,20 @@ def _instante(valor: datetime) -> str:
 @pytest.fixture
 def publicar_lote():
     """Devuelve `publicar_lote(cliente, cantidad="40", *, donante="panaderia", ahora=None,
-    **campos) -> LoteDePrueba(lote_id, donacion_id)`.
+    cabeceras=None, **campos) -> LoteDePrueba(lote_id, donacion_id)`.
 
     Publica una donación de un lote válido y falla si no queda `Publicado`. Por defecto la
     ventana de recogida ya está abierta (desde una hora antes de `ahora` hasta 48 h
     después), así que se puede reservar y recoger enseguida; la fecha límite queda a 10 días,
     sin alerta de vencimiento. `ahora` es la hora de la app: si la prueba cambia
     `deps.reloj`, pasar `ahora=deps.reloj()`. `campos` reemplaza campos del lote en el
-    formato de la API (p. ej. `unidad="kg"`, `categoria="CAT-02"`).
+    formato de la API (p. ej. `unidad="kg"`, `categoria="CAT-02"`). `cabeceras` reemplaza la
+    identificación fake del donante (modo `iam`); con ella, `donante` no se usa.
     """
 
-    def publicar(cliente, cantidad="40", *, donante="panaderia", ahora=None, **campos):
+    def publicar(
+        cliente, cantidad="40", *, donante="panaderia", ahora=None, cabeceras=None, **campos
+    ):
         ahora = ahora or datetime.now(UTC)
         fin = ahora + timedelta(hours=48)
         colombia = ahora.astimezone(UTC) - timedelta(hours=5)
@@ -88,7 +92,10 @@ def publicar_lote():
         }
         respuesta = cliente.post(
             "/donaciones",
-            headers={**_donante(donante), "Idempotency-Key": "lote-" + uuid4().hex},
+            headers={
+                **(cabeceras or _donante(donante)),
+                "Idempotency-Key": "lote-" + uuid4().hex,
+            },
             json={
                 "puntoRecogida": {"direccion": "Cra 10 # 5-20", "municipio": "Funza"},
                 "lotes": [lote],
@@ -105,17 +112,18 @@ def publicar_lote():
 
 @pytest.fixture
 def lote_del_donante():
-    """Devuelve `lote_del_donante(cliente, lote_id, *, donante="panaderia") -> dict`: el lote
-    tal como lo ve su donante en GET /lotes/propios, con `disponible`, `comprometida`,
-    `entregada`, `faltante` y `noAprovechada` en texto decimal (usar `Decimal(...)`)."""
+    """Devuelve `lote_del_donante(cliente, lote_id, *, donante="panaderia", cabeceras=None)
+    -> dict`: el lote tal como lo ve su donante en GET /lotes/propios, con `disponible`,
+    `comprometida`, `entregada`, `faltante` y `noAprovechada` en texto decimal (usar
+    `Decimal(...)`). `cabeceras` funciona igual que en `publicar_lote`."""
 
-    def buscar(cliente, lote_id, *, donante="panaderia"):
+    def buscar(cliente, lote_id, *, donante="panaderia", cabeceras=None):
         pagina = 1
         while True:
             respuesta = cliente.get(
                 "/lotes/propios",
                 params={"pagina": pagina, "tamanoPagina": 50},
-                headers=_donante(donante),
+                headers=cabeceras or _donante(donante),
             )
             assert respuesta.status_code == 200, respuesta.text
             cuerpo = respuesta.json()
