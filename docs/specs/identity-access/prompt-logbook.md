@@ -205,3 +205,10 @@
 - **Entrada y refinamiento:** [PL-IAM-21](./prompts/PL-IAM-21.md), incluida la preferencia explícita por revisores distintos.
 - **Resultado candidato:** keyword receptora_id en puerto/fake/IAM, control de recogida por estado de receptora y excepción de recepción para representante activo Suspendida; sin editar RES.
 - **Validación:** 242 pruebas con PostgreSQL; Ruff/formato y guard correctos, 0 errores RTM/8 avisos de consolidada. Prueba SQL de recepción y membresía; pendiente llamada RES y revisión de Jose, sin afirmar flujo completo.
+
+## PL-IAM-22 — Revisiones y estado de evidencia exportada
+
+- **Fecha / autor / herramienta:** 2026-12-08 / Yeiner / Codex-GPT-6 (variante no expuesta).
+- **Entrada y verificaciones:** [PL-IAM-22](./prompts/PL-IAM-22.md); sincronización con develop 5cb249c.
+- **Revisiones:** #21 aprobado tras reproducir robustez y siembra; #15 aprobado adicionalmente tras 226 pruebas PostgreSQL. No sustituir aprobación pendiente de Kelly ni hacer merge remoto.
+- **Evidencia IAM:** [índice](../../ai-sessions/iam/README.md) enlaza registros ya versionados y mantiene pendiente la decisión del equipo sobre exportaciones originales. No presentar un resumen como transcript completo.
