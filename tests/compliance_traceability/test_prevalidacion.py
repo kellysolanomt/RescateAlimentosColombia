@@ -1,5 +1,6 @@
 """Prevalidación con respaldo de reglas y adaptador de Gemini con cliente simulado (US3)."""
 
+import base64
 import json
 import threading
 from datetime import UTC, date, datetime
@@ -82,7 +83,7 @@ def sistema(extractor=None):
 
 
 def assert_nunca_aprueba_ni_rechaza(prevalidacion):
-    """ESC-CUM-10 / I-PRE-1: no existe un estado aprobado ni rechazado."""
+    """@RF-CUM-04 @ESC-CUM-10 (I-PRE-1): no existe un estado aprobado ni rechazado."""
     # Se revisan estados y claves, no los mensajes: R-PRE-1 informa que DON rechazará la
     # publicación, y eso no es un estado de la prevalidación.
     assert {e.value for e in Estado} == {"Completada", "Degradada"}
@@ -121,7 +122,7 @@ def test_sin_imagen_completa_en_modo_reglas_y_emite_el_evento():
 
 
 def test_esc_cum_08_la_ia_detecta_fecha_distinta_y_el_dato_queda_por_confirmar():
-    """ESC-CUM-08: hallazgo de IA y dato extraído por confirmar (I-PRE-4)."""
+    """@RF-CUM-04 @ESC-CUM-08: hallazgo de IA y dato extraído por confirmar (I-PRE-4)."""
     extraidos = DatosExtraidos("Pan tajado", date(2026, 12, 18), TipoFecha.DURACION_MINIMA)
     servicio, _, almacen = sistema(ExtractorSimulado(extraidos))
     p = servicio.prevalidar(DONANTE, LOTE, imagen=IMAGEN)
@@ -144,7 +145,7 @@ def test_esc_cum_08_la_ia_detecta_fecha_distinta_y_el_dato_queda_por_confirmar()
     ],
 )
 def test_esc_cum_11_si_la_ia_falla_sigue_con_reglas_y_no_bloquea(falla, motivo):
-    """ESC-CUM-11: Degradada, modo Reglas, con motivo y los hallazgos de R-PRE."""
+    """@RF-CUM-05 @ESC-CUM-11: Degradada, modo Reglas, con motivo y los hallazgos de R-PRE."""
     vencido = LoteDeclarado(**{**LOTE.__dict__, "fecha_limite": date(2026, 12, 1)})
     servicio, _, almacen = sistema(ExtractorSimulado(falla=falla))
     p = servicio.prevalidar(DONANTE, vencido, imagen=IMAGEN)
@@ -162,6 +163,25 @@ def test_con_imagen_y_sin_extractor_queda_degradada_por_ia_deshabilitada():
         Estado.DEGRADADA,
         MotivoDegradacion.IA_DESHABILITADA,
     )
+
+
+@pytest.mark.parametrize(
+    "extractor",
+    [
+        ExtractorSimulado(DatosExtraidos("Pan", date(2026, 12, 18), TipoFecha.VENCIMIENTO)),
+        ExtractorSimulado(falla=IAErrorProveedor("500")),
+    ],
+)
+def test_los_logs_de_la_prevalidacion_no_llevan_la_imagen(extractor, caplog):
+    """FR-012: ni los bytes de la imagen ni su forma en base64 aparecen en los logs."""
+    contenido = b"ETIQUETA-SECRETA-0123456789"
+    caplog.set_level("DEBUG")
+    servicio, _, _ = sistema(extractor)
+    servicio.prevalidar(DONANTE, LOTE, imagen=Imagen(contenido, "image/png"))
+    assert caplog.records  # se registró algo: la prueba no pasa en vacío
+    volcado = " ".join(str(r.__dict__) for r in caplog.records)
+    for forma in (contenido.decode(), base64.b64encode(contenido).decode()):
+        assert forma not in volcado
 
 
 def test_solo_un_donante_prevalida():
@@ -255,7 +275,7 @@ def test_gemini_sin_clave_esta_deshabilitado():
 
 
 def test_esc_cum_16_el_cortocircuito_envia_a_reglas_tras_fallos_consecutivos():
-    """ESC-CUM-16: 5 fallos seguidos abren el circuito 60 s; luego se reintenta."""
+    """@NFR-CUM-01 @ESC-CUM-16: 5 fallos seguidos abren el circuito 60 s; luego se reintenta."""
     reloj = [0.0]
     interno = ExtractorSimulado(falla=IAErrorProveedor("caído"))
     circuito = ConCortocircuito(interno, umbral=5, pausa_s=60, reloj=lambda: reloj[0])
