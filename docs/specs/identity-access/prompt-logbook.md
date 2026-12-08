@@ -191,3 +191,10 @@
 - **Corrección:** perfil antes de UUID SQL; solicitante persistido también tiene conflicto aunque no sea miembro. Límite de entrada y diagnósticos sin secretos.
 - **Validación:** 229 pruebas con PostgreSQL; Ruff/formato, guard 0 violaciones/4 avisos. RTM 0 errores/6 avisos de consolidada pendiente.
 - **Revisión cruzada:** #18 aprobado tras siembra reproducida; #15 conserva bloqueos de Kelly y #13 ya fusionado. Propuesta a RES requiere receptora_id para recogida, sin tocar shared/RES aquí.
+
+## PL-IAM-20 — Pruebas IAM sobre DON real
+
+- **Fecha / autor / herramienta:** 2026-12-08 / Yeiner / Codex-GPT-6 (variante no expuesta).
+- **Evidencia:** [PL-IAM-20](./prompts/PL-IAM-20.md); rama de Kelly 823c351 más arreglo IAM 8aec9f7 en copia aislada.
+- **Resultado:** 101 pruebas IAM pasan con PostgreSQL, incluidas preparación/saldo por API pública de DON y cabeceras Bearer. Se acepta técnicamente la adaptación que Kelly ya incluyó; no duplicarla ni modificar su rama.
+- **Límites:** no es la suite completa ni el flujo de recogida/recepción; no sumar con las 229 pruebas de la base develop anterior.
