@@ -822,3 +822,19 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
   - **Resultado:** con PostgreSQL, 416 pasan y 3 fallan; sin base, 380 pasan, 2 fallan y 37 se omiten. Las fallas son solo las de RES que adapta Jose.
   - **Pendiente:** P-DON-01. Yeiner respondió «Sí, pienso que en DON está bien», y no queda claro si eso confirma también que el donante debe estar `Verificada` para publicar. Kelly lo confirma con él antes de registrarlo.
 - **P-DON-01 resuelto (decisión de Kelly, 7-dic):** «yo creo que sigamos con el verificada, para agilizar». Para publicar, el donante debe estar en una organización `Verificada` con membresía activa de perfil Donante, que es lo que IAM ya aplica en `PUBLICAR` (PR #16). Se actualizaron `domain.md` (puerto `HabilitacionDonante` y lista de pendientes), `process-inventario.mmd`, la tabla de casos pendientes de `requirements.md` y la fila P-DON-01 de esta bitácora. No hacen falta escenarios nuevos de DON: la negativa ya la cubre ESC-DON-49, y el criterio, ESC-IAM-11 y 29. No se editaron `docs/plan/propuesta.md` (RN-01 es global) ni `docs/research/normativa.md`, que todavía dice «solo reservan y reciben»: hay que avisar al equipo para alinearlos.
+
+## PL-DON-26 — Diagrama C4 de componentes y modelo de datos consolidado (Entrega 2, K2-02 y K2-04)
+
+- **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Objetivo:** cerrar dos entregables de arquitectura que faltaban: el diagrama C4 nivel 3 (K2-04, marcado `[PENDIENTE]` en ADR-001) y el modelo de datos consolidado de los cuatro esquemas (K2-02).
+- **Prompt inicial:** «ya les mande el mensaje a yeiner y jose, en que puedo ir avanzando?», después de revisar las asignaciones K2-01 a K2-06 contra `docs/plan/plan-entrega-2.md`.
+- **Técnica:** generar los diagramas desde el código y no desde el plan. Los componentes salen de cada `composicion.py` y sus servicios; las tablas, de las migraciones SQL de los cuatro contextos y de `shared.outbox`.
+- **Respuesta obtenida:**
+  - `docs/architecture/c4-componentes.mmd`: los cuatro contextos con sus rutas, servicios y puertos (`obtener_actor`, `PuertoAutorizacion`, `GestionInventario`, `CatalogoCategorias`), el núcleo compartido (unidad de trabajo, *outbox* y bus), PostgreSQL y Gemini. El puerto `PrevalidadorDonaciones` queda sin flecha porque sigue pendiente (contratos-frontera §6). ADR-001 ya no lo marca como pendiente.
+  - `docs/architecture/modelo-datos.mmd`: las 18 tablas de `iam`, `don`, `res`, `cum` y `shared`, con FK reales dentro de cada esquema y referencias lógicas punteadas entre esquemas (ADR-002).
+  - `modelo-datos-don.mmd` y `.md` se alinearon con `001_don.sql`: identificadores en `text`, columna `lotes` y el `CHECK` de `disponible`, que no se exige a los `Borrador`. Era deuda de la implementación (PL-DON-23).
+- **Qué falló o quedó incompleto:**
+  - **BF. Reemplazo que borró un espacio.** Al cambiar `uuid` por `string` en el diagrama de DON, el editor quitó el espacio final y dejó líneas como `stringid PK`, que Mermaid no habría leído. Se detectó al revisar el resultado y se corrigió.
+  - **BG. Descripción inexacta de RES.** La primera versión decía que `res.reserva` guarda el «código cifrado». Al revisar el adaptador se vio que guarda el *hash* del código. Se corrigió.
+  - **Sin validación automática de Mermaid:** el entorno no permitió descargar `@mermaid-js/mermaid-cli`. Kelly debe abrir los dos diagramas en un visor (VS Code o mermaid.live) antes del PR.
+- **Artefactos afectados:** `docs/architecture/c4-componentes.mmd` (nuevo), `docs/architecture/modelo-datos.mmd` (nuevo), `docs/architecture/modelo-datos-don.mmd` y `.md`, `docs/architecture/adr/ADR-001.md` y esta bitácora.
