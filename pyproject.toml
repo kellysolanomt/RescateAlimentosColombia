@@ -9,6 +9,8 @@ dependencies = [
     "pydantic-settings>=2.6",
     "sqlalchemy>=2.0.36",
     "psycopg[binary]>=3.2",
+    "pwdlib[argon2]>=0.3,<0.4",
+    "pyjwt>=2.10,<3",
     "google-genai>=3.7.0",
 ]
 
@@ -17,6 +19,8 @@ dev = [
     "pytest>=8.3",
     "httpx>=0.28",
     "ruff>=0.8",
+    "openapi-spec-validator>=0.7,<0.9",
+    "pytest-bdd>=9,<10",
 ]
 
 [build-system]

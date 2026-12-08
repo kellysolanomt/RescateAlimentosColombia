@@ -84,3 +84,102 @@
 - **Validación ejecutada:** 8 requisitos / 37 escenarios / 8 filas IAM; auditor de copia con cuatro contextos: 0 errores y 36 avisos exclusivamente de RTM consolidada pendiente. Parser acepta CUM 31, DON 43, IAM 37 y RES 18 escenarios. Se conserva el conjunto de 32 IDs IAM anteriores y se agregan 5. Skill válida.
 - **Cadena de Skills:** instrucciones leídas/aplicadas para revalidar el mismo cambio histórico de RN-01, 41aa593 → 0773b6a; evidencia en [cadena-rn01.md](../../../.opencode/skills/domain-modeler/evidence/cadena-rn01.md). No se presenta como nueva generación ni evaluación independiente.
 - **Límites:** no hay pruebas de producto ni métricas medidas. Pendientes compartidos no se convierten en acuerdos; cambios quedan sujetos a nueva revisión del PR.
+
+## PL-IAM-07 — Especificación previa a IAM E2
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt:** [literal y reformulación aplicada](./prompts/PL-IAM-07.md). Técnica: rol con restricciones y contraste con contratos reales.
+- **Entrada:** develop ba424fc, requisitos/dominio E1, constitución y puerto de autorización.
+- **Ambigüedades:** alta administrativa pendiente; autorización de recogida/recepción bajo suspensión no definida; versión de evaluación no garantiza serialización.
+- **Resultado:** spec/checklist y aclaraciones en specs/001-identity-access. No se cerraron pendientes ni se generó producto.
+- **Validación:** script resolve-template ejecutado; extensiones ausentes, sin hooks; diff revisado. Sin pruebas de aplicación ni métricas medidas. El primer intento del resolvedor falló por permisos de Git Bash; se ejecutó con autorización del entorno.
+
+## PL-IAM-08 — Diseño preliminar IAM E2
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt y técnica:** [literal y reformulación](./prompts/PL-IAM-08.md); rol con restricciones y comparación con contratos reales.
+- **Hallazgo:** JWT sin estado no cumple revocación inmediata; se propone sesión persistida. No se resuelven por analogía membresías ni continuidad bajo suspensión.
+- **Artefactos:** plan/research/data-model/contracts/quickstart/secuencia de specs/001-identity-access y ADR-006 propuesta.
+- **Verificación:** setup-plan.sh ejecutado con el resolvedor del proyecto; rama Git real comprobada (feature/identity-access-e2, aunque el script informa el nombre de carpeta 001-identity-access). Revisión documental y git diff --check. No se ejecutaron pruebas de aplicación ni render del diagrama.
+- **Límites:** aclaraciones, investigación externa de bibliotecas, OpenAPI completo y tasks/analyze pendientes; sin implementación y sin afirmar métricas o revisión humana independientes.
+
+## PL-IAM-09 — Contratos y tareas dependientes
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt:** [literal, reformulación y resultados](./prompts/PL-IAM-09.md).
+- **Técnica:** contraste código/spec y descomposición por dependencias.
+- **Hallazgo:** fake bloquea operaciones existentes con organización no verificada; RES delega, pero esto no prueba una política acordada. Mantener aclaración.
+- **Artefactos:** OpenAPI inicial de cuenta/sesiones y tasks.md con 20 tareas; ninguna implementación completada.
+- **Verificación:** setup-tasks y check-prerequisites ejecutados; auditor E1 0 errores/0 avisos; diff sin errores. OpenAPI requiere validador especializado, aún no ejecutado.
+- **Límites:** investigación criptográfica y aclaraciones pendientes; no completar ficticiamente fases Spec Kit ni declarar producto probado.
+
+## PL-IAM-10 — Primer incremento ejecutable de cuenta y sesiones
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt y refinamiento:** [solicitud literal, reformulación y ajuste de entorno](./prompts/PL-IAM-10.md).
+- **Técnica:** fuentes primarias, pruebas de efectos previas al módulo y validación con persistencia real.
+- **Entradas:** RF-IAM-01/02, contrato OpenAPI inicial, tareas T001/T004 a T010, puertos/UoW reales del repositorio.
+- **Resultado:** registro, inicio/cierre, hash Argon2, JWT con sesión persistida revocable, duplicado concurrente y límite exacto; composición conserva fail-closed para autorización organizacional pendiente.
+- **Verificación:** suite completa en Linux con PostgreSQL 16: 81 passed sin skips; Ruff/formato correctos; guard 0 violaciones/2 avisos conocidos; RTM 0 errores/0 avisos; OpenAPI válido. Evidencia y límites en validacion-e2.md.
+- **Fallos de entorno:** Control de aplicaciones bloquea extensiones Windows; se usó Docker y TLS con raíces públicas, sin desactivar seguridad. No se atribuyen estos fallos a revisión humana de código.
+- **Límites:** registro de organizaciones, autorización real, Skill/pytest-bdd y NFR siguen pendientes. No hay aprobación de PR ni revisión humana independiente de este incremento.
+
+## PL-IAM-11 — Revisión cruzada y núcleo administrativo
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt y técnica:** [solicitud y evidencia](./prompts/PL-IAM-11.md); revisión por HEAD, prueba aislada y reglas de dominio antes de adaptadores.
+- **Revisiones:** #12 aprobado; #13 requiere corregir la afirmación de NFR cumplido por construcción. Validación conjunta aislada: 128 pruebas con PostgreSQL, sin editar ramas ajenas ni hacer merge remoto.
+- **Implementación:** reglas puras de verificación/rechazo/reenvío/suspensión, criterios por perfil y control de versión; sin endpoints ni persistencia nueva de expedientes.
+- **Pruebas:** fallo previo por importación ausente; después 15 nuevos casos, suite IAM y base 96 passed con PostgreSQL. Ruff/formato correctos, guard 0 violaciones/2 avisos de base; editor sin errores.
+- **Límites:** alta de representantes y continuidad bajo suspensión siguen abiertas. La decisión devuelta aún no se persiste/publica; no declarar atomicidad de expediente implementada ni revisión humana ficticia.
+
+## PL-IAM-12 — Expedientes, atomicidad y HTTP
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-06 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Prompt y refinamientos:** [solicitud y resultados](./prompts/PL-IAM-12.md); pruebas previas, invariantes y SQL real.
+- **Defecto:** aceptación de evidencia propia por administrador miembro; prueba falló y se corrigió el servicio. RH-IAM-01 queda como detección automática pendiente de revisión humana.
+- **Resultado:** solicitudes sin membresía, consulta aislada, evidencias, corrección/reenvío, decisiones/suspensión e historial/outbox atómicos; contrato previo y OpenAPI exportado.
+- **Verificación:** 110 pruebas con PostgreSQL, sin skips; Ruff/formato correctos, tres OpenAPI válidos, guard 0 violaciones/2 avisos, RTM 0 errores/0 avisos, editor sin errores.
+- **Límites:** altas, autorización intercontextos, Skill/pytest-bdd y NFR pendientes; fixtures no se presentan como procedimiento administrativo aprobado.
+
+## PL-IAM-14 — Inicialización administrativa local
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-07 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Solicitud, refinamiento y fallo:** [PL-IAM-14](./prompts/PL-IAM-14.md).
+- **Resultado:** comando local para promover una sola cuenta Activa existente, marcador durable y serialización de candidatos; sin promoción por HTTP.
+- **Validación:** 140 pruebas con PostgreSQL sin omisiones; Ruff y guard correctos. Fixtures corregidas al estado real Deshabilitado; no alterar la migración 001.
+- **Límites:** propuesta pendiente de revisión de Kelly, no ejecutada sobre cuentas reales; representantes y suspensión con RES aún pendientes.
+
+## PL-IAM-13 — Autorización vigente y comprobación remota
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-07 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Solicitud y refinamiento:** [registro literal y evidencia](./prompts/PL-IAM-13.md); pruebas previas y contraste memoria/SQL.
+- **Remoto:** develop ya contenido en IAM; no hay nuevos comentarios que pidan cambios a IAM. #13 sigue pendiente del ajuste documental del autor.
+- **Resultado:** PUBLICAR/RESERVAR/ADMINISTRAR como servicio; permisos vigentes y administrador global, sin conexión HTTP todavía.
+- **Defecto:** comparación de rol no compatible con SQL, detectada por prueba real y corregida; RH-IAM-02 pendiente de validación humana.
+- **Validación:** 130 pruebas con PostgreSQL sin omisiones, Ruff/formato correctos, guard 0 violaciones/2 avisos conocidos. Sin NFR medidos ni integración intercontextos acreditada.
+
+## PL-IAM-16 — Skill y BDD ejecutable
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-07 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Entrada y resultados:** [PL-IAM-16](./prompts/PL-IAM-16.md); [evidencia de la Skill](../../../skills/spec-to-tests/evidence/iam.md).
+- **Resultado:** pytest-bdd, tags RF/RN/ESC preservados y normalizados como marcas, cinco escenarios originales ejecutados con servicios reales. El control de sensibilidad temporal detecta AssertionError en copia aislada.
+- **Validación:** 156 pruebas con PostgreSQL sin omisiones; Ruff/formato, guard y validador de Skill correctos. Cinco BDD de 41 declarados, uno por RF MVP; no cobertura completa ni mediciones NFR.
+- **Límites:** generación y comprobación por el mismo asistente; revisión humana de Kelly pendiente. La copia con defecto deliberado no se registra como error real de IA.
+
+## PL-IAM-15 — Alta controlada de representantes
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-07 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Solicitud, contrato y pruebas:** [PL-IAM-15](./prompts/PL-IAM-15.md).
+- **Resultado:** administrador ajeno asigna membresía derivada del perfil, con identidad/representación aceptadas, motivo, referencias y versión; auditoría local atómica. No verifica la organización ni concede rol global.
+- **Validación:** 151 pruebas con PostgreSQL; Ruff/formato y dos OpenAPI correctos, guard 0 violaciones/2 avisos conocidos.
+- **Límites:** propuesta para revisión de Kelly; suspensión e integración intercontextos, Skill/BDD y NFR pendientes. Consolidada debe actualizarla su responsable.
+
+## PL-IAM-18 — Actor real e integración parcial RES/CUM
+
+- **Fecha / autor / herramienta y modelo:** 2026-12-07 / Yeiner / Codex / GPT-6 (variante no expuesta).
+- **Entrada y refinamientos:** [PL-IAM-18](./prompts/PL-IAM-18.md); contrato previo, casos rojos, implementación y regresión.
+- **Resultado:** proveedor Actor valida sesión y representación vigentes, ignora cabeceras fake, conecta autorización en modo IAM y rechaza fake en producción.
+- **Errores reales de pruebas:** firma donante inventada y expectativa de auditar prevalidación fuera del catálogo; corregidas las pruebas tras contrastar fuentes, sin cambiar shared/CUM.
+- **Validación:** 223 pruebas con PostgreSQL, Ruff/formato correctos, guard 0 violaciones/4 avisos revisados. RES usa inventario fake; CUM usa reglas sin Gemini real.
+- **Pendientes:** DON real, suspensión recogida/recepción, NFR y revisión de Kelly; no afirmar integración completa.
