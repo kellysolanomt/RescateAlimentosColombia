@@ -205,3 +205,10 @@
 - **Entrada y verificaciones:** [PL-IAM-22](./prompts/PL-IAM-22.md); sincronización con develop 5cb249c.
 - **Revisiones:** #21 aprobado tras reproducir robustez y siembra; #15 aprobado adicionalmente tras 226 pruebas PostgreSQL. No sustituir aprobación pendiente de Kelly ni hacer merge remoto.
 - **Evidencia IAM:** [índice](../../ai-sessions/iam/README.md) enlaza registros ya versionados y mantiene pendiente la decisión del equipo sobre exportaciones originales. No presentar un resumen como transcript completo.
+
+## PL-IAM-24 — ADR y configuración de clave IAM
+
+- **Fecha / autor / herramienta:** 2026-12-08 / Yeiner / Codex-GPT-6 (variante no expuesta).
+- **Entrada y alcance:** [PL-IAM-24](./prompts/PL-IAM-24.md).
+- **Resultado:** ADR-006 refleja la implementación, alternativas, coste transaccional y límites de gestión de claves; Compose propaga IAM_JWT_KEY sin valor real versionado.
+- **Límites:** ADR aún Propuesto; sin cambios en RES, sin rotación gradual ni mediciones NFR. Validación de configuración no equivale a despliegue.
