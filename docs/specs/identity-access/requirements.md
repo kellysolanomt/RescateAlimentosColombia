@@ -81,6 +81,8 @@ Entorno de recuperación: el mismo de NFR-IAM-01, fallos inyectados con cuentas 
 
 ## Límites y seguimiento
 
+Propuesta IAM–RES 2026-12-08, pendiente de revisión de Jose: RF-IAM-05 cubre ESC-IAM-44 (recogida bloqueada por receptora suspendida) y ESC-IAM-45 (representante activo cierra recepción ya recogida aun Suspendida). RF-IAM-03 cubre ESC-IAM-46 (membresía inactiva sigue denegada) y ESC-IAM-47 (sin receptora_id no se autoriza recogida). RES sigue validando titularidad y estado; no se amplía permiso de nueva reserva ni se cancela desde IAM. El puerto recibe receptora_id de la reserva de RES; la llamada de su consumidor sigue pendiente.
+
 Actualización de revisión (2026-12-08): RF-IAM-04/ESC-IAM-42 conserva solicitanteId y trata al solicitante como interesado aunque no tenga membresía; no puede revisar evidencia ni decidir su expediente. RF-IAM-03/ESC-IAM-43 deniega PUBLICAR/RESERVAR a administrador global sin organización antes de consultar una columna UUID. RF-IAM-01/02 limitan la contraseña HTTP a 1024 caracteres antes del hash; es un límite de entrada, no política de fortaleza ni requisito legal.
 
 - Diseño completo de política documental, altas de membresía, cambios sensibles, snapshots y carreras de suspensión: [pendientes del dominio](./domain.md).

@@ -198,3 +198,10 @@
 - **Evidencia:** [PL-IAM-20](./prompts/PL-IAM-20.md); rama de Kelly 823c351 más arreglo IAM 8aec9f7 en copia aislada.
 - **Resultado:** 101 pruebas IAM pasan con PostgreSQL, incluidas preparación/saldo por API pública de DON y cabeceras Bearer. Se acepta técnicamente la adaptación que Kelly ya incluyó; no duplicarla ni modificar su rama.
 - **Límites:** no es la suite completa ni el flujo de recogida/recepción; no sumar con las 229 pruebas de la base develop anterior.
+
+## PL-IAM-21 — Contrato IAM–RES para Jose
+
+- **Fecha / autor / herramienta:** 2026-12-08 / Yeiner / Codex-GPT-6 (variante no expuesta).
+- **Entrada y refinamiento:** [PL-IAM-21](./prompts/PL-IAM-21.md), incluida la preferencia explícita por revisores distintos.
+- **Resultado candidato:** keyword receptora_id en puerto/fake/IAM, control de recogida por estado de receptora y excepción de recepción para representante activo Suspendida; sin editar RES.
+- **Validación:** 242 pruebas con PostgreSQL; Ruff/formato y guard correctos, 0 errores RTM/8 avisos de consolidada. Prueba SQL de recepción y membresía; pendiente llamada RES y revisión de Jose, sin afirmar flujo completo.

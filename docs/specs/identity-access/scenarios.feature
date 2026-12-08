@@ -312,3 +312,29 @@ Característica: Identidad y acceso de organizaciones
     Dado un administrador global autenticado sin organizacion seleccionada
     Cuando intenta PUBLICAR o RESERVAR
     Entonces IAM devuelve DENEGADO por PERFIL_INCOMPATIBLE sin consultar un UUID vacio
+
+  @RF-IAM-05 @RN-01 @ESC-IAM-44
+  Escenario: Bloquear recogida por receptora suspendida
+    Dado un donante Verificado con membresia activa y una receptora Suspendida
+    Cuando IAM evalua REGISTRAR_RECOGIDA con el identificador de esa receptora desde RES
+    Entonces devuelve DENEGADO por ORGANIZACION_NO_VERIFICADA sin modificar la reserva
+
+  @RF-IAM-05 @RN-08 @ESC-IAM-45
+  Escenario: Permitir solo cierre de recepcion ya recogida tras suspension
+    Dado una receptora Suspendida con representante activo y una reserva ya recogida
+    Cuando RES solicita CONFIRMAR_RECEPCION para su representante titular
+    Entonces IAM devuelve PERMITIDO para esa accion
+    Y RES conserva la responsabilidad de comprobar titularidad y estado recogido
+    Y una nueva RESERVAR sigue DENEGADA
+
+  @RF-IAM-03 @ESC-IAM-46
+  Escenario: No confirmar recepcion con membresia inactiva
+    Dado una receptora Suspendida y un usuario cuya membresia fue desactivada
+    Cuando IAM evalua CONFIRMAR_RECEPCION para ese usuario
+    Entonces devuelve DENEGADO por SIN_MEMBRESIA
+
+  @RF-IAM-03 @ESC-IAM-47
+  Escenario: No conceder recogida sin identificar la receptora
+    Dado un donante Verificado con membresia activa
+    Cuando se solicita REGISTRAR_RECOGIDA sin receptora_id
+    Entonces IAM devuelve NO_DISPONIBLE sin conceder permiso
