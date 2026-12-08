@@ -178,3 +178,52 @@ Errores, inventos y desvíos que cometió la IA al diseñar o programar, y cómo
 - **Corrección:** se pidió a la IA detectar `schema=` en llamadas (`SQL-PY-AJENO` si es un literal ajeno, `AVISO-SQL-DINAMICO` si es calculado) y avisar los f-strings con SQL que interpolan algo. Se sembró una ronda nueva (S15–S18 y controles C06–C08) y se comprobó que la ronda anterior da una salida idéntica.
 - **Evidencia:** `skills/hexagonal-guard/evidence/defectos-sembrados.md` (ronda 2) y `defectos-sembrados-ronda2.patch`.
 - **Lección / límite de la IA:** una herramienta de verificación generada por IA hereda los puntos ciegos de su propio diseño; 0 violaciones no prueba ausencia de problemas si los casos no cubiertos no se avisan. Los límites se convierten en avisos visibles, no en notas al pie.
+
+### RH-IAM-01 — Administrador miembro podía aceptar evidencia propia
+
+- **Fecha / autor del aporte:** 2026-12-06 · Yeiner.
+- **Herramienta/modelo:** Codex, GPT-6 (variante no expuesta).
+- **Estado humano:** pendiente de validación del integrante/revisor; detección automática en esta sesión, sin afirmar inspección humana independiente.
+- **Qué se pidió:** expedientes con revisión ajena según RF-IAM-04/I-IAM-10 y P-DON-01.
+- **Qué generó mal:** se impedía aprobar la organización propia pero no aceptar sus evidencias previamente.
+- **Categoría:** regla-negocio-rota.
+- **Detección:** test_admin_miembro_no_revisa_su_propia_evidencia falló con Failed: DID NOT RAISE NoAutorizado.
+- **Refinamiento:** comprobar conflicto de interés también al consignar un resultado documental distinto de Pendiente; fijar revisor desde sesión, nunca desde el cliente.
+- **Evidencia:** tests/identity_access/test_expedientes.py, ServicioOrganizaciones.agregar_evidencia y PL-IAM-12; suite final 110 pruebas con PostgreSQL.
+- **Lección:** revisar la transición final no cubre los pasos que la alimentan; separar prueba automática de aprobación humana pendiente.
+
+
+
+### RH-IAM-03 — Estado sintético no admitido por la base
+
+- **Fecha / autor / herramienta:** 2026-12-07 · Yeiner · Codex/GPT-6 (variante no expuesta).
+- **Estado humano:** revisión pendiente; detectado por pruebas automáticas, sin afirmar inspección humana.
+- **Qué se pidió:** probar inicialización rechazada para cuentas deshabilitadas.
+- **Qué falló:** la fixture actualizaba estado a Inactivo; migración 001 solo admite Activo/Deshabilitado. Dos pruebas fallaron por usuarios_estado_check antes de probar el caso de uso.
+- **Corrección:** consultar migración y cambiar el dato sintético a Deshabilitado. No modificar migración aplicada ni ampliar el enum.
+- **Evidencia:** PL-IAM-14 y test_integracion_bootstrap.py; tras corregir, 140 pruebas pasan. Incremento posterior de representantes: 151 pasan.
+- **Lección:** verificar el vocabulario de persistencia antes de generar fixtures; un error de preparación no acredita una denegación del servicio.
+
+### RH-IAM-02 — Fixture ocultaba formato de rol incompatible con SQL
+
+- **Fecha / autor:** 2026-12-07 · Yeiner.
+- **Herramienta/modelo:** Codex, GPT-6 (variante no expuesta).
+- **Estado humano:** pendiente de revisión; detectado automáticamente, sin atribuirlo a inspección humana.
+- **Qué se pidió:** autorización vigente RF-IAM-03/05 compatible con repositorios existentes.
+- **Qué falló:** servicio y fixture compartían Donante/Receptora; SQL guarda DONANTE/RECEPTORA. Los 19 casos en memoria pasaron, pero el caso SQL denegó una reserva válida.
+- **Categoría:** contrato-incompatible / prueba-enganosa.
+- **Detección:** test_rf_iam_03_05_esc_iam_13_20_autorizacion_sql_vigente esperaba PERMITIDO y obtuvo DENEGADO/PERFIL_INCOMPATIBLE.
+- **Corrección:** comparar el valor canónico del contrato y alinear fixture, manteniendo la prueba SQL de autorización seguida de suspensión confirmada.
+- **Evidencia:** PL-IAM-13, application/autorizacion.py y tests/identity_access/test_integracion_expedientes.py; 130 pruebas con PostgreSQL.
+- **Lección:** pruebas y productor generados juntos pueden compartir el mismo error; contrastar con el formato persistido real.
+
+### RH-IAM-04 — Firma inventada y expectativa errónea del expediente
+
+- **Fecha / autor / herramienta:** 2026-12-07 · Yeiner · Codex/GPT-6 (variante no expuesta).
+- **Estado humano:** revisión pendiente; detección automática en pruebas, no revisión independiente.
+- **Qué se pidió:** comprobar consumidores RES/CUM con sesión y autorización reales.
+- **Errores:** fixture llamaba InventarioFake.agregar_lote(donante=...), firma inexistente (donante_id); luego esperaba un expediente auditado de prevalidación, evento fuera del catálogo CUM.
+- **Detección:** TypeError de preparación; después HTTP 404 donde la prueba esperaba 200. PL-IAM-18 conserva la secuencia.
+- **Corrección:** usar firma/reloj reales y comprobar expediente de ReservaCreada, emitiendo desde RES y publicando outbox. No añadir eventos ni cambiar código del otro contexto para satisfacer la prueba.
+- **Evidencia:** test_actor_integrado.py; suite final 223 pruebas PostgreSQL. No confundir el 503 esperado antes de implementar Actor con un defecto generado.
+- **Lección:** verificar los contratos reales de fixtures y del evento consumido antes de afirmar integración.

@@ -1,0 +1,11 @@
+# Integración del Actor autenticado
+
+Fecha: 2026-12-07. Base: eeced4a. Especificación previa de T017 parcial; no ratifica T003.
+
+Modo AUTENTICACION=iam: el proveedor de dependencias valida Bearer contra ServicioIdentidad (firma, sesión persistida, límite UTC, revocación y estado actual). No lee X-Actor-Usuario, X-Actor-Organizacion ni X-Actor-Perfil. El cliente selecciona el contexto mediante X-Organizacion-Id (UUID); ese valor no es identidad ni permiso. IAM lee la organización y comprueba membresía activa actual y rol coincidente con su perfil antes de construir Actor. Error de selección/membresía: 403; organización no seleccionada para usuario ordinario: 422; token ausente/inválido/revocado/expirado: 401.
+
+Administrador global sin cabecera de organización obtiene Actor ADMINISTRADOR con organizacion_id vacío; no se crea membresía ficticia. Si selecciona organización, se exige representación normal y se construye el perfil de la organización, no el global. Un usuario ordinario no puede elevarse con cabeceras fake. El estado Pendiente/Suspendida no impide construir su identidad organizacional: PUBLICAR/RESERVAR se evalúan contra estado vigente por el puerto real y devuelven 403 por organización no verificada.
+
+Conectar ServicioAutorizacion desde composicion.py solo en modo iam. Fake se conserva explícito para pruebas previas y desarrollo. En producción rechazar modo fake además de exigir clave y PostgreSQL. No editar main/shared ni consumidores. Recogida/recepción siguen NO_DISPONIBLE hasta T003; no afirmar flujo completo de reservas listo. DON real aún no está integrado en esta base, así que RES se prueba contra inventario fake y CUM contra reglas sin clave real Gemini.
+
+Pruebas antes del código: sesiones falsas/revocadas/expiradas, cambio de membresía tras token, suplantación de organización/perfil, reserva con IAM real + inventario fake, suspensión posterior bloquea reserva sin alterar saldo, prevalidación CUM con donante autorizado y lectura de expediente por administrador global. El orden de composición existente proveer antes de registrar permite reemplazar deps sin cambiar otros contextos. Pruebas SQL de resolución de Actor deben distinguirse de pruebas HTTP en memoria. No declarar resuelta carrera entre sesión/autorización/operación.

@@ -256,6 +256,36 @@ Característica: Identidad y acceso de organizaciones
     Entonces se informa "EVIDENCIA_INCOMPLETA"
     Y "O-03" permanece "Pendiente" sin evento "OrganizacionVerificada"
 
+  @RF-IAM-01 @ESC-IAM-40
+  Escenario: Asignar representación sin verificar la organización
+    Dado una organización Donante Pendiente sin miembros y un usuario Activo "U-40"
+    Y un administrador ajeno revisó y aceptó la identidad y la representación de "U-40"
+    Cuando ese administrador asigna la representación con motivo y versión vigentes
+    Entonces "U-40" tiene una membresía activa Donante en esa organización
+    Y la organización continúa Pendiente sin permiso para publicar
+    Y membresía y auditoría con actor y referencias se confirman en la misma transacción
+
+  @RF-IAM-01 @ESC-IAM-41
+  Escenario: Impedir una asignación de representación no controlada
+    Dado una organización Pendiente y un usuario sin rol global de administrador
+    Cuando ese usuario intenta asignarse la representación aunque declare evidencias
+    Entonces se informa "administrador_requerido" sin crear membresía ni registro de alta
+
+  @RF-IAM-01 @ESC-IAM-38
+  Escenario: Inicializar una sola vez la administración local
+    Dado una base sin administrador ni marcador de inicialización y la cuenta Activa "U-38" registrada
+    Cuando el operador local habilita "U-38" con el comando administrativo
+    Entonces "U-38" adquiere el rol global sin membresía de organización
+    Y queda un marcador durable con su identificador y el instante UTC
+    Y un segundo comando no habilita otro administrador aunque el primero se deshabilite
+
+  @RF-IAM-01 @ESC-IAM-39
+  Escenario: Dos candidatos compiten por la inicialización administrativa
+    Dado una base sin administrador ni marcador y dos cuentas Activas registradas
+    Cuando dos comandos locales intentan inicializar la administración concurrentemente
+    Entonces una sola cuenta adquiere el rol global y se conserva un solo marcador
+    Y el otro comando informa "administracion_ya_inicializada"
+
   @RF-IAM-06 @Posterior @ESC-IAM-36
   Escenario: Bloquear intentos después de cinco fallos
     Dado que RF-IAM-06 está habilitado y la pareja "donante@example.test" y "192.0.2.10" no tiene fallos previos

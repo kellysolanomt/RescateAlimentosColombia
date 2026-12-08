@@ -1,0 +1,158 @@
+openapi: 3.1.0
+info:
+  title: IAM - primer incremento E2
+  version: 0.1.0
+  description: Contrato inicial de cuenta y sesiones implementado en el primer incremento E2. Organizaciones y decisiones administrativas se especifican en http.md y requieren ampliar este contrato antes de implementarlas.
+servers:
+  - url: /iam
+paths:
+  /usuarios:
+    post:
+      operationId: registrarUsuario
+      x-requisito: RF-IAM-01
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Registro'
+      responses:
+        '201':
+          description: Cuenta creada activa, sin privilegios administrativos ni membresías.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
+  /sesiones:
+    post:
+      operationId: iniciarSesion
+      x-requisito: RF-IAM-02
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credenciales'
+      responses:
+        '201':
+          description: Sesión válida durante 30 minutos absolutos, sin renovación automática.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+        '401':
+          description: Correo inexistente o contraseña errónea devuelven el mismo mensaje Credenciales inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
+  /sesiones/actual:
+    delete:
+      operationId: cerrarSesion
+      x-requisito: RF-IAM-02
+      security:
+        - bearer: []
+      responses:
+        '204':
+          description: Sesión revocada; reutilizar su token devuelve 401.
+        '401':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: Token de sesión revocable. Formato criptográfico final pendiente de investigación y ADR.
+  responses:
+    Error:
+      description: Error de negocio con código estable y requestId; nunca contiene secretos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Registro:
+      type: object
+      additionalProperties: false
+      required: [correo, nombre, contrasena]
+      properties:
+        correo:
+          type: string
+          minLength: 1
+          description: Se eliminan espacios exteriores y se compara sin distinción de mayúsculas; unicidad también concurrente.
+        nombre:
+          type: string
+          minLength: 1
+        contrasena:
+          type: string
+          minLength: 1
+          writeOnly: true
+          description: Política adicional de fortaleza pendiente; este contrato no promete una ya acordada.
+    Credenciales:
+      type: object
+      additionalProperties: false
+      required: [correo, contrasena]
+      properties:
+        correo:
+          type: string
+        contrasena:
+          type: string
+          writeOnly: true
+    Usuario:
+      type: object
+      additionalProperties: false
+      required: [id, correo, nombre, estado]
+      properties:
+        id:
+          type: string
+          format: uuid
+        correo:
+          type: string
+        nombre:
+          type: string
+        estado:
+          type: string
+          enum: [Activo]
+    Sesion:
+      type: object
+      additionalProperties: false
+      required: [accessToken, tokenType, expiraEn]
+      properties:
+        accessToken:
+          type: string
+          readOnly: true
+        tokenType:
+          type: string
+          enum: [bearer]
+        expiraEn:
+          type: string
+          format: date-time
+          description: UTC; válida solo mientras ahora sea menor a este instante.
+    Error:
+      type: object
+      required: [codigo, mensaje, requestId]
+      properties:
+        codigo:
+          type: string
+        mensaje:
+          type: string
+        requestId:
+          type: string
+        detalles:
+          type: [object, array]
+          additionalProperties: true
+          items: {}
