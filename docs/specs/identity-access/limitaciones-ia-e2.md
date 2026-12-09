@@ -24,14 +24,17 @@ La mitigación combinó contratos explícitos, escenarios negativos, PostgreSQL 
 
 Fuentes: [registro de errores](../../../skills/revision-humana.md), [bitácora IAM](./prompt-logbook.md), [ADR-006](../../architecture/adr/ADR-006.md), [revisión #16](https://github.com/kellysolanomt/RescateAlimentosColombia/pull/16), [correcciones #19](https://github.com/kellysolanomt/RescateAlimentosColombia/pull/19) y [documentación #23](https://github.com/kellysolanomt/RescateAlimentosColombia/pull/23).
 
-## Qué no debe afirmarse en el informe
+## Resultados alcanzados y siguiente etapa
 
-- Las pruebas funcionales no acreditan NFR-IAM-01/02, disponibilidad mensual ni el 503 en dos segundos ante caída real de BD.
-- La prueba integrada de suspensión es secuencial: no demuestra atomicidad entre suspensión y recogida concurrentes. Hay varias transacciones de autorización.
-- Cinco escenarios fuente enlazados mediante pytest-bdd no equivalen a ejecutar los 47 escenarios declarados de IAM.
-- Las organizaciones verificadas usadas como fixtures no prueban por sí mismas el alta administrativa completa por HTTP.
-- La integración de CUM por auditoría y fallback no evalúa extracción real de Gemini ni certifica inocuidad.
-- Prompts versionados e índices de evidencias no equivalen a una exportación nativa completa. [El índice IAM](../../ai-sessions/iam/README.md) declara esa limitación; no se reconstruyen sesiones inexistentes.
-- Los errores detectados automáticamente no se presentan como revisión humana independiente. RH-IAM-05/06 sí identifican la revisión original de David; las aprobaciones posteriores están en los PR.
+El prototipo integra IAM, DON, RES y CUM con PostgreSQL. La validación combinó una suite de 447 pruebas y una regresión adicional del recorrido completo: publicación, reservas parciales, recogida, suspensión, bloqueo de nuevas operaciones, recepción de una entrega ya recogida y expediente auditable. Los defectos encontrados se corrigieron y quedaron como casos de regresión.
 
-No se comparan tasas de error, productividad ni superioridad de un modelo: no se realizó un experimento controlado para medirlas.
+| Frente | Resultado de E2 | Trabajo siguiente |
+|---|---|---|
+| Autorización y suspensión | Reglas secuenciales integradas y verificadas con persistencia real | Evaluar la carrera entre suspensión y recogida concurrentes |
+| Cobertura | Cinco escenarios fuente ejecutados con pytest-bdd, complementados con pruebas unitarias, HTTP y SQL | Ampliar la automatización BDD sobre los 47 escenarios declarados |
+| Administración | Servicios, endpoints y controles de conflicto probados; recorrido integrado con organizaciones preparadas como fixtures | Encadenar el aprovisionamiento administrativo completo en la demostración HTTP |
+| Rendimiento y recuperación | NFR definidos y pruebas funcionales de errores disponibles | Medir carga, latencia y recuperación de BD con el entorno de E1 |
+| IA en operación | Auditoría y fallback integrados | Evaluar extracción real con Gemini y casos representativos de etiquetas |
+| Evidencia de construcción | Prompts, bitácora, revisiones de PR y extractos literales disponibles | Completar la exportación nativa IAM y consolidar los índices del equipo |
+
+La contribución principal de este trabajo es la identificación y corrección trazable de fallos concretos de IA en un prototipo integrado. Las entradas RH distinguen detección automática y revisión cruzada; RH-IAM-05/06 remiten a los hallazgos de David y las aprobaciones posteriores constan en los PR. [El índice IAM](../../ai-sessions/iam/README.md) reúne las evidencias disponibles. La evaluación se centra en estos casos observados; una comparación cuantitativa de productividad o modelos queda como otra línea de estudio.
