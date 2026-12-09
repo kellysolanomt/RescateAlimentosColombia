@@ -147,3 +147,52 @@ def test_produccion_rechaza_autenticacion_fake(cfg):
     cfg.autenticacion = "fake"
     with pytest.raises(ValueError, match="AUTENTICACION=iam"):
         create_app(cfg, construir(cfg))
+
+
+@pytest.mark.parametrize("suspender_antes", [True, False])
+def test_recogida_y_recepcion_con_suspension_de_receptora(
+    integrada, lote_del_donante, suspender_antes
+):
+    cliente, _, _, _, orgs, token, token_admin, _, lote_id = integrada
+    receptora = orgs["RECEPTORA"]
+    donante = orgs["DONANTE"]
+    creada = reservar(cliente, lote_id, cabeceras(token, receptora))
+    assert creada.status_code == 201, creada.text
+    reserva = creada.json()
+    ruta = "/reservas/" + reserva["reservaId"]
+
+    def suspender():
+        suspendida = cliente.post(
+            f"/iam/organizaciones/{receptora.id}/suspensiones",
+            headers=cabeceras(token_admin),
+            json={"versionEsperada": 1, "motivo": "Revision"},
+        )
+        assert suspendida.status_code == 201, suspendida.text
+
+    if suspender_antes:
+        suspender()
+    recogida = cliente.post(
+        ruta + "/recogidas",
+        headers=cabeceras(token, donante),
+        json={
+            "codigo": reserva["codigo"],
+            "cantidadEntregada": "2",
+            "condicionesConfirmadas": True,
+        },
+    )
+    if suspender_antes:
+        assert recogida.status_code == 403, recogida.text
+        assert recogida.json()["codigo"] == "organizacion_no_verificada"
+        lote = lote_del_donante(cliente, lote_id, cabeceras=cabeceras(token, donante))
+        assert (lote["disponible"], lote["comprometida"], lote["entregada"]) == ("38", "2", "0")
+        return
+
+    assert recogida.status_code == 200, recogida.text
+    suspender()
+    recibida = cliente.post(
+        ruta + "/confirmaciones",
+        headers=cabeceras(token, receptora),
+        json={"cantidadRecibida": "2", "costoTransporte": "0", "versionAvisoAceptada": "v1"},
+    )
+    assert recibida.status_code == 200, recibida.text
+    assert recibida.json()["estado"] == "cerrada"

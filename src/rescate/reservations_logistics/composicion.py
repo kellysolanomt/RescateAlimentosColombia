@@ -27,8 +27,10 @@ _ACCIONES = {
 def registrar(app, deps):
     persistencia = PersistenciaReservas(deps)
 
-    def autorizar(actor, operacion, referencia):
-        deps.autorizacion.autorizar(actor, _ACCIONES[operacion], referencia).exigir()
+    def autorizar(actor, operacion, referencia, *, receptora_id=None):
+        deps.autorizacion.autorizar(
+            actor, _ACCIONES[operacion], referencia, receptora_id=receptora_id
+        ).exigir()
         return True
 
     servicio = ServicioReservas(

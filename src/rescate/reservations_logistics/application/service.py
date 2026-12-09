@@ -58,11 +58,17 @@ def _cantidad(valor: Decimal, minimo: Decimal, maximo: Decimal | None = None):
         raise DatosInvalidos("cantidad_invalida")
 
 
+class AutorizarOperacion(Protocol):
+    def __call__(
+        self, actor: Actor, operacion: str, referencia: str, *, receptora_id: str | None = None
+    ) -> bool: ...
+
+
 class ServicioReservas:
     def __init__(
         self,
         transaccion: Callable[[], AbstractContextManager[Transaccion]],
-        autorizado: Callable[[Actor, str, str], bool],
+        autorizado: AutorizarOperacion,
         reloj: Callable[[], datetime],
         emitir_codigo: Callable[[], str],
         duracion: timedelta,
@@ -77,11 +83,22 @@ class ServicioReservas:
         self.duracion = duracion
         self.version_aviso = version_aviso
 
+    def _exigir_autorizacion(self, actor, operacion, referencia, **contexto):
+        if not self.autorizado(actor, operacion, referencia, **contexto):
+            raise NoAutorizado("actor_no_habilitado")
+
     def _operar(self, actor, operacion, clave, solicitud, cambio, *, emite_codigo=False):
         if not clave:
             raise DatosInvalidos("clave_invalida")
-        if not self.autorizado(actor, operacion, solicitud[0]):
-            raise NoAutorizado("actor_no_habilitado")
+        referencia = solicitud[0]
+        if operacion == "recoger":
+            # IAM abre su propia unidad de trabajo. Liberar la de RES antes de llamarlo.
+            with self.transaccion() as tx:
+                reserva = tx.leer_reserva(referencia)
+                self._titular(actor, reserva.asignacion.donante)
+            self._exigir_autorizacion(actor, operacion, referencia, receptora_id=reserva.receptora)
+        else:
+            self._exigir_autorizacion(actor, operacion, referencia)
         alcance = (actor.organizacion_id, operacion, clave)
         huella = _huella_solicitud(solicitud)
         with self.transaccion() as tx:
