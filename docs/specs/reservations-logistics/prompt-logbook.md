@@ -49,3 +49,15 @@
 - **Solicitud:** «Realicemos la parte pendiente que mencionas», referida al modelo físico y la especificación E2 de RES.
 - **Hallazgo y corrección:** el modelo previo describía recogida y confirmación como tablas separadas. La migración crea solo `res.reserva` y `res.reintento`. Se ajustaron el modelo y el diagrama y se enlazaron los requisitos y escenarios de E1 con la evidencia existente.
 - **Verificación:** 17 pruebas de RES aprobadas y una omitida por falta de PostgreSQL en la copia de trabajo basada en `28d96be`. Pendientes de integración y medición en [tareas E2](../../../specs/003-reservations-logistics/tasks.md).
+
+### PL-RES-06 - Autorización de recogida con el contrato IAM–RES
+
+- **Fecha / herramienta:** 8 de diciembre de 2026 COT / ChatGPT Work, Codex.
+- **Solicitud:** integrar en Reservas el contrato del PR #20 y verificar la suspensión de la receptora antes y después de la recogida.
+- **Cambio:** RES obtiene la receptora de la reserva persistida y envía su identificador a IAM. La lectura se cierra antes de llamar a IAM, que abre su propia unidad de trabajo. Las escrituras de la recogida siguen en una sola transacción.
+- **Hallazgo y corrección:** la prueba inicial de suspensión usó una ruta sin el prefijo de IAM y recibió 404. Se corrigió la ruta usando el contrato HTTP vigente.
+- **Verificación:** 406 pruebas aprobadas y 41 omitidas por falta de PostgreSQL. Las dos variantes de suspensión pasan con IAM y DON reales y persistencia en memoria. Ruff y formato aprobados. El verificador hexagonal reportó cero violaciones y cuatro avisos preexistentes.
+- **Segunda corrida:** 447 pruebas aprobadas, sin omisiones, con PostgreSQL 16.16 y `--strict-markers`. Se creó una base temporal aislada en el contenedor de pruebas existente y se eliminó al terminar. Los dos escenarios HTTP de suspensión usan persistencia en memoria, incluso al correr la suite con PostgreSQL.
+- **Alcance:** las pruebas no acreditan suspensión concurrente con la recogida ni mediciones de NFR.
+
+- **Recorrido J2-04 con persistencia real:** sobre el código de `a855011`, se ejecutó una prueba puntual con PostgreSQL 16.16 y `AUTENTICACION=iam`. Con organizaciones verificadas de prueba, se publicó un lote de diez unidades y se crearon dos reservas de dos. Se recogió la primera y se suspendió la receptora. La segunda recogida devolvió 403 sin consumir lo comprometido. La recepción de la primera cerró la reserva con 200 y el expediente del lote devolvió ocho registros, incluidos los de recogida y recepción. Se eliminó la base temporal al terminar. Gemini quedó fuera de esta prueba.
