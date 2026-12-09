@@ -76,7 +76,12 @@ class AutorizacionFake:
         self._reloj = reloj
 
     def autorizar(
-        self, actor: Actor, accion: Accion, referencia: str | None = None
+        self,
+        actor: Actor,
+        accion: Accion,
+        referencia: str | None = None,
+        *,
+        receptora_id: str | None = None,
     ) -> DecisionAutorizacion:
         def decision(resultado: Resultado, motivo: Motivo | None = None, estado=None):
             return DecisionAutorizacion(
@@ -100,8 +105,21 @@ class AutorizacionFake:
             org = self.organizaciones[actor.organizacion_id]
         if org.perfil != _PERFIL_REQUERIDO[accion]:
             return decision(Resultado.DENEGADO, Motivo.PERFIL_INCOMPATIBLE, org.estado)
-        if accion is not Accion.ADMINISTRAR and org.estado != "VERIFICADA":
+        estados = (
+            {"VERIFICADA", "SUSPENDIDA"} if accion is Accion.CONFIRMAR_RECEPCION else {"VERIFICADA"}
+        )
+        if accion is not Accion.ADMINISTRAR and org.estado not in estados:
             return decision(Resultado.DENEGADO, Motivo.ORGANIZACION_NO_VERIFICADA, org.estado)
+        # El modo local sin catálogo continúa siendo deliberadamente permisivo.
+        # Con catálogo explícito, aplicar el mismo dato obligatorio que IAM real.
+        if accion is Accion.REGISTRAR_RECOGIDA and self.organizaciones is not None:
+            if not receptora_id:
+                return decision(Resultado.NO_DISPONIBLE, estado=org.estado)
+            receptora = self.organizaciones.get(receptora_id)
+            if receptora is None or receptora.perfil is not Perfil.RECEPTORA:
+                return decision(Resultado.DENEGADO, Motivo.PERFIL_INCOMPATIBLE, org.estado)
+            if receptora.estado != "VERIFICADA":
+                return decision(Resultado.DENEGADO, Motivo.ORGANIZACION_NO_VERIFICADA, org.estado)
         return decision(Resultado.PERMITIDO, estado=org.estado)
 
 

@@ -33,7 +33,12 @@ class ServicioAutorizacion:
         self.reloj = reloj
 
     def autorizar(
-        self, actor: Actor, accion: Accion, referencia: str | None = None
+        self,
+        actor: Actor,
+        accion: Accion,
+        referencia: str | None = None,
+        *,
+        receptora_id: str | None = None,
     ) -> DecisionAutorizacion:
         # El consumidor sigue siendo responsable de la titularidad del recurso.
         org = None
@@ -59,10 +64,18 @@ class ServicioAutorizacion:
                     if usuario.administrador_global and actor.perfil is Perfil.ADMINISTRADOR:
                         return decision(Resultado.PERMITIDO)
                     return decision(Resultado.DENEGADO, Motivo.PERFIL_INCOMPATIBLE)
-                if accion not in (Accion.PUBLICAR, Accion.RESERVAR):
-                    # T003: continuidad de operaciones existentes aún sin acuerdo.
+                if accion not in (
+                    Accion.PUBLICAR,
+                    Accion.RESERVAR,
+                    Accion.REGISTRAR_RECOGIDA,
+                    Accion.CONFIRMAR_RECEPCION,
+                ):
                     return decision(Resultado.NO_DISPONIBLE)
-                esperado = Perfil.DONANTE if accion is Accion.PUBLICAR else Perfil.RECEPTORA
+                esperado = (
+                    Perfil.DONANTE
+                    if accion in (Accion.PUBLICAR, Accion.REGISTRAR_RECOGIDA)
+                    else Perfil.RECEPTORA
+                )
                 if actor.perfil is not esperado or not actor.organizacion_id:
                     return decision(Resultado.DENEGADO, Motivo.PERFIL_INCOMPATIBLE)
                 org = self.organizaciones.obtener(uow, actor.organizacion_id)
@@ -71,15 +84,27 @@ class ServicioAutorizacion:
                 membresias = [m for m in org.membresias if m.usuario_id == usuario.id and m.activa]
                 if not membresias:
                     return decision(Resultado.DENEGADO, Motivo.SIN_MEMBRESIA)
-                esperado = Perfil.DONANTE if accion is Accion.PUBLICAR else Perfil.RECEPTORA
                 if (
                     actor.perfil is not esperado
                     or org.perfil.value != esperado.value
                     or not any(m.rol == esperado.value for m in membresias)
                 ):
                     return decision(Resultado.DENEGADO, Motivo.PERFIL_INCOMPATIBLE)
-                if org.estado != "Verificada":
+                estados = (
+                    {"Verificada", "Suspendida"}
+                    if accion is Accion.CONFIRMAR_RECEPCION
+                    else {"Verificada"}
+                )
+                if org.estado not in estados:
                     return decision(Resultado.DENEGADO, Motivo.ORGANIZACION_NO_VERIFICADA)
+                if accion is Accion.REGISTRAR_RECOGIDA:
+                    if not receptora_id:
+                        return decision(Resultado.NO_DISPONIBLE)
+                    receptora = self.organizaciones.obtener(uow, receptora_id)
+                    if receptora is None or receptora.perfil.value != Perfil.RECEPTORA.value:
+                        return decision(Resultado.DENEGADO, Motivo.PERFIL_INCOMPATIBLE)
+                    if receptora.estado != "Verificada":
+                        return decision(Resultado.DENEGADO, Motivo.ORGANIZACION_NO_VERIFICADA)
                 respuesta = decision(Resultado.PERMITIDO)
             # Incluso un error al cerrar la unidad de trabajo impide conceder permiso.
             return respuesta

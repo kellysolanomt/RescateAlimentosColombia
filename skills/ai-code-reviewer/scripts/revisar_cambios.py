@@ -49,6 +49,9 @@ class Hallazgo:
         return f"{self.codigo}  {self.archivo}:{self.linea}  {self.mensaje}"
 
 
+EXCLUIDOS = ("skills/ai-code-reviewer/evidence/", "docs/ai-sessions/")
+
+
 def git(raiz: Path, *args: str) -> str:
     # core.quotePath=false: rutas con tildes sin comillas ni escapes octales.
     # errors="replace": un archivo que no está en UTF-8 no rompe la lectura del diff.
@@ -336,8 +339,9 @@ def main() -> int:
     revisados = 0
     for archivo, lineas in sorted(cambios.items()):
         ruta = raiz / archivo
-        # evidence/ contiene los defectos sembrados a propósito, como texto de ejemplo.
-        if not ruta.is_file() or archivo.startswith("skills/ai-code-reviewer/evidence/"):
+        # evidence/ contiene los defectos sembrados a propósito, como texto de ejemplo, y
+        # docs/ai-sessions/ transcripciones que citan rutas y modelos tal como se dijeron.
+        if not ruta.is_file() or archivo.startswith(EXCLUIDOS):
             continue
         revisados += 1
         texto = leer(ruta)

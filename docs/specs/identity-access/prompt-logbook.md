@@ -199,6 +199,13 @@
 - **Resultado:** 101 pruebas IAM pasan con PostgreSQL, incluidas preparación/saldo por API pública de DON y cabeceras Bearer. Se acepta técnicamente la adaptación que Kelly ya incluyó; no duplicarla ni modificar su rama.
 - **Límites:** no es la suite completa ni el flujo de recogida/recepción; no sumar con las 229 pruebas de la base develop anterior.
 
+## PL-IAM-21 — Contrato IAM–RES para Jose
+
+- **Fecha / autor / herramienta:** 2026-12-08 / Yeiner / Codex-GPT-6 (variante no expuesta).
+- **Entrada y refinamiento:** [PL-IAM-21](./prompts/PL-IAM-21.md), incluida la preferencia explícita por revisores distintos.
+- **Resultado candidato:** keyword receptora_id en puerto/fake/IAM, control de recogida por estado de receptora y excepción de recepción para representante activo Suspendida; sin editar RES.
+- **Validación:** 242 pruebas con PostgreSQL; Ruff/formato y guard correctos, 0 errores RTM/8 avisos de consolidada. Prueba SQL de recepción y membresía; pendiente llamada RES y revisión de Jose, sin afirmar flujo completo.
+
 ## PL-IAM-22 — Revisiones y estado de evidencia exportada
 
 - **Fecha / autor / herramienta:** 2026-12-08 / Yeiner / Codex-GPT-6 (variante no expuesta).
@@ -206,6 +213,12 @@
 - **Revisiones:** #21 aprobado tras reproducir robustez y siembra; #15 aprobado adicionalmente tras 226 pruebas PostgreSQL. No sustituir aprobación pendiente de Kelly ni hacer merge remoto.
 - **Evidencia IAM:** [índice](../../ai-sessions/iam/README.md) enlaza registros ya versionados y mantiene pendiente la decisión del equipo sobre exportaciones originales. No presentar un resumen como transcript completo.
 
+## PL-IAM-23 — DON integrado y base develop
+
+- **Fecha / autor / herramienta:** 2026-12-08 / Yeiner / Codex-GPT-6 (variante no expuesta).
+- **Entrada y estado:** [PL-IAM-23](./prompts/PL-IAM-23.md); develop 6c2202f con #19/#15/#22 fusionados. #20 cambia su base a develop.
+- **Validación:** 445 pruebas con PostgreSQL sin omisiones; Ruff/formato correctos. No acredita recorrido completo de recogida con IAM mientras RES no pase receptora_id.
+- **Pendientes:** revisión/adaptación Jose, ADR-006, clave en Compose, NFR y cierre de evidencias/documentación.
 ## PL-IAM-24 — ADR y configuración de clave IAM
 
 - **Fecha / autor / herramienta:** 2026-12-08 / Yeiner / Codex-GPT-6 (variante no expuesta).

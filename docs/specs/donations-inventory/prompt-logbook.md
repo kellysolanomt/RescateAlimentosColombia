@@ -386,6 +386,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-10 — ADR-001: monolito modular hexagonal (Entrega 2, K2-04)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-skill-hexagonal-guard-y-revision-pr-14.md](../../ai-sessions/don/2026-12-06-skill-hexagonal-guard-y-revision-pr-14.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** redactar ADR-001 en el formato MADR de la práctica guiada de la semana 2 (acordado por el equipo para las 7 ADR), con reglas de dependencia que luego verifique la Skill `hexagonal-guard`.
 - **Técnica aplicada y por qué:** rol con restricciones y plantilla estricta, ejecutado en **modo Plan** (lectura de fuentes y propuesta sin escribir archivos), como en la práctica: Kelly revisó el borrador antes de guardarlo. Se pidieron tres opciones reales para evitar opciones de relleno y una salida aparte (NFR citados, choques de imports, pendientes) para poder verificar el resultado.
 - **Prompt (mostrado a Kelly y aprobado antes de ejecutar):**
@@ -414,6 +415,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-12 — Skill E2 `hexagonal-guard` (Entrega 2, K2-04)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-skill-hexagonal-guard-y-revision-pr-14.md](../../ai-sessions/don/2026-12-06-skill-hexagonal-guard-y-revision-pr-14.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** construir la Skill que verifica las reglas de dependencia de ADR-001 y las de esquemas de ADR-002, con un script determinista y evidencia de violaciones reales y de defectos sembrados, distinta de la Skill `hexagonal-architecture` de la práctica guiada (Ruff TID251 por capas).
 - **Técnica aplicada y por qué:** **modo Plan** con diseño aprobado antes de escribir archivos, como en PL-DON-10 y PL-DON-11. La IA leyó `plan-entrega-2.md`, ADR-001, ADR-002, `contract-checker` (rama de Jose), `rtm-auditor`, `revision-humana.md`, la práctica guiada y el código de `develop` y de RES, y propuso la estructura, las reglas, los códigos de hallazgo y la evaluación de Ruff frente a un script propio. Kelly aprobó el diseño y el prompt. Se pidió un control con defectos sembrados para no confiar en que el script "parece correcto".
 - **Prompt (mostrado a Kelly y aprobado antes de ejecutar):**
@@ -430,6 +432,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-13 — Ajuste de `hexagonal-guard` y ADR-001 tras RH-SHA-02 (Entrega 2, K2-04)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-skill-hexagonal-guard-y-revision-pr-14.md](../../ai-sessions/don/2026-12-06-skill-hexagonal-guard-y-revision-pr-14.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** revisar el PR #11 de David (protocolo `UnidadDeTrabajo` sin frameworks) y, una vez fusionado, alinear la Skill y ADR-001 con el código nuevo, guardando el antes y el después como evidencia.
 - **Técnica aplicada y por qué:** primero la revisión del PR con verificación real y después el cambio, en ese orden, porque cambiar la ADR o el script antes de la fusión los habría hecho describir un módulo que no existía en `develop`. Se usó un control de regresión: el script ajustado se ejecutó también sobre el `develop` anterior, para comprobar que sigue detectando el problema si vuelve a aparecer.
 - **Prompts (de Kelly):**
@@ -448,6 +451,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-14 — Constitución del proyecto con `/speckit-constitution` (Entrega 2, K2-06)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (comando `/speckit-constitution` de Spec Kit, instalado en la PR #10)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-constitucion.md](../../ai-sessions/don/2026-12-06-constitucion.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** reemplazar la plantilla vacía de `.specify/memory/constitution.md` por la constitución del proyecto, basada en ADR-001 y ADR-002 y alineada con `AGENTS.md` y `contratos-frontera.md` (tarea asignada por David en la PR #10). Va antes de que cada contexto ejecute `/speckit-specify`, porque `plan` y `analyze` la verifican.
 - **Técnica aplicada y por qué:** el prompt se redactó en una sesión y se ejecutó con el comando oficial de Spec Kit en otra, para que la evidencia muestre el flujo de la práctica guiada. Se dieron siete principios ya decididos, cada uno con su fuente, y la instrucción de enlazar las ADR en vez de copiarlas (advertencia de verbosidad de la práctica) y de mostrar el borrador antes de escribir.
 - **Prompt (mostrado a Kelly y aprobado antes de ejecutar; extracto):**
@@ -462,6 +466,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-15 — Atender la revisión de la PR #14: constitución, `AGENTS.md` y límites de `hexagonal-guard` (Entrega 2, K2-04 y K2-06)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-specify-y-clarify-don.md](../../ai-sessions/don/2026-12-06-specify-y-clarify-don.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** atender los comentarios de la revisión de la PR #14: (1) el principio I de la constitución y la línea 33 de `AGENTS.md` fijaban nombres de carpeta (`specs/004-cum`) cuando lo fijo es el número (`specs/004-compliance-traceability`), algo que `/speckit-analyze` trataría como conflicto crítico; (2) `hexagonal-guard` no detectaba `schema=` en llamadas ni avisaba el SQL con f-string; (3) la observación de Jose: ADR-001 enlaza `c4-componentes.mmd`, que aún no existe.
 - **Técnica aplicada y por qué:** cambios de redacción aplicados directamente (refinamiento menor); para el script, prompt con criterios de salida por caso (violación si el esquema es un literal ajeno, aviso si es calculado), defectos sembrados con controles negativos y una prueba de regresión contra la ronda anterior, para demostrar que el cambio no altera lo que ya detectaba. El trabajo se hizo en un worktree aparte porque la carpeta principal la usaba otra sesión en la rama apilada.
 - **Prompt (mostrado a Kelly y aprobado antes de ejecutar; extracto):**
@@ -477,6 +482,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-16 — Spec de DON para la Entrega 2 con `/speckit-specify` (Entrega 2, K2-03)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (comando `/speckit-specify` de Spec Kit)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-specify-y-clarify-don.md](../../ai-sessions/don/2026-12-06-specify-y-clarify-don.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** crear `specs/002-donations-inventory/spec.md`, primer paso del flujo SDD de E2 (principio I de la constitución), con el alcance de DON de `plan-entrega-2.md` y referenciando los IDs de E1 en lugar de copiarlos.
 - **Técnica aplicada y por qué:** comando oficial de Spec Kit en **modo Plan**: la IA leyó las fuentes y escribió el borrador completo en el plan antes de crear archivos, y Kelly lo aprobó. Se dio como ejemplo de formato la spec de CUM (`origin/feature/compliance-traceability-e2`, *one-shot*), se fijaron de antemano los hechos ya decididos (DON no llama a CUM al publicar, `CatalogoCategorias`, PL-DON-09) y se prohibió que la IA decidiera el alcance de RF-DON-06 a 09: tenía que plantearlos como preguntas de aclaración.
 - **Prompt (de Kelly; extracto):**
@@ -498,6 +504,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-17 — Clarificación de la spec de DON con `/speckit-clarify` y ajuste de la spec de E1 (Entrega 2, K2-03)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (comando `/speckit-clarify` de Spec Kit)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-specify-y-clarify-don.md](../../ai-sessions/don/2026-12-06-specify-y-clarify-don.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** reducir las ambigüedades que quedaban en `specs/002-donations-inventory/spec.md` antes de `/speckit-plan` y llevar a la spec de E1 las decisiones que cambian o completan sus reglas (constitución, principio I).
 - **Técnica aplicada y por qué:** el comando de Spec Kit, que revisa la spec con una taxonomía fija (alcance, roles, datos, flujos, NFR, integraciones, casos borde, terminología) y hace como máximo 5 preguntas, una a la vez, cada una con una recomendación justificada. Antes de preguntar, la IA contrastó cada duda con el código de `develop`: por ejemplo, que RES ya limita la reserva al menor entre el fin de la ventana y el plazo de aprovechamiento.
 - **Prompt (de Kelly):**
@@ -518,6 +525,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-18 — Escenarios de E1 para las decisiones del clarify de E2 con `spec-writer` (Entrega 2, K2-03)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `spec-writer`, cadena de cambio)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-spec-writer-escenarios-del-clarify.md](../../ai-sessions/don/2026-12-06-spec-writer-escenarios-del-clarify.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** que todo escenario de aceptación de `specs/002-donations-inventory/spec.md` remita a un `ESC-DON` de `scenarios.feature`. Cinco escenarios de la spec de E2, todos de decisiones ya tomadas en PL-DON-17, no tenían ID.
 - **Técnica aplicada y por qué:** la Skill `spec-writer` con una descripción del cambio (no hubo informe de `domain-modeler`, porque `domain.md` no cambia): edición mínima, IDs conservados, siguiente número libre, comprobación de alcanzabilidad contra `domain.md` y `audit_rtm.py` al final.
 - **Prompt (de Kelly, resumido):**
@@ -553,6 +561,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-19 — Plan técnico de DON con `/speckit-plan` y artefactos de arquitectura (Entrega 2, K2-01, K2-02 y K2-03)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (comando `/speckit-plan` de Spec Kit)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-plan-don.md](../../ai-sessions/don/2026-12-06-plan-don.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** plan técnico de DON sobre `specs/002-donations-inventory/spec.md`, con el formato de `specs/004-compliance-traceability/` (rama de CUM), más el OpenAPI y el modelo de datos del informe, sin escribir código en `src/`.
 - **Técnica aplicada y por qué:** el comando de Spec Kit con un prompt de contexto cerrado. El prompt pedía:
   - leer y reutilizar lo existente (`AGENTS.md` §8, contratos-frontera, ADR-001/002/003/005, `shared/`, RES y la rama de CUM);
@@ -595,6 +604,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-20 — Idempotencia de `comprometer` acotada por reserva, con `spec-writer` (Entrega 2, K2-02 y K2-03)
 
 - **Fecha / autor / herramienta y modelo:** 6-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5 (Skill `spec-writer` para la parte de E1)
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-06-plan-don.md](../../ai-sessions/don/2026-12-06-plan-don.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** corregir, antes de `/speckit-tasks`, la restricción de idempotencia de `don.asignacion` que eligió la IA en PL-DON-19 y llevar el ajuste a la spec de E1.
 - **Técnica aplicada y por qué:** revisión humana del plan contra el código y el contrato vigentes. La corrección se hizo como cadena de cambio:
   - `spec-writer` editó lo mínimo, conservó los IDs y escribió la salida esperada antes de editar;
@@ -796,6 +806,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-25 — Fixtures comunes para preparar lotes con el inventario real (T024, Entrega 2, K2-04)
 
 - **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-07-al-08-integracion-arquitectura-y-revisiones.md](../../ai-sessions/don/2026-12-07-al-08-integracion-arquitectura-y-revisiones.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** aplicar la opción 1 de T024 que eligieron Jose (RES) y David (CUM): las pruebas preparan lotes por el contrato público de DON y no por la API propia del *fake*.
 - **Prompt inicial:** respuestas de Jose («Si puedes preparar el helper común `publicar_lote(...)` en `tests/conftest.py`, yo me encargo de adaptar las tres pruebas de RES») y de David («que devuelva el loteId y, si es fácil, también el donacionId […] incluyas el ajuste de las pruebas de CUM en tu mismo PR […] ajusta la lista esperada; no la quites»).
 - **Respuesta obtenida:**
@@ -826,6 +837,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-26 — Diagrama C4 de componentes y modelo de datos consolidado (Entrega 2, K2-02 y K2-04)
 
 - **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-07-al-08-integracion-arquitectura-y-revisiones.md](../../ai-sessions/don/2026-12-07-al-08-integracion-arquitectura-y-revisiones.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** cerrar dos entregables de arquitectura que faltaban: el diagrama C4 nivel 3 (K2-04, marcado `[PENDIENTE]` en ADR-001) y el modelo de datos consolidado de los cuatro esquemas (K2-02).
 - **Prompt inicial:** «ya les mande el mensaje a yeiner y jose, en que puedo ir avanzando?», después de revisar las asignaciones K2-01 a K2-06 contra `docs/plan/plan-entrega-2.md`.
 - **Técnica:** generar los diagramas desde el código y no desde el plan. Los componentes salen de cada `composicion.py` y sus servicios; las tablas, de las migraciones SQL de los cuatro contextos y de `shared.outbox`.
@@ -851,6 +863,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-27 — Escenarios BDD ejecutables con pytest-bdd, fase 10 (Entrega 2, K2-03)
 
 - **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-07-bdd-pytest-bdd-fase-10.md](../../ai-sessions/don/2026-12-07-bdd-pytest-bdd-fase-10.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** cumplir lo que pide K2-03 («pruebas BDD de los escenarios MVP») ejecutando con pytest-bdd un subconjunto representativo de `scenarios.feature`: ESC-DON-01 y 48 (RF-DON-01), ESC-DON-08 y 13 (RF-DON-02), ESC-DON-14 (RF-DON-03) y ESC-DON-18 (RF-DON-04). Es la opción B que eligió Kelly: las pruebas con docstring y `test_trazabilidad.py` se quedan.
 - **Prompt inicial:** `/speckit-implement Implementa solo la Fase 10 de specs/002-donations-inventory/tasks.md (T073 a T077)…`, con reglas explícitas: solo `tests/donations_inventory/bdd/`, `specs/002-donations-inventory/` y la documentación de DON; aplicación de DON en memoria con la hora de los «Antecedentes»; no cambiar el texto del `.feature`; T075 obligatoria; sin commit del código roto.
 - **Técnica:** el mismo patrón de `tests/identity_access/bdd/` (PR #16). Los pasos llaman a `ServicioPublicacion` (con `AutorizacionFake` sembrado con el donante y la receptora de los «Antecedentes») y a `ServicioInventario` sobre los repositorios en memoria de `tests/donations_inventory/conftest.py`. `parsers.parse` para los pasos con datos; varios textos del `.feature` comparten función («queda en estado…»/«vuelve a estado…», «para la reserva "R-01"…»/«para "R-01"…»). En ESC-DON-48 los IDs `L-30` a `L-32` salen de la tabla y se inyectan con `generar_id`, sin tocar el servicio.
@@ -880,6 +893,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-28 — Prueba manual de caída de PostgreSQL, ESC-DON-38 (Entrega 2, K2-03)
 
 - **Fecha / autor / herramienta y modelo:** 7-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-07-al-08-integracion-arquitectura-y-revisiones.md](../../ai-sessions/don/2026-12-07-al-08-integracion-arquitectura-y-revisiones.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** cerrar el paso del quickstart que quedó «no se probó a mano»: ESC-DON-38 (NFR-DON-02).
 - **Prompt inicial:** «vamos con el 3», sobre la propuesta de cerrar ESC-DON-38 del quickstart.
 - **Técnica:** la app con uvicorn en el host, `DATABASE_URL` a PostgreSQL de `docker compose` y autenticación fake. Un script publica un lote y hace una reserva de 30 de 40, cuya respuesta se da por perdida. Luego detiene `db` 30 s, reintenta la misma reserva con la misma `Idempotency-Key` durante la caída, arranca `db`, reintenta hasta tener respuesta y cuenta las asignaciones en `don.asignacion`.
@@ -904,6 +918,7 @@ Plantilla base: `../prompt-logbook.md`. Cada entrada corresponde a una tarea de 
 ## PL-DON-29 — Revisión de las PR #15 y #19 y cierre de T024 con las pruebas de RES (Entrega 2, K2-03 y K2-05)
 
 - **Fecha / autor / herramienta y modelo:** 8-dic-2026 COT / Kelly / Claude Code, Claude Opus 5.5
+- **Sesión exportada:** [docs/ai-sessions/don/2026-12-07-al-08-integracion-arquitectura-y-revisiones.md](../../ai-sessions/don/2026-12-07-al-08-integracion-arquitectura-y-revisiones.md) (índice en `docs/ai-sessions/don/README.md`)
 - **Objetivo:** revisar lo que el equipo pidió antes del corte de las 6 p. m. (PR #15 de David y PR #19 de Yeiner), comprobar que la PR #20 (contrato IAM–RES) no afecte a DON y cerrar T024, la única condición que faltaba para el PR de DON.
 - **Prompts:** «revisa los cambios que han habido en develop y esto que me han compartido mis compañeros…» y «Adapta las pruebas, Jose no puede continuar».
 - **Revisiones:**

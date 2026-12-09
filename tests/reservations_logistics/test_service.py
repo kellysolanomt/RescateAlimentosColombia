@@ -86,7 +86,7 @@ def sistema():
     secuencia = iter(("codigo-1", "codigo-2", "codigo-3"))
     service = ServicioReservas(
         db.transaccion,
-        lambda actor, _operacion, _referencia: actor.organizacion_id != "sin-verificar",
+        lambda actor, _operacion, _referencia, **_: actor.organizacion_id != "sin-verificar",
         lambda: db.ahora,
         lambda: next(secuencia),
         timedelta(minutes=30),

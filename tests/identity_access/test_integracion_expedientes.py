@@ -331,3 +331,24 @@ def test_rf_iam_04_solicitante_persistido_no_revisa_su_expediente(expediente_sql
         servicio.agregar_evidencia(persona, org.id, org.version, prueba)
     with pytest.raises(NoAutorizado, match="conflicto_interes"):
         servicio.decidir(persona, org.id, org.version, False, "Revisión propia", ())
+
+
+def test_recepcion_sql_permite_solo_cierre_tras_suspension(expediente_sql):
+    servicio, motor, admin, persona, org = expediente_sql
+    org, ids = preparar(servicio, admin, org, persona)
+    org, _ = servicio.decidir(admin, org.id, org.version, True, "Revisión", ids)
+    servicio.suspender(admin, org.id, org.version, "Suspensión sintética")
+    autorizacion = ServicioAutorizacion(
+        servicio.fabrica, RepositorioIdentidadSql(), RepositorioOrganizacionesSql(), servicio.reloj
+    )
+    actor = Actor(persona, org.id, Perfil.RECEPTORA)
+    assert (
+        autorizacion.autorizar(actor, Accion.CONFIRMAR_RECEPCION, "reserva-recogida").resultado
+        is Resultado.PERMITIDO
+    )
+    assert autorizacion.autorizar(actor, Accion.RESERVAR).resultado is Resultado.DENEGADO
+    with motor.begin() as c:
+        c.execute(
+            text("UPDATE iam.membresias SET activa=false WHERE organizacion_id=:id"), {"id": org.id}
+        )
+    assert autorizacion.autorizar(actor, Accion.CONFIRMAR_RECEPCION).motivo is Motivo.SIN_MEMBRESIA

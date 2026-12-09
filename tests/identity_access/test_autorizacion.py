@@ -163,8 +163,77 @@ def test_rf_iam_05_esc_iam_21_persistencia_no_disponible(permisos, monkeypatch):
         decision.exigir()
 
 
-@pytest.mark.parametrize("accion", [Accion.REGISTRAR_RECOGIDA, Accion.CONFIRMAR_RECEPCION])
+@pytest.mark.parametrize("accion", [Accion.REGISTRAR_RECOGIDA])
 def test_operaciones_existentes_pendientes_no_heredan_reglas_fake(permisos, accion):
     servicio, _, _, _, _ = permisos
     decision = servicio.autorizar(Actor("persona", "DONANTE", Perfil.DONANTE), accion)
     assert decision.resultado is Resultado.NO_DISPONIBLE
+
+
+@pytest.mark.parametrize("estado", ["Verificada", "Suspendida"])
+def test_recepcion_representante_activo_puede_cerrar_aun_suspendida(permisos, estado):
+    servicio, _, orgs, _, _ = permisos
+    orgs.organizaciones["RECEPTORA"] = replace(orgs.organizaciones["RECEPTORA"], estado=estado)
+    decision = servicio.autorizar(
+        Actor("persona", "RECEPTORA", Perfil.RECEPTORA),
+        Accion.CONFIRMAR_RECEPCION,
+        "reserva-existente",
+    )
+    assert decision.resultado is Resultado.PERMITIDO
+    assert servicio.autorizar(
+        Actor("persona", "RECEPTORA", Perfil.RECEPTORA), Accion.RESERVAR
+    ).resultado is (Resultado.PERMITIDO if estado == "Verificada" else Resultado.DENEGADO)
+
+
+@pytest.mark.parametrize("estado", ["Pendiente", "Rechazada"])
+def test_recepcion_no_habilita_otros_estados(permisos, estado):
+    servicio, _, orgs, _, _ = permisos
+    orgs.organizaciones["RECEPTORA"] = replace(orgs.organizaciones["RECEPTORA"], estado=estado)
+    assert (
+        servicio.autorizar(
+            Actor("persona", "RECEPTORA", Perfil.RECEPTORA), Accion.CONFIRMAR_RECEPCION
+        ).resultado
+        is Resultado.DENEGADO
+    )
+
+
+@pytest.mark.parametrize("estado", ["Verificada", "Suspendida", "Pendiente", "Rechazada"])
+def test_recogida_evalua_receptora_de_reserva(permisos, estado):
+    servicio, _, orgs, _, _ = permisos
+    orgs.organizaciones["RECEPTORA"] = replace(orgs.organizaciones["RECEPTORA"], estado=estado)
+    decision = servicio.autorizar(
+        Actor("persona", "DONANTE", Perfil.DONANTE),
+        Accion.REGISTRAR_RECOGIDA,
+        "reserva-existente",
+        receptora_id="RECEPTORA",
+    )
+    assert decision.resultado is (
+        Resultado.PERMITIDO if estado == "Verificada" else Resultado.DENEGADO
+    )
+
+
+def test_recogida_id_no_reemplaza_titularidad_ni_membresia(permisos):
+    servicio, _, orgs, _, _ = permisos
+    orgs.organizaciones["DONANTE"] = replace(orgs.organizaciones["DONANTE"], membresias=())
+    decision = servicio.autorizar(
+        Actor("persona", "DONANTE", Perfil.DONANTE),
+        Accion.REGISTRAR_RECOGIDA,
+        "reserva-existente",
+        receptora_id="RECEPTORA",
+    )
+    assert decision.motivo is Motivo.SIN_MEMBRESIA
+
+
+def test_recepcion_suspendida_sin_membresia_activa_denegada(permisos):
+    servicio, _, orgs, _, _ = permisos
+    orgs.organizaciones["RECEPTORA"] = replace(
+        orgs.organizaciones["RECEPTORA"],
+        estado="Suspendida",
+        membresias=(Membresia("persona", "RECEPTORA", False),),
+    )
+    assert (
+        servicio.autorizar(
+            Actor("persona", "RECEPTORA", Perfil.RECEPTORA), Accion.CONFIRMAR_RECEPCION
+        ).motivo
+        is Motivo.SIN_MEMBRESIA
+    )
