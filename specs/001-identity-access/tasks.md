@@ -7,6 +7,7 @@ Estado: cuenta/sesiones y expedientes validados; autorización PUBLICAR/RESERVAR
 - [x] T001 Verificar bibliotecas y parámetros de credenciales/sesión desde documentación primaria y completar specs/001-identity-access/research.md y docs/architecture/adr/ADR-006.md antes del código.
 - [x] T002 Definir e implementar propuesta administrativa propia en administracion-inicial.md: bootstrap local único y representantes con identidad/representación revisadas por administrador ajeno. Autorizado por Yeiner para revisión de Kelly; ratificación compartida aún pendiente T020.
 - [ ] T003 Acordar con DON/RES continuidad bajo suspensión y serialización en specs/001-identity-access/clarifications.md; no cambiar shared unilateralmente.
+  Candidato separado para Jose: firma opcional receptora_id, fake con catálogo y matriz IAM implementados y probados; falta aprobación del contrato y llamada de recogida desde RES. La carrera con suspensión concurrente sigue fuera de lo acreditado.
 
 ## Phase 2: Foundational
 
@@ -39,6 +40,7 @@ Prueba independiente: PuertoAutorizacion sobre usuarios/membresías/organizacion
 - [x] T015 [US3] Crear tests/identity_access/test_autorizacion.py: ESC-IAM-10 a 15/20/21/29; administrador global sin membresía ficticia. Fixtures controlados, sin resolver T002: 19 casos y un caso SQL de suspensión vigente.
 - [ ] T016 [US3] Implementar application/autorizacion.py conforme a shared/contratos/autorizacion.py; resolver permisos de recogida/recepción solo tras T003. Depende T015/T003.
   Avance 2026-12-07: PUBLICAR/RESERVAR/ADMINISTRAR implementados; operaciones existentes NO_DISPONIBLE hasta T003. Tarea completa aún abierta.
+  Avance candidato 2026-12-08: CONFIRMAR_RECEPCION admite representante activo Verificada/Suspendida; REGISTRAR_RECOGIDA exige receptora_id y estado Verificada, si falta conserva NO_DISPONIBLE. Propuesta de puerto/fake separada para revisión de Jose; falta integración RES.
 - [ ] T017 [US3] Conectar obtener_actor y autorizacion desde src/rescate/identity_access/composicion.py, sin editar main/shared; modo real rechaza identidad X-Actor-*. Probar DON/RES con IAM real. Depende T009/T014/T016.
   Avance 2026-12-07: Actor Bearer + X-Organizacion-Id con representación vigente; conexión real en modo iam, producción rechaza fake. RES HTTP probado con inventario fake explícito, CUM con autorización real y auditoría de reserva; resolver probado con PostgreSQL. Pendiente DON real y recogida/recepción T003; tarea completa abierta. Contrato en contracts/autenticacion.md.
 

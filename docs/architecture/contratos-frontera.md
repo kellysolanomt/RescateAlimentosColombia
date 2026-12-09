@@ -18,6 +18,14 @@ Un contexto solo conoce a otro por estos contratos: un puerto síncrono dentro d
 - **Resultado:** `PERMITIDO`; `DENEGADO` con motivo `USUARIO_INACTIVO`, `SIN_MEMBRESIA`, `PERFIL_INCOMPATIBLE` u `ORGANIZACION_NO_VERIFICADA`; o `NO_DISPONIBLE`. `decision.exigir()` lanza `NoAutorizado` (403, con el motivo en minúsculas como código) o `NoDisponible` (503). Un estado desconocido nunca equivale a permiso (I-IAM-09).
 - **Titularidad:** IAM decide si el actor puede actuar por su organización. Si es el titular de *ese* recurso (p. ej. el donante de la reserva), lo comprueba el contexto dueño del recurso.
 
+### Ampliación propuesta IAM–RES (2026-12-08, revisión de Jose pendiente)
+
+Firma compatible: `autorizar(actor, accion, referencia=None, *, receptora_id=None)`. El keyword se añade al protocolo, IAM y fake; las llamadas posicionales existentes siguen siendo válidas. En recogida, el actor es donante: RES debe pasar la receptora desde la reserva persistida, no del cliente ni cambiando el sentido de referencia. IAM exige donante verificado con representación activa y receptora Verificada; falta de receptora_id devuelve NO_DISPONIBLE, sin concesión por defecto.
+
+CONFIRMAR_RECEPCION exige representante activo de la receptora y admite Verificada/Suspendida, sin habilitar nuevas reservas. RES debe comprobar titularidad y estado Recogida para que solo cierre una entrega existente. Estado/versión en la respuesta siguen describiendo la organización del actor, no la receptora adicional. No promete serialización con una suspensión concurrente ni consulta de tablas de RES desde IAM.
+
+Fake con catálogo explícito aplica los mismos controles de estado; sin catálogo mantiene su modo local permisivo para compatibilidad de pruebas antiguas. Ese modo no acredita la política y no se usa en producción. Falta la llamada de recogida de RES y la prueba de flujo completo; este PR de contrato no modifica su contexto. Detalle y petición de revisión: specs/001-identity-access/propuesta-recogida-recepcion.md.
+
 ## 2. `GestionInventario` (DON → RES)
 
 Las tres operaciones reciben la **unidad de trabajo de quien llama**, así que corren en la misma transacción PostgreSQL que la operación de RES. Si RES falla después, se revierte todo.

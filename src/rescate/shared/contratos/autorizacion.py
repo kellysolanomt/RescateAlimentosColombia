@@ -80,8 +80,19 @@ class DecisionAutorizacion:
 
 class PuertoAutorizacion(Protocol):
     def autorizar(
-        self, actor: Actor, accion: Accion, referencia: str | None = None
+        self,
+        actor: Actor,
+        accion: Accion,
+        referencia: str | None = None,
+        *,
+        receptora_id: str | None = None,
     ) -> DecisionAutorizacion: ...
+
+    # Para REGISTRAR_RECOGIDA, receptora_id procede de la reserva persistida en RES.
+    # referencia conserva el ID del recurso; no sustituye la identidad de la receptora.
+    # IAM deniega una receptora no verificada y no concede permiso si falta ese dato.
+    # CONFIRMAR_RECEPCION admite representante activo Verificada/Suspendida; RES sigue
+    # comprobando titularidad y estado Recogida. Estado/versión devueltos son del actor.
 
 
 # Dependencia de FastAPI que devuelve el Actor de la petición o lanza NoAutenticado.
