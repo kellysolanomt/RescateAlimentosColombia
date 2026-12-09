@@ -96,7 +96,7 @@ La IA escribe todo el código del proyecto (constitución, principio VII), así 
 - `PRINT` se desactiva en todo el archivo si aparece `__main__`, y `es_log` toma por log cualquier llamada `.log(`, `.error(`, etc. (también `math.log` o `parser.error`).
 - `ENLACE-ROTO` no entiende enlaces absolutos (`/docs/x.md`) ni rutas con `%20`, y no revisa referencias de la forma `archivo.py:42` ni `pytest::nodo`.
 - `--raiz` debe ser la raíz del repositorio. El script no la busca con `git rev-parse --show-toplevel`.
-- La carpeta `evidence/` de esta Skill no se revisa, porque contiene los defectos sembrados a propósito como texto de ejemplo.
+- La carpeta `evidence/` de esta Skill no se revisa, porque contiene los defectos sembrados a propósito como texto de ejemplo. Tampoco `docs/ai-sessions/`: las sesiones exportadas citan rutas, enlaces y modelos tal como aparecieron en la conversación, no como referencias vigentes.
 - Solo revisa Python y Markdown, más las marcas de IA y los nombres de modelo en cualquier archivo de texto. No revisa SQL (para eso está `hexagonal-guard`) ni OpenAPI (para eso está `contract-checker`).
 
 ## Validación de la Skill
