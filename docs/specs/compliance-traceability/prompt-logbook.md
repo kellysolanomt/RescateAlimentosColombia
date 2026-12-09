@@ -114,6 +114,7 @@ Responsable: David. Plantilla: `../prompt-logbook.md`.
 - **Prompt refinado:** las correcciones de RH-CUM-01 y RH-CUM-02. Además, la decisión de diseño de R6, pedida explícitamente: que la IA solo extraiga datos con esquema y que el dominio genere los hallazgos, para que no haya afirmaciones normativas que alucinar.
 - **Resultado válido y cómo se verificó:** 127 pruebas pasan con PostgreSQL (63 de CUM, 6 de integración), Ruff limpio, y la prueba de capas confirma que `domain/` y `application/` de CUM no cargan frameworks. El flujo reserva → *outbox* → auditoría → expediente se probó por HTTP con la app compartida.
 - **Artefactos afectados:** `specs/004-compliance-traceability/*`, `src/rescate/compliance_traceability/*`, `tests/compliance_traceability/*`, `docs/architecture/openapi/compliance-traceability.json`.
+- **Sesión exportada:** [docs/ai-sessions/cum/2026-12-06-al-07-implementacion-cum-y-adr-004-007.md](../../ai-sessions/cum/2026-12-06-al-07-implementacion-cum-y-adr-004-007.md) (sesión de Claude Code del 6 y 7 de diciembre; ver el índice en `docs/ai-sessions/cum/README.md`)
 
 ### PL-CUM-08 — ADR-004 (modelo de IA) y ADR-007 (observabilidad) en formato MADR
 
@@ -126,4 +127,5 @@ Responsable: David. Plantilla: `../prompt-logbook.md`.
 - **Prompt refinado:** "Cita solo nombres que existan en el código o en las specs de E1, con su archivo. Si el plan y el código no coinciden, busca la definición en el dominio de E1 antes de explicar la diferencia. No cierres decisiones de otro dueño: márcalas como [PENDIENTE: acordar con …]. No des un NFR por cumplido sin una medición: separa lo probado de lo pendiente de medir."
 - **Resultado válido y cómo se verificó:** las dos ADR corregidas; la prueba del *outbox* falló antes del arreglo y pasa después; `uv run pytest` da 65 pasan y 4 se omiten; Ruff limpio.
 - **Artefactos afectados:** `docs/architecture/adr/ADR-004.md`, `docs/architecture/adr/ADR-007.md`, `docs/architecture/contratos-frontera.md`, `docs/plan/plan-entrega-2.md`, `src/rescate/shared/outbox.py`, `skills/revision-humana.md`.
+- **Sesión exportada:** [docs/ai-sessions/cum/2026-12-06-al-07-implementacion-cum-y-adr-004-007.md](../../ai-sessions/cum/2026-12-06-al-07-implementacion-cum-y-adr-004-007.md) (sesión de Claude Code del 6 y 7 de diciembre; ver el índice en `docs/ai-sessions/cum/README.md`)
 
