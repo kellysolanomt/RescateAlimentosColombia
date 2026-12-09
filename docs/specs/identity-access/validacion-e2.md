@@ -1,4 +1,20 @@
-# IAM E2 — incremento de cuenta y sesiones
+# IAM E2 — validación por incrementos
+
+## Estado de cierre funcional — 2026-12-08 COT
+
+El texto posterior conserva resultados históricos por incremento; los bloqueos provisionales y cifras antiguas no describen el estado actual. #19 y #23 corrigieron seguridad, ADR y propagación de clave en Compose; #20/#26 integraron recogida y recepción con la receptora persistida.
+
+- Integración de develop y #26: **447 pruebas aprobadas con PostgreSQL**, sin omisiones, en 67,96 s.
+- Nueva regresión separada: **1 prueba aprobada en 9,29 s**, en tests/identity_access/test_recorrido_postgres.py, con BD temporal eliminada al terminar. Publica diez unidades, reserva dos más dos, recoge una, suspende receptora, bloquea otra recogida y nueva reserva, permite cerrar la recepción previa y comprueba saldo 6/2/2 y auditoría íntegra con recogida/recepción.
+- Esta regresión usa IAM/DON/RES/CUM y persistencia reales; organizaciones y miembros verificados se preparan como fixtures IAM. No acredita el aprovisionamiento administrativo por HTTP ni una suspensión concurrente.
+- Ruff check/formato correctos; guard 0 violaciones/4 avisos conocidos (dos SQL con constante de columnas CUM, descubrimiento dinámico de main y Connection bajo TYPE_CHECKING).
+- RTM: 0 errores/16 avisos de consolidada desactualizada. Las fuentes por contexto son válidas; falta consolidación por su responsable.
+- NFR-IAM-01/02, medición de disponibilidad, caída real de BD dentro de dos segundos, Gemini real y exportación nativa completa IAM siguen sin acreditarse.
+- Arranque desde cero de Compose intentado con proyecto aislado rescate-cierre: bloqueado antes de construir por DNS de Docker Desktop (`auth.docker.io` no resuelve al descargar pgvector/pgvector:pg16). No se acredita Compose funcional desde cero ni se confunde este fallo de entorno con un fallo del producto.
+
+Ver [limitaciones de IA para el informe](./limitaciones-ia-e2.md) y [PL-IAM-26](./prompts/PL-IAM-26.md).
+
+## Historial: primer incremento de cuenta y sesiones
 
 Fecha: 2026-12-06. Rama: feature/identity-access-e2. No es el cierre del MVP.
 
