@@ -26,6 +26,7 @@ services:
       NIVEL_LOG: ${NIVEL_LOG:-INFO}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-rescate}:${POSTGRES_PASSWORD:-rescate}@db:5432/${POSTGRES_DB:-rescate}
       AUTENTICACION: ${AUTENTICACION:-fake}
+      IAM_JWT_KEY: ${IAM_JWT_KEY:-}
       OUTBOX_INTERVALO_S: ${OUTBOX_INTERVALO_S:-2}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODELO: ${GEMINI_MODELO:-gemini-3.8-flash}
