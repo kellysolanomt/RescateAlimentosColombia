@@ -1451,6 +1451,8 @@ Después de publicar, el #13 solo espera la nueva revisión de Yeiner.
 
 *Se omite un intercambio de coordinación (mensajes al grupo, cuentas o herramientas locales).*
 
+*Se omite un intercambio de coordinación (mensajes al grupo, cuentas o herramientas locales).*
+
 ## Usuario (2026-12-07 15:53 UTC)
 
 > Tenemos algo pendiente de nuestro lado que podamos avanzar? O debemos consultar con el grupo

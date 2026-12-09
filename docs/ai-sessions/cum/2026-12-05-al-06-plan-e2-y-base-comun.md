@@ -607,3 +607,9 @@ La Fase 0 está implementada y en el **PR #9** hacia `develop`, y Jose ya tiene 
 - **Siguiente paso:** cuando aprueben el PR #9, haces el merge y le avisas al grupo que ya pueden sacar sus ramas desde `develop`.
 
 *Se omite un intercambio de coordinación (mensajes al grupo, cuentas o herramientas locales).*
+
+*Se omite un intercambio de coordinación (mensajes al grupo, cuentas o herramientas locales).*
+
+*Se omite un intercambio de coordinación (mensajes al grupo, cuentas o herramientas locales).*
+
+*Se omite un intercambio de coordinación (mensajes al grupo, cuentas o herramientas locales).*
