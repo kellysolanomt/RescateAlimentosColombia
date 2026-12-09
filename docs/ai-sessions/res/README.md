@@ -8,4 +8,4 @@ La evidencia técnica de PL-RES-06 se encuentra en la [bitácora del PR #26](htt
 
 La [bitácora de RES](../../specs/reservations-logistics/prompt-logbook.md) conserva las iteraciones previas, incluida PL-RES-05. Este índice acredita los intercambios aquí reproducidos. La exportación nativa completa y las sesiones originales de las iteraciones anteriores siguen pendientes.
 
-Para la sección 5 del informe, este material documenta el uso de Codex en el ajuste de autorización de recogida y su verificación. La suite aprobó 447 pruebas con PostgreSQL 16.16. Una ejecución puntual adicional verificó el recorrido IAM → DON → RES → CUM con persistencia real y consta en PL-RES-06.
+La validación del ajuste de autorización de recogida incluyó la suite de pruebas, que aprobó 447 pruebas con PostgreSQL 16.16. Una ejecución puntual adicional verificó el recorrido IAM → DON → RES → CUM con persistencia real y consta en PL-RES-06.
