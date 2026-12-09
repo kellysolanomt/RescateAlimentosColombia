@@ -1,6 +1,6 @@
 # Extractos de sesión · Integración IAM–RES
 
-Selección de mensajes visibles de ChatGPT Work (Codex), 8 de diciembre de 2026, hora de Colombia. Se preservan las palabras de cada mensaje seleccionado. Se omiten las llamadas a herramientas, las salidas crudas y los intercambios intermedios. Los enlaces a archivos locales se sustituyen por `[REDACTADO]`.
+Selección de mensajes visibles de ChatGPT Work (Codex), 8 de diciembre de 2026, hora de Colombia. Los pasajes citados son literales y algunas respuestas se reproducen solo en parte. Se omiten las llamadas a herramientas, las salidas crudas y los intercambios intermedios. Los enlaces a archivos locales se sustituyen por `[REDACTADO]`.
 
 ## Implementación y primera validación
 
