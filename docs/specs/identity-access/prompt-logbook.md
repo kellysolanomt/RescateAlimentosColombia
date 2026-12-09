@@ -232,3 +232,11 @@
 - **Entrada y contraste:** [PL-IAM-25](./prompts/PL-IAM-25.md).
 - **Resultado:** contrato de frontera documenta Actor administrador global sin organización, guard de perfil, membresía al seleccionar organización y 422 sin selección para no administradores.
 - **Alcance:** solo documentación; sin cambios de comportamiento ni nueva ejecución de la suite funcional. Kelly debe actualizar su revisión formal CHANGES_REQUESTED.
+
+## PL-IAM-26 — Integración de cierre y limitaciones de IA
+
+- **Autor / herramienta:** Yeiner / Codex-GPT-6 (variante no expuesta).
+- **Solicitud, secuencia y evidencia:** [PL-IAM-26](./prompts/PL-IAM-26.md).
+- **Resultado:** suite integrada 447 aprobadas con PostgreSQL; nueva regresión aislada 1 aprobada, con saldo y auditoría íntegra. Se revisan #26/#27; el equipo los fusionó durante el trabajo.
+- **Aporte al informe:** [limitaciones de IA](./limitaciones-ia-e2.md), con ejemplos RH-IAM y límites funcionales/NFR/exportaciones.
+- **Pendientes honestos:** NFR, carrera concurrente, consolidación RTM y exportación nativa de sesión; no se cierran por urgencia.
